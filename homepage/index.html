@@ -1,19 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chassidus in English</title>
-<meta name="claude:search" content="A library homepage and built-in ebook reader for an ongoing English translation and adaptation of Chassidus. Visitors browse a bookshelf of works by the seven Chabad Rebbes, see translation progress, filter the catalogue, and read chapters with adjustable text, the Hebrew original alongside, and tap-to-define glossary terms. It looks like a shelf of seforim on a deep blue wall, with a calm paper-white reading room.">
+<meta name="claude:search" content="A library homepage and built-in ebook reader for an ongoing translation and adaptation of Chassidus into English, Chinese, Russian, French and Spanish. Visitors browse a bookshelf of works by the seven Chabad Rebbes, see translation progress, filter the catalogue, switch the whole site between five languages, and read chapters with adjustable text, the Hebrew original or a second language alongside, and tap-to-define glossary terms. It looks like a shelf of seforim on a deep blue wall, with a calm paper-white reading room.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Figtree:wght@400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Figtree:wght@400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday learning with reverence: calm, warm, generous air
    IDEA a beis medrash shelf of seforim; each spine is a work, its gilt ribbon is how much is in English
    PICTURE the seven generations' seforim standing on one plank against a techeiles-blue wall
    COLOUR techeiles blue #1f3fa6 wall, paper white, leather spine tones, pomegranate red #c62f45 accent
    TYPE Frank Ruhl Libre (titles and Hebrew) + Source Serif 4 (reading) + Figtree (interface)
+   LANGUAGES English, Chinese, Russian, French, Spanish: one switch in the nav, also in the hero and the reader
    LAYOUT laptop: blue band with title and continue card across the top, full-width shelf below; phone: title, swipeable shelf, card */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0e1428);--ink:light-dark(#141a2e,#e9ecf6);--mute:light-dark(#545c75,#a6aec6);
@@ -21,7 +22,7 @@
 --line:light-dark(#dfe3ee,#28304d);--tint:light-dark(#f2f4fa,#151c36);--card:light-dark(#ffffff,#141b33);
 --red:light-dark(#c62f45,#ff6b80);--blue:light-dark(#1f3fa6,#8ea8ff);--gold:#e2b856;--plank:#6b4426;
 --paper:light-dark(#ffffff,#10162b);--rink:light-dark(#1b1f2c,#e4e7f1);
---disp:"Frank Ruhl Libre",Georgia,serif;--read:"Source Serif 4",Georgia,serif;--ui:"Figtree",system-ui,sans-serif}
+--disp:"Frank Ruhl Libre","Source Serif 4","Noto Serif SC",Georgia,serif;--read:"Source Serif 4","Noto Serif SC",Georgia,serif;--ui:"Figtree",system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
@@ -51,7 +52,7 @@ h2{font-size:clamp(28px,3.4vw,40px);font-weight:700}
 .hero{background:linear-gradient(180deg,var(--wall),var(--wall2));color:var(--onwall);padding-bottom:0}
 .hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px;align-items:end}
 .hero h1{font-size:clamp(40px,5.6vw,68px);font-weight:900}
-.hero h1 span{display:block;font-weight:400;font-size:.42em;margin-top:14px;letter-spacing:0;line-height:1.3;opacity:.9}
+.hero h1 .hs{display:block;font-weight:400;font-size:.42em;margin-top:14px;letter-spacing:0;line-height:1.3;opacity:.9}
 .hero p{font-size:18px;max-width:56ch;opacity:.92;margin:18px 0 22px}
 .hero .btn{color:#fff}
 .cont{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;box-shadow:0 18px 40px rgba(0,0,30,.25)}
@@ -177,15 +178,36 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
 @media(max-width:900px){.hgrid,.dgrid{grid-template-columns:minmax(0,1fr)}.paths,.layers{grid-template-columns:minmax(0,1fr)}.layer{border-inline-start:0;border-top:1px solid var(--line)}}
 @media(max-width:600px){.nav nav{width:100%;margin:0;overflow-x:auto;flex-wrap:nowrap}.nav nav a{flex:none}.spine{width:38px}.shelf{gap:16px}.hero p{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* languages */
+.lsel{display:flex;align-items:center;gap:6px;color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:0 6px 0 12px;min-height:44px}
+.lsel svg{width:18px;height:18px;flex:none}
+.lsel select{appearance:none;background:transparent;border:0;color:#fff;font-weight:600;font-size:16px;min-height:42px;padding:0 22px 0 4px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-position:calc(100% - 10px) 52%,calc(100% - 5px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.lsel select option{color:#141a2e}
+.langs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:22px;font-size:14px}
+.langs b{font-weight:500;opacity:.85;margin-right:4px}
+.langs button{min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.45);background:none;color:#fff;cursor:pointer;font-weight:600}
+.langs button[aria-pressed=true]{background:#fff;color:var(--wall);border-color:#fff}
+.eds{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute);margin-top:2px}
+.eds span{white-space:nowrap}
+.eds .on{color:var(--ink);font-weight:700}
+html[lang=zh] .spine em{transform:none;text-orientation:upright;letter-spacing:.12em;font-size:14px}
+html[lang=zh] .hero h1,html[lang=zh] h2{letter-spacing:0;line-height:1.2}
+.page .alt{color:var(--mute);font-size:.88em;border-inline-start:3px solid var(--line);padding-inline-start:.8em;margin-top:-.6em}
+.page .warn{font:14px var(--ui);background:var(--tint);border-radius:10px;padding:10px 14px;margin-bottom:1.4em}
+.seg.wrap5{flex-wrap:wrap}
+.seg.wrap5 button{flex:1 0 30%}
+.panel select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 10px}
+@media(max-width:600px){.lsel{margin-inline-start:auto;order:1;min-height:40px}.lsel select{min-height:38px}.nav nav{order:2}.brand{font-size:18px}}
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main" data-i="skip">Skip to content</a>
 <header class="nav">
-  <a class="brand" href="#top" aria-label="Chassidus in English, home"><b aria-hidden="true">א</b> Chassidus in English</a>
+  <a class="brand" href="#top"><b aria-hidden="true">א</b> <span data-i="brand">Chassidus in English</span></a>
   <nav aria-label="Main">
-    <a href="#library">Library</a><a href="#paths">Start here</a><a href="#today">Today</a><a href="#method">How we translate</a><a href="#glossary">Glossary</a>
+    <a href="#library" data-i="nav.library">Library</a><a href="#paths" data-i="nav.paths">Start here</a><a href="#today" data-i="nav.today">Today</a><a href="#method" data-i="nav.method">How we translate</a><a href="#glossary" data-i="nav.glossary">Glossary</a>
   </nav>
+  <label class="lsel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><span class="skip" data-i="lang">Language</span><select id="lsel"></select></label>
 </header>
 
 <main id="main">
@@ -193,49 +215,50 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
   <div class="wrap">
     <div class="hgrid">
       <div>
-        <h1 id="h1">The whole of Chassidus, in English<span>Seven generations of Chabad teaching, translated and adapted to be read, understood and lived, free to read online.</span></h1>
-        <p>Open any sefer on the shelf below. Every chapter is translated line by line from the original, then adapted with notes so a first-time reader and a seasoned learner can both find their way in.</p>
-        <a class="btn solid" href="#library">Browse the library</a>
-        <button class="btn" type="button" data-open="tanya" style="margin-left:8px">Begin with Tanya</button>
+        <h1 id="h1"><span data-i="hero.title">The whole of Chassidus, in English</span><span class="hs" data-i="hero.sub">Seven generations of Chabad teaching, translated and adapted to be read, understood and lived, free to read online.</span></h1>
+        <p data-i="hero.p">Open any sefer on the shelf below.</p>
+        <a class="btn solid" href="#library" data-i="hero.browse">Browse the library</a>
+        <button class="btn" type="button" data-open="tanya" style="margin-left:8px" data-i="hero.begin">Begin with Tanya</button>
+        <div class="langs" role="group" aria-label="Language" id="hlangs"><b data-i="readIn">Read in</b></div>
       </div>
-      <aside class="cont" aria-label="Continue reading">
+      <aside class="cont" aria-labelledby="contTitle">
         <small id="contLabel">Start reading</small>
-        <h3 id="contTitle">Tanya, chapter 1</h3>
-        <div class="he" lang="he">ספר התניא · פרק א</div>
-        <div class="bar" role="progressbar" aria-label="Progress in chapter" aria-valuemin="0" aria-valuemax="100" id="contBarWrap"><i id="contBar" style="width:0%"></i></div>
-        <small id="contMeta">Two souls in every person · about 9 minutes</small>
-        <div class="row"><button class="btn" type="button" id="contBtn">Read now</button><small>Saved on this device</small></div>
+        <h3 id="contTitle" data-i="cont.title">Tanya, chapter 1</h3>
+        <div class="he" lang="he" dir="rtl">ספר התניא · פרק א</div>
+        <div class="bar" role="progressbar" aria-labelledby="contLabel" aria-valuemin="0" aria-valuemax="100" id="contBarWrap"><i id="contBar" style="width:0%"></i></div>
+        <small data-i="cont.meta">Two souls in every person · about 9 minutes</small>
+        <div class="row"><button class="btn" type="button" id="contBtn">Read now</button><small data-i="cont.saved">Saved on this device</small></div>
       </aside>
     </div>
     <div class="shelfwrap">
-      <div class="shelf" id="shelf" aria-label="Bookshelf of the seven Rebbes' works"></div>
-      <div class="legend"><span><i></i>The gold ribbon down each spine shows how much is already in English</span><span>Swipe or scroll the shelf to see all seven generations</span></div>
+      <div class="shelf" id="shelf" data-ia="shelf.aria"></div>
+      <div class="legend"><span><i></i><span data-i="legend1"></span></span><span data-i="legend2"></span></div>
     </div>
   </div>
 </section>
 
 <section class="band" id="paths" aria-labelledby="hp">
   <div class="wrap">
-    <h2 id="hp">Where should I start?</h2>
-    <p class="lead">Chassidus is vast. Choose the doorway that fits you; each path is a short, ordered reading list.</p>
+    <h2 id="hp" data-i="paths.h">Where should I start?</h2>
+    <p class="lead" data-i="paths.lead"></p>
     <div class="paths">
       <article class="path">
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="var(--tint)"/><path d="M12 30 L22 12 L32 30 Z" fill="var(--red)"/><circle cx="22" cy="25" r="3" fill="var(--card)"/></svg>
-        <h3>New to Chassidus</h3>
-        <ol><li>What is Chassidus? (Inyanah shel Toras HaChassidus)</li><li>Hayom Yom: one line a day</li><li>Tanya, chapters 1 to 12: the inner person</li></ol>
-        <button class="btn" type="button" data-filter="intro">See this path</button>
+        <h3 data-i="p1.h"></h3>
+        <ol><li data-i="p1.1"></li><li data-i="p1.2"></li><li data-i="p1.3"></li></ol>
+        <button class="btn" type="button" data-filter="intro" data-i="p1.btn"></button>
       </article>
       <article class="path">
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="var(--tint)"/><circle cx="22" cy="22" r="11" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M22 14v8l5 4" stroke="var(--red)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
-        <h3>A daily rhythm</h3>
-        <ol><li>Today's Tanya portion, as divided for the yearly cycle</li><li>Today's Hayom Yom entry</li><li>A weekly sicha on the parsha from Likkutei Sichos</li></ol>
-        <button class="btn" type="button" data-jump="today">Open today</button>
+        <h3 data-i="p2.h"></h3>
+        <ol><li data-i="p2.1"></li><li data-i="p2.2"></li><li data-i="p2.3"></li></ol>
+        <button class="btn" type="button" data-jump="today" data-i="p2.btn"></button>
       </article>
       <article class="path">
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="var(--tint)"/><rect x="11" y="13" width="7" height="19" rx="1" fill="var(--blue)"/><rect x="19" y="10" width="7" height="22" rx="1" fill="var(--red)"/><rect x="27" y="15" width="7" height="17" rx="1" fill="var(--gold)"/></svg>
-        <h3>Deep study</h3>
-        <ol><li>Torah Or and Likkutei Torah, maamar by maamar</li><li>Shaar HaYichud with the Mitteler Rebbe's structure</li><li>The great hemshechim: Samach Vov, Ayin Beis</li></ol>
-        <button class="btn" type="button" data-filter="deep">See this path</button>
+        <h3 data-i="p3.h"></h3>
+        <ol><li data-i="p3.1"></li><li data-i="p3.2"></li><li data-i="p3.3"></li></ol>
+        <button class="btn" type="button" data-filter="deep" data-i="p1.btn"></button>
       </article>
     </div>
   </div>
@@ -244,12 +267,12 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
 <section class="band daily" id="today" aria-labelledby="ht">
   <div class="wrap dgrid">
     <div>
-      <h2 id="ht">Today's learning</h2>
-      <p class="lead" id="todayDate">A short portion to carry with you.</p>
-      <div class="dates" role="group" aria-label="Choose a daily text">
-        <button class="chip" type="button" aria-pressed="true" data-q="0">Tanya</button>
-        <button class="chip" type="button" aria-pressed="false" data-q="1">Pirkei Avos</button>
-        <button class="chip" type="button" aria-pressed="false" data-q="2">On learning</button>
+      <h2 id="ht" data-i="today.h">Today's learning</h2>
+      <p class="lead" id="todayDate"></p>
+      <div class="dates" role="group" data-ia="today.h">
+        <button class="chip" type="button" aria-pressed="true" data-q="0" data-i="q0"></button>
+        <button class="chip" type="button" aria-pressed="false" data-q="1" data-i="q1"></button>
+        <button class="chip" type="button" aria-pressed="false" data-q="2" data-i="q2"></button>
       </div>
     </div>
     <blockquote class="quote" id="quote" aria-live="polite"></blockquote>
@@ -259,31 +282,31 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
 <section class="band" id="library" aria-labelledby="hl">
   <div class="wrap">
     <div class="lhead">
-      <div><h2 id="hl">The library</h2><p class="lead">Every major work of the seven Rebbes, with its translation status.</p></div>
-      <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="skip">Search</span><input id="q" type="search" placeholder="Search a title, Rebbe or theme" autocomplete="off"></label>
+      <div><h2 id="hl" data-i="lib.h">The library</h2><p class="lead" data-i="lib.lead"></p></div>
+      <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="skip" data-i="lib.search"></span><input id="q" type="search" data-ip="lib.search" autocomplete="off"></label>
     </div>
-    <div class="filters" id="filters" role="group" aria-label="Filter by Rebbe"></div>
+    <div class="filters" id="filters" role="group" data-ia="lib.all"></div>
     <div class="cards" id="cards" aria-live="polite"></div>
-    <p class="note">Progress figures are placeholders until the first editions are published.</p>
+    <p class="note" data-i="lib.note"></p>
   </div>
 </section>
 
 <section class="band daily" id="method" aria-labelledby="hm">
   <div class="wrap">
-    <h2 id="hm">How we translate</h2>
-    <p class="lead">Every chapter is built in three layers you can read separately or together, so nothing of the original is lost and nothing stays out of reach.</p>
+    <h2 id="hm" data-i="method.h">How we translate</h2>
+    <p class="lead" data-i="method.lead"></p>
     <div class="layers">
-      <div class="layer"><h3>The text</h3><p>A faithful English rendering, sentence by sentence, with the Hebrew one tap away.</p><div class="ex"><b>Text</b>Even if the whole world tells you that you are righteous, see yourself as one who is not.</div></div>
-      <div class="layer"><h3>The adaptation</h3><p>Terms explained where they appear, references opened, long arguments set out in steps.</p><div class="ex"><b>Adapter's note</b>The Alter Rebbe opens with a puzzle, not an answer: how can one oath ask for both humility and joy?</div></div>
-      <div class="layer"><h3>The living part</h3><p>A short reflection at the end of each chapter: what this asks of me today.</p><div class="ex"><b>Reflection</b>Where today did I feel two pulls at once? Which one was really me?</div></div>
+      <div class="layer"><h3 data-i="m1.h"></h3><p data-i="m1.p"></p><div class="ex"><b data-i="m1.b"></b><span data-i="m1.ex"></span></div></div>
+      <div class="layer"><h3 data-i="m2.h"></h3><p data-i="m2.p"></p><div class="ex"><b data-i="m2.b"></b><span data-i="m2.ex"></span></div></div>
+      <div class="layer"><h3 data-i="m3.h"></h3><p data-i="m3.p"></p><div class="ex"><b data-i="m3.b"></b><span data-i="m3.ex"></span></div></div>
     </div>
   </div>
 </section>
 
 <section class="band" id="glossary" aria-labelledby="hg">
   <div class="wrap">
-    <h2 id="hg">Words you'll meet</h2>
-    <p class="lead">In the reader, any underlined word opens its meaning. Here are the first few.</p>
+    <h2 id="hg" data-i="gl.h">Words you'll meet</h2>
+    <p class="lead" data-i="gl.lead"></p>
     <dl class="gl" id="gl"></dl>
   </div>
 </section>
@@ -291,108 +314,98 @@ input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
 
 <footer class="band">
   <div class="wrap">
-    <div><div class="brand"><b aria-hidden="true">א</b> Chassidus in English</div><p>An ongoing translation and adaptation of the teachings of the seven Rebbes of Chabad, free to read. The original texts are linked from every chapter.</p></div>
-    <div><strong>Read</strong><p><a href="#library">Library</a> · <a href="#paths">Start here</a> · <a href="#today">Today</a></p></div>
-    <div><strong>About</strong><p><a href="#method">How we translate</a> · <a href="#glossary">Glossary</a></p></div>
+    <div><div class="brand"><b aria-hidden="true">א</b> <span data-i="brand"></span></div><p data-i="foot.p"></p></div>
+    <div><strong data-i="foot.read"></strong><p><a href="#library" data-i="nav.library"></a> · <a href="#paths" data-i="nav.paths"></a> · <a href="#today" data-i="nav.today"></a></p></div>
+    <div><strong data-i="foot.about"></strong><p><a href="#method" data-i="nav.method"></a> · <a href="#glossary" data-i="nav.glossary"></a></p></div>
   </div>
 </footer>
 
 <div id="reader" role="dialog" aria-modal="true" aria-labelledby="rtitle" data-mode="paper">
   <div class="rtop">
-    <button class="ib" type="button" id="rclose" aria-label="Close reader"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <button class="ib" type="button" id="rtocb" aria-label="Contents" aria-controls="toc"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button class="ib" type="button" id="rclose" data-ia="r.close"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="ib" type="button" id="rtocb" data-ia="r.contents" aria-controls="toc"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
     <div class="t" id="rtitle"></div>
-    <button class="ib" type="button" id="rhe" aria-pressed="false" aria-label="Show Hebrew original" style="font-family:var(--disp);font-size:20px">א</button>
-    <button class="ib" type="button" id="raab" aria-label="Reading settings" aria-controls="aa" style="font-family:var(--disp);font-size:19px">Aa</button>
+    <button class="ib" type="button" id="rhe" aria-pressed="false" data-ia="r.he" style="font-family:var(--disp);font-size:20px">א</button>
+    <button class="ib" type="button" id="raab" data-ia="r.settings" aria-controls="aa" style="font-family:var(--disp);font-size:19px">Aa</button>
   </div>
   <div class="rbody" id="rbody">
-    <aside class="panel" id="toc" hidden aria-label="Contents"><h2 id="tocH"></h2><ol id="tocL"></ol></aside>
-    <aside class="panel" id="aa" hidden aria-label="Reading settings">
-      <h2>Reading settings</h2>
-      <label for="fs">Text size</label><input type="range" id="fs" min="16" max="28" step="1" value="19">
-      <label for="lh">Line spacing</label><input type="range" id="lh" min="1.4" max="2.2" step="0.1" value="1.7">
-      <label for="ms">Line length</label><input type="range" id="ms" min="44" max="80" step="2" value="66">
-      <label id="pgl">Page</label>
-      <div class="seg" role="group" aria-labelledby="pgl" id="modes"><button type="button" data-m="paper">Paper</button><button type="button" data-m="sepia">Sepia</button><button type="button" data-m="night">Night</button></div>
-      <label id="tfl">Typeface</label>
-      <div class="seg" role="group" aria-labelledby="tfl" id="faces"><button type="button" data-f="serif">Serif</button><button type="button" data-f="hyper">Hyperlegible</button></div>
-      <div class="tog"><label for="notes" style="margin:0">Adapter's notes</label><input type="checkbox" id="notes" checked></div>
+    <aside class="panel" id="toc" hidden data-ia="r.contents"><h2 id="tocH"></h2><ol id="tocL"></ol></aside>
+    <aside class="panel" id="aa" hidden data-ia="r.settings">
+      <h2 data-i="r.settings"></h2>
+      <label id="rll" data-i="r.lang"></label>
+      <div class="seg wrap5" role="group" aria-labelledby="rll" id="rlangs"></div>
+      <label for="par" data-i="r.par"></label><select id="par"></select>
+      <label for="fs" data-i="r.size"></label><input type="range" id="fs" min="16" max="28" step="1" value="19">
+      <label for="lh" data-i="r.spacing"></label><input type="range" id="lh" min="1.4" max="2.2" step="0.1" value="1.7">
+      <label for="ms" data-i="r.measure"></label><input type="range" id="ms" min="44" max="80" step="2" value="66">
+      <label id="pgl" data-i="r.page"></label>
+      <div class="seg" role="group" aria-labelledby="pgl" id="modes"><button type="button" data-m="paper" data-i="r.paper"></button><button type="button" data-m="sepia" data-i="r.sepia"></button><button type="button" data-m="night" data-i="r.night"></button></div>
+      <label id="tfl" data-i="r.face"></label>
+      <div class="seg" role="group" aria-labelledby="tfl" id="faces"><button type="button" data-f="serif" data-i="r.serif"></button><button type="button" data-f="hyper" data-i="r.hyper"></button></div>
+      <div class="tog"><label for="notes" style="margin:0" data-i="r.notes"></label><input type="checkbox" id="notes" checked></div>
     </aside>
     <article class="page" id="page"></article>
   </div>
-  <div class="rbot"><span id="rpos">Chapter 1</span><div class="bar" aria-hidden="true"><i id="rbar" style="width:0%"></i></div><span id="rpct">0%</span></div>
+  <div class="rbot"><span id="rpos"></span><div class="bar" aria-hidden="true"><i id="rbar" style="width:0%"></i></div><span id="rpct">0%</span></div>
 </div>
 
+<script src="i18n.js"></script>
+<script src="texts.js"></script>
 <script>
 {
-const R=[
- {k:"ar",n:"Alter Rebbe",he:"אדמו״ר הזקן",y:"1745–1812",c:"#7a2a2a"},
- {k:"mr",n:"Mitteler Rebbe",he:"אדמו״ר האמצעי",y:"1773–1827",c:"#2f5a46"},
- {k:"tt",n:"Tzemach Tzedek",he:"הצמח צדק",y:"1789–1866",c:"#5a3d78"},
- {k:"mh",n:"Rebbe Maharash",he:"אדמו״ר מהר״ש",y:"1834–1882",c:"#8a5a1c"},
- {k:"rs",n:"Rebbe Rashab",he:"אדמו״ר מהורש״ב",y:"1860–1920",c:"#1d4f73"},
- {k:"ry",n:"Frierdiker Rebbe",he:"אדמו״ר מהוריי״צ",y:"1880–1950",c:"#6b2f4f"},
- {k:"re",n:"The Rebbe",he:"הרבי",y:"1902–1994",c:"#24306b"}];
-const B=[
- {id:"tanya",r:"ar",t:"Tanya",he:"ספר התניא",d:"The foundational map of the soul: two souls, the beinoni, and the path to joy and unity.",u:"53 chapters + 4 parts",p:12,h:250,tags:"intro soul"},
- {id:"to",r:"ar",t:"Torah Or",he:"תורה אור",d:"Maamarim on Bereishis, Shemos and the festivals.",u:"~120 maamarim",p:3,h:215,tags:"deep"},
- {id:"lt",r:"ar",t:"Likkutei Torah",he:"לקוטי תורה",d:"Maamarim on Vayikra through Devarim and Shir HaShirim.",u:"~190 maamarim",p:0,h:232,tags:"deep"},
- {id:"ib",r:"mr",t:"Imrei Binah",he:"אמרי בינה",d:"A sustained meditation on Shema and the unity of G-d.",u:"2 parts",p:0,h:205,tags:"deep"},
- {id:"sh",r:"mr",t:"Shaar HaYichud",he:"שער היחוד",d:"How to contemplate, step by step: the Mitteler Rebbe's guide to hisbonenus.",u:"56 chapters",p:6,h:190,tags:"deep meditation"},
- {id:"dm",r:"tt",t:"Derech Mitzvosecha",he:"דרך מצותיך",d:"The inner meaning of the commandments.",u:"~70 mitzvos",p:0,h:220,tags:"mitzvos"},
- {id:"oh",r:"tt",t:"Or HaTorah",he:"אור התורה",d:"The Tzemach Tzedek's vast commentary across all of Tanach.",u:"40+ volumes",p:0,h:248,tags:"deep"},
- {id:"ts",r:"mh",t:"Toras Shmuel",he:"תורת שמואל",d:"Maamarim year by year, including the famous Lechatchila Ariber.",u:"~27 volumes",p:0,h:212,tags:"deep"},
- {id:"sv",r:"rs",t:"Samach Vov",he:"המשך תרס״ו",d:"The great continuous discourse of 5666 on the purpose of creation.",u:"~600 pages",p:0,h:240,tags:"deep"},
- {id:"kt",r:"rs",t:"Kuntres HaTefillah",he:"קונטרס התפלה",d:"On prayer as the service of the heart.",u:"21 chapters",p:9,h:178,tags:"intro prayer"},
- {id:"ld",r:"ry",t:"Likkutei Dibburim",he:"לקוטי דיבורים",d:"Talks and stories of the chassidim of earlier generations.",u:"4 volumes",p:0,h:226,tags:"stories"},
- {id:"hy",r:"re",t:"Hayom Yom",he:"היום יום",d:"One teaching for each day of the year, compiled by the Rebbe.",u:"365 entries",p:40,h:170,tags:"intro daily"},
- {id:"is",r:"re",sp:"Inyanah",t:"On the Essence of Chassidus",he:"קונטרס ענינה של תורת החסידות",d:"What Chassidus is and why it matters, from a 1965 talk.",u:"22 sections",p:18,h:184,tags:"intro"},
- {id:"ls",r:"re",t:"Likkutei Sichos",he:"לקוטי שיחות",d:"Edited talks on each week's parsha and the festivals.",u:"39 volumes",p:2,h:252,tags:"weekly"}];
-const G=[["Chassidus","חסידות","The inner dimension of Torah, as taught by the Baal Shem Tov and the Rebbes of Chabad."],["Beinoni","בינוני","The 'intermediate' person: one whose actions are always right, though the inner struggle continues."],["Tzaddik","צדיק","One in whom the good has fully transformed the inclination to evil."],["Rasha","רשע","Here: one in whom, at that moment, the lower side wins in thought, speech or action."],["Kelipah","קליפה","A 'shell' or husk: whatever conceals G-dliness and feels itself separate."],["Sitra Achra","סטרא אחרא","Literally 'the other side': forces opposed to holiness."],["Kelipas Nogah","קליפת נוגה","The 'translucent shell' holding both good and bad, which can be raised up."],["Nefesh","נפש","Soul; the life-force that animates. Tanya speaks of two."],["Maamar","מאמר","A formal discourse of Chassidus, delivered by a Rebbe."],["Sicha","שיחה","A talk, often more conversational, at a farbrengen or gathering."]];
-const T={};for(const g of G)T[g[0].toLowerCase()]=g;
-const CH1={id:"tanya",n:1,t:"Two Souls",he:"ספר התניא, פרק א",paras:[
- {s:"תניא [בסוף פרק ג' דנדה]: משביעים אותו: תהי צדיק ואל תהי רשע, ואפילו כל העולם כולו אומרים לך צדיק אתה, היה בעיניך כרשע.",e:"We learn at the end of the third chapter of Tractate Niddah: before a soul comes down into this world, it is made to take an oath. “Be a [tzaddik], and do not be a [rasha]. And even if the whole world tells you that you are a tzaddik, be in your own eyes like a rasha.”",n:"The book opens with an oath taken before birth. Every reader, the Alter Rebbe implies, has already been given a mission."},
- {s:"וצריך להבין, דהא תנן [אבות פרק ב]: ואל תהי רשע בפני עצמך.",e:"This needs to be understood. For we learned in Pirkei Avos: “Do not be a rasha in your own eyes.” Moreover, if a person considers himself a rasha, his heart will be heavy and sad, and he will not be able to serve G-d with joy and a glad heart. And if it does not sadden him at all, it may lead him to take things lightly."},
- {e:"We also need to understand who the [beinoni] is. Clearly the beinoni is not one whose good deeds and bad deeds are exactly half and half; for if that were so, how could the sage Rabbah call himself a beinoni, when the Talmud tells us that he never stopped learning Torah for a moment?",n:"Here is the question that will drive the first fourteen chapters: if even a great sage counts as 'intermediate', what does the word really mean?"},
- {e:"To explain this, the Alter Rebbe begins with a foundation. Every Jew, whether a tzaddik or a rasha, has two souls, as the verse says, “and the souls I have made”: two souls."},
- {e:"One soul comes from the side of [kelipah] and the [sitra achra]. It is clothed in the blood of a person and gives life to the body, as it is written, “for the soul of the flesh is in the blood.” From it come all the bad traits, which grow out of the four elements: anger and pride from fire; the appetite for pleasures from water; frivolity, boasting and idle talk from air; and laziness and sadness from earth.",n:"Notice the move: before asking us to overcome anything, Tanya first lets us recognise where our moods come from. Anger is not 'who I am'; it is fire in one of my two souls."},
- {e:"But from this same soul also come good traits that are natural to every Jew: compassion and kindness. For in a Jew, this soul comes from [kelipas nogah], the translucent shell that also holds good."}]};
-const Q=[
- {he:"ואפילו כל העולם כולו אומרים לך צדיק אתה, היה בעיניך כרשע",e:"Even if the whole world tells you that you are righteous, see yourself as one who still has work to do.",c:"Tanya, chapter 1"},
- {he:"איזהו חכם? הלומד מכל אדם",e:"Who is wise? One who learns from every person.",c:"Pirkei Avos 4:1"},
- {he:"",e:"Chassidus is not only to be learned; it is meant to change how the learner thinks, feels and lives.",c:"From the introduction to this project"}];
+const {LANGS,R,B,G,Q,CH,UNITS}=window.CIE,I=window.I18N;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const store={get(k,d){try{const v=localStorage.getItem("cie:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("cie:"+k,JSON.stringify(v))}catch(e){}}};
+const codes=LANGS.map(l=>l.k);
+const guess=()=>{const n=(navigator.language||"en").slice(0,2).toLowerCase();return codes.includes(n)?n:"en"};
+const pref=Object.assign({fs:19,lh:1.7,ms:66,m:"paper",f:"serif",notes:true,he:false,lang:guess(),par:""},store.get("pref",{}));
+if(!codes.includes(pref.lang))pref.lang="en";
+const L=()=>pref.lang;
+const tr=(k,v)=>{let s=(I[L()]&&I[L()][k]);if(s==null||s==="")s=I.en[k]||"";if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
+const loc=o=>o?(o[L()]??o.en):"";
 const rb=k=>R.find(r=>r.k===k);
+const GL={};for(const g of G)GL[g.k]=g;
 
-/* shelf */
-$("#shelf").innerHTML=R.map((r,i)=>{const bs=B.filter(b=>b.r===r.k);return `<div class="gen"><div class="books">${bs.map(b=>`<button class="spine" type="button" data-open="${b.id}" style="--c:${r.c};height:${b.h}px" aria-label="${esc(b.t)}, ${esc(r.n)}, ${b.p}% translated"><em>${esc(b.sp||b.t)}</em><span class="rib" style="height:${Math.max(b.p,2)}%"></span></button>`).join("")}</div><div class="plank" aria-hidden="true"></div><div class="genlab"><b>${esc(r.n)}</b>${r.y}</div></div>`}).join("");
+/* language */
+$("#lsel").innerHTML=LANGS.map(l=>`<option value="${l.k}" lang="${l.k}">${esc(l.n)}</option>`).join("");
+$("#hlangs").insertAdjacentHTML("beforeend",LANGS.map(l=>`<button type="button" data-lang="${l.k}" lang="${l.k}">${esc(l.n)}</button>`).join(""));
+$("#rlangs").innerHTML=LANGS.map(l=>`<button type="button" data-lang="${l.k}" lang="${l.k}">${esc(l.n)}</button>`).join("");
+const setLang=k=>{if(!codes.includes(k))return;pref.lang=k;if(pref.par===k)pref.par="";store.set("pref",pref);paint();if(book)render(book)};
+$("#lsel").addEventListener("change",e=>setLang(e.target.value));
+document.addEventListener("click",e=>{const b=e.target.closest("[data-lang]");if(b)setLang(b.dataset.lang)});
 
-/* glossary */
-$("#gl").innerHTML=G.slice(0,8).map(g=>`<div><dt>${esc(g[0])}<span lang="he">${g[1]}</span></dt><dd>${esc(g[2])}</dd></div>`).join("");
-
-/* daily */
-const today=new Date();
-$("#todayDate").textContent=today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})+". A short portion to carry with you.";
-const showQ=i=>{const q=Q[i];$("#quote").innerHTML=(q.he?`<span class="he" lang="he">${esc(q.he)}</span>`:"")+esc(q.e)+`<cite>${esc(q.c)}</cite>`;$$("[data-q]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.q==i))};
-$$("[data-q]").forEach(b=>b.addEventListener("click",()=>showQ(+b.dataset.q)));showQ(0);
-
-/* library */
+/* shelf, glossary, quote, library */
+const shelf=()=>{$("#shelf").innerHTML=R.map(r=>{const bs=B.filter(b=>b.r===r.k);return `<div class="gen"><div class="books">${bs.map(b=>{const p=b.p[L()]||0;return `<button class="spine" type="button" data-open="${b.id}" style="--c:${r.c};height:${b.h}px" aria-label="${esc(loc(b.t))}, ${esc(loc(r.n))}, ${esc(p?tr("lib.pct",{p}):tr("lib.prep"))}"><em>${esc(loc(b.sp)||loc(b.t))}</em><span class="rib" style="height:${Math.max(p,2)}%"></span></button>`}).join("")}</div><div class="plank" aria-hidden="true"></div><div class="genlab"><b>${esc(loc(r.n))}</b>${r.y}</div></div>`}).join("")};
+const gloss=()=>{$("#gl").innerHTML=G.slice(0,8).map(g=>`<div><dt>${esc(loc(g.n))}<span lang="he" dir="rtl">${g.he}</span></dt><dd>${esc(loc(g.d))}</dd></div>`).join("")};
+let qi=0;
+const showQ=i=>{qi=i;const q=Q[i];$("#quote").innerHTML=(q.he?`<span class="he" lang="he" dir="rtl">${esc(q.he)}</span>`:"")+esc(loc(q.e))+`<cite>${esc(loc(q.c))}</cite>`;$$("[data-q]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.q==i))};
+$$("[data-q]").forEach(b=>b.addEventListener("click",()=>showQ(+b.dataset.q)));
 let fr="all",ft="";
-$("#filters").innerHTML=[`<button class="chip" type="button" data-r="all" aria-pressed="true">All Rebbes</button>`,...R.map(r=>`<button class="chip" type="button" data-r="${r.k}" aria-pressed="false">${esc(r.n)}</button>`)].join("");
+const filters=()=>{$("#filters").innerHTML=[`<button class="chip" type="button" data-r="all">${esc(tr("lib.all"))}</button>`,...R.map(r=>`<button class="chip" type="button" data-r="${r.k}">${esc(loc(r.n))}</button>`)].join("")};
 const draw=()=>{const q=$("#q").value.trim().toLowerCase();
- const list=B.filter(b=>(fr==="all"||b.r===fr)&&(!ft||b.tags.includes(ft))&&(!q||(b.t+" "+b.d+" "+rb(b.r).n+" "+b.tags).toLowerCase().includes(q)));
- $("#cards").innerHTML=list.length?list.map(b=>{const r=rb(b.r);return `<article class="bk"><div class="s" style="--c:${r.c}"></div><div class="in"><div class="meta"><span>${esc(r.n)}</span><span>${esc(b.u)}</span></div><h3>${esc(b.t)}</h3><div class="he" lang="he">${b.he}</div><p>${esc(b.d)}</p><div class="bar" role="progressbar" aria-label="${esc(b.t)} translated" aria-valuenow="${b.p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${b.p}%"></i></div><div class="meta"><span class="st ${b.p?"done":""}">${b.p?b.p+"% in English":"In preparation"}</span></div><button class="btn" type="button" data-open="${b.id}">${b.p?"Read":"See contents"}</button></div></article>`}).join(""):`<div class="empty">No works match “${esc(q)}”. Try a Rebbe's name or a theme like prayer.</div>`;
+ const list=B.filter(b=>(fr==="all"||b.r===fr)&&(!ft||b.tags.includes(ft))&&(!q||[...Object.values(b.t),loc(b.d),...Object.values(rb(b.r).n),b.he,b.tags].join(" ").toLowerCase().includes(q)));
+ $("#cards").innerHTML=list.length?list.map(b=>{const r=rb(b.r),p=b.p[L()]||0;return `<article class="bk"><div class="s" style="--c:${r.c}"></div><div class="in"><div class="meta"><span>${esc(loc(r.n))}</span><span>${esc(loc(UNITS[b.u]))}</span></div><h3>${esc(loc(b.t))}</h3><div class="he" lang="he" dir="rtl">${b.he}</div><p>${esc(loc(b.d))}</p><div class="bar" role="progressbar" aria-label="${esc(loc(b.t))}" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div><div class="meta"><span class="st ${p?"done":""}">${esc(p?tr("lib.pct",{p}):tr("lib.prep"))}</span></div><div class="eds" aria-label="${esc(tr("lib.eds"))}">${LANGS.map(l=>`<span class="${l.k===L()?"on":""}" lang="${l.k}">${esc(l.n)} ${b.p[l.k]||0}%</span>`).join("")}</div><button class="btn" type="button" data-open="${b.id}">${esc(p?tr("lib.read"):tr("lib.contents"))}</button></div></article>`}).join(""):`<div class="empty">${esc(tr("lib.empty",{q}))}</div>`;
  $$("#filters .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.r===fr))};
 $("#filters").addEventListener("click",e=>{const c=e.target.closest("[data-r]");if(!c)return;fr=c.dataset.r;ft="";draw()});
 $("#q").addEventListener("input",()=>{ft="";draw()});
 $$("[data-filter]").forEach(b=>b.addEventListener("click",()=>{ft=b.dataset.filter;fr="all";$("#q").value="";draw();$("#library").scrollIntoView({behavior:"smooth"})}));
 $$("[data-jump]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.jump).scrollIntoView({behavior:"smooth"})));
-draw();
+
+/* paint everything in the chosen language */
+const paint=()=>{const k=L();document.documentElement.lang=k;
+ $$("[data-i]").forEach(e=>e.textContent=tr(e.dataset.i));
+ $$("[data-ia]").forEach(e=>e.setAttribute("aria-label",tr(e.dataset.ia)));
+ $$("[data-ip]").forEach(e=>e.setAttribute("placeholder",tr(e.dataset.ip)));
+ document.title=tr("brand");$("#lsel").value=k;
+ $$("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===k));
+ $("#par").innerHTML=`<option value="">${esc(tr("r.none"))}</option>`+LANGS.filter(l=>l.k!==k).map(l=>`<option value="${l.k}" ${pref.par===l.k?"selected":""}>${esc(l.n)}</option>`).join("");
+ const loc2={en:"en-US",zh:"zh-CN",ru:"ru-RU",fr:"fr-FR",es:"es-ES"}[k];
+ let ds;try{ds=new Date().toLocaleDateString(loc2,{weekday:"long",month:"long",day:"numeric",year:"numeric"})}catch(e){ds=new Date().toDateString()}
+ $("#todayDate").textContent=ds+" · "+tr("today.lead");
+ shelf();gloss();showQ(qi);filters();draw();cont()};
 
 /* reader */
-const pref=Object.assign({fs:19,lh:1.7,ms:66,m:"paper",f:"serif",notes:true,he:false},store.get("pref",{}));
 const page=$("#page"),rd=$("#reader"),rbody=$("#rbody");
 let book=null,lastFocus=null;
 const applyPref=()=>{page.style.setProperty("--fs",pref.fs+"px");page.style.setProperty("--lh",pref.lh);page.style.setProperty("--measure",pref.ms+"ch");
@@ -400,45 +413,52 @@ const applyPref=()=>{page.style.setProperty("--fs",pref.fs+"px");page.style.setP
  page.classList.toggle("showhe",pref.he);$("#rhe").setAttribute("aria-pressed",pref.he);
  $$("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===pref.m));$$("#faces button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===pref.f));
  $$(".an").forEach(a=>a.hidden=!pref.notes);$("#fs").value=pref.fs;$("#lh").value=pref.lh;$("#ms").value=pref.ms;$("#notes").checked=pref.notes;store.set("pref",pref)};
-const linkTerms=s=>esc(s).replace(/\[([^\]]+)\]/g,(m,w)=>`<button type="button" class="term" data-t="${w.toLowerCase()}">${w}</button>`);
-const render=b=>{const r=rb(b.r);$("#rtitle").innerHTML=`<b>${esc(b.t)}</b> · ${esc(r.n)}`;
- const ready=b.id==="tanya";
- $("#tocH").textContent=b.t;
- const n=b.id==="tanya"?53:12;
- $("#tocL").innerHTML=Array.from({length:n},(_,i)=>`<li><button type="button" ${i===0&&ready?'aria-current="true"':"disabled"}><span>${b.id==="tanya"?"Chapter "+(i+1):"Section "+(i+1)}${i===0&&ready?" · Two Souls":""}</span><span>${i===0&&ready?"Read":"Soon"}</span></button></li>`).join("");
- if(ready){const c=CH1;page.innerHTML=`<div class="kick">Likkutei Amarim · Chapter ${c.n}</div><h1 id="chh">${esc(c.t)}</h1><div class="sub"><span lang="he">${c.he}</span> · Tap an underlined word for its meaning. Tap א to show the Hebrew.</div>`+
-  c.paras.map(p=>(p.s?`<p class="src" lang="he">${esc(p.s)}</p>`:"")+`<p>${linkTerms(p.e)}</p>`+(p.n?`<div class="an"><b>Note.</b> ${esc(p.n)}</div>`:"")).join("")+
-  `<p class="draft">Sample adaptation of the opening of chapter 1, for design preview. The full chapter, sources and reflection are in preparation.</p>`;$("#rpos").textContent="Chapter 1 of 53"}
- else{page.innerHTML=`<div class="kick">${esc(r.n)} · ${esc(r.y)}</div><h1>${esc(b.t)}</h1><div class="sub"><span lang="he">${b.he}</span> · ${esc(b.u)}</div><p>${esc(b.d)}</p><p>This work is being translated now. Open the contents to see how it will be laid out, and come back as chapters are released.</p><p class="draft">${b.p?b.p+"% translated so far (placeholder figure).":"Translation not yet begun."}</p>`;$("#rpos").textContent="Overview"}
+const terms=s=>esc(s).replace(/\[([^\]|]+)\|([^\]]+)\]/g,(m,k,w)=>`<button type="button" class="term" data-t="${k}">${w}</button>`);
+const plain=s=>s.replace(/\[([^\]|]+)\|([^\]]+)\]/g,"$2");
+const render=b=>{const r=rb(b.r),k=L(),chs=CH[b.id]||[];
+ $("#rtitle").innerHTML=`<b>${esc(loc(b.t))}</b> · ${esc(loc(r.n))}`;$("#tocH").textContent=loc(b.t);
+ const total=b.id==="tanya"?53:0;
+ $("#tocL").innerHTML=total?Array.from({length:total},(_,i)=>{const c=chs.find(x=>x.n===i+1);return `<li><button type="button" ${c?'aria-current="true"':"disabled"}><span>${esc(tr("r.chapter",{n:i+1}))}${c?" · "+esc(loc(c.t)):""}</span><span>${esc(c?tr("r.read"):tr("r.soon"))}</span></button></li>`}).join(""):`<li><button type="button" aria-current="true"><span>${esc(tr("r.overview"))}</span></button></li>`;
+ const c=chs[0];
+ if(c){const ok=c.ready[k],use=ok?k:"en",par=pref.par&&c.ready[pref.par]?pref.par:"";
+  page.lang=use;
+  page.innerHTML=`<div class="kick">${esc(tr("r.kick",{n:c.n}))}</div><h1 id="chh">${esc(c.t[use])}</h1><div class="sub"><span lang="he" dir="rtl">${c.he}</span> · ${esc(tr("r.tip"))}</div>`+
+   (ok?"":`<p class="warn">${esc(tr("r.notready"))}</p>`)+
+   c.paras.map(p=>(p.s?`<p class="src" lang="he" dir="rtl">${esc(p.s)}</p>`:"")+`<p>${terms(p.e[use])}</p>`+(par?`<p class="alt" lang="${par}">${esc(plain(p.e[par]))}</p>`:"")+(p.n?`<div class="an"><b>${esc(tr("r.note"))}</b> ${esc(p.n[use]||p.n.en)}</div>`:"")).join("")+
+   `<p class="draft">${esc(tr("r.draft"))}${tr("r.review")&&k!=="en"?" "+esc(tr("r.review")):""}</p>`;
+  $("#rpos").textContent=tr("r.of",{n:c.n,t:total})}
+ else{const p=b.p[k]||0;page.lang=k;page.innerHTML=`<div class="kick">${esc(loc(r.n))} · ${esc(r.y)}</div><h1>${esc(loc(b.t))}</h1><div class="sub"><span lang="he" dir="rtl">${b.he}</span> · ${esc(loc(UNITS[b.u]))}</div><p>${esc(loc(b.d))}</p><p>${esc(tr("r.wip"))}</p><p class="draft">${esc(p?tr("r.pct",{p}):tr("r.notbegun"))}</p>`;$("#rpos").textContent=tr("r.overview")}
  applyPref()};
-const open=id=>{book=B.find(b=>b.id===id);if(!book)return;lastFocus=document.activeElement;render(book);rd.classList.add("open");document.body.style.overflow="hidden";
- const pos=store.get("pos:"+id,0);rbody.scrollTop=pos;onScroll();if(location.hash!=="#read-"+id)history.replaceState(null,"","#read-"+id);$("#rclose").focus()};
-const close=()=>{rd.classList.remove("open");document.body.style.overflow="";$("#toc").hidden=$("#aa").hidden=true;hidePop();history.replaceState(null,"","#library");lastFocus&&lastFocus.focus();cont()};
+const open=id=>{book=B.find(b=>b.id===id);if(!book)return;lastFocus=document.activeElement;hidePop();render(book);rd.classList.add("open");document.body.style.overflow="hidden";
+ rbody.scrollTop=store.get("pos:"+id,0);onScroll();if(location.hash!=="#read-"+id)history.replaceState(null,"","#read-"+id);$("#rclose").focus()};
+const close=()=>{rd.classList.remove("open");document.body.style.overflow="";$("#toc").hidden=$("#aa").hidden=true;hidePop();book=null;history.replaceState(null,"","#library");lastFocus&&lastFocus.focus();cont()};
 const onScroll=()=>{const m=rbody.scrollHeight-rbody.clientHeight;const p=m>0?Math.round(rbody.scrollTop/m*100):100;$("#rbar").style.width=p+"%";$("#rpct").textContent=p+"%";if(book){store.set("pos:"+book.id,rbody.scrollTop);if(book.id==="tanya")store.set("pct",p)}};
 rbody.addEventListener("scroll",onScroll,{passive:true});
-document.addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o){open(o.dataset.open)}});
+document.addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o)open(o.dataset.open)});
 $("#rclose").addEventListener("click",close);
 $("#rtocb").addEventListener("click",()=>{$("#toc").hidden=!$("#toc").hidden;$("#aa").hidden=true});
 $("#raab").addEventListener("click",()=>{$("#aa").hidden=!$("#aa").hidden;$("#toc").hidden=true});
 $("#rhe").addEventListener("click",()=>{pref.he=!pref.he;applyPref()});
+$("#par").addEventListener("change",e=>{pref.par=e.target.value;store.set("pref",pref);if(book)render(book)});
 $("#fs").addEventListener("input",e=>{pref.fs=+e.target.value;applyPref()});
 $("#lh").addEventListener("input",e=>{pref.lh=+e.target.value;applyPref()});
 $("#ms").addEventListener("input",e=>{pref.ms=+e.target.value;applyPref()});
 $("#notes").addEventListener("change",e=>{pref.notes=e.target.checked;applyPref()});
 $("#modes").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(b){pref.m=b.dataset.m;applyPref()}});
 $("#faces").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){pref.f=b.dataset.f;applyPref()}});
-let pop=null;const hidePop=()=>{if(pop){pop.remove();pop=null}};
-page.addEventListener("click",e=>{const t=e.target.closest(".term");if(!t)return;e.stopPropagation();hidePop();const g=T[t.dataset.t];if(!g)return;
- pop=document.createElement("div");pop.className="pop";pop.setAttribute("role","tooltip");pop.innerHTML=`<b>${esc(g[0])} <span lang="he">${g[1]}</span></b>${esc(g[2])}`;document.body.appendChild(pop);
+let pop=null;function hidePop(){if(pop){pop.remove();pop=null}}
+page.addEventListener("click",e=>{const t=e.target.closest(".term");if(!t)return;e.stopPropagation();hidePop();const g=GL[t.dataset.t];if(!g)return;
+ pop=document.createElement("div");pop.className="pop";pop.setAttribute("role","tooltip");pop.lang=page.lang;pop.innerHTML=`<b>${esc(g.n[page.lang]||g.n.en)} <span lang="he" dir="rtl">${g.he}</span></b>${esc(g.d[page.lang]||g.d.en)}`;document.body.appendChild(pop);
  const r=t.getBoundingClientRect(),w=pop.offsetWidth;pop.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left))+"px";pop.style.top=(r.bottom+8+pop.offsetHeight>innerHeight?r.top-pop.offsetHeight-8:r.bottom+8)+"px"});
 rd.addEventListener("click",e=>{if(!e.target.closest(".term,.pop"))hidePop()});
 rbody.addEventListener("scroll",hidePop,{passive:true});
 document.addEventListener("keydown",e=>{if(!rd.classList.contains("open"))return;if(e.key==="Escape"){if(pop)hidePop();else if(!$("#toc").hidden||!$("#aa").hidden){$("#toc").hidden=$("#aa").hidden=true}else close()}
- if(e.key==="Tab"){const f=$$("#reader button:not([disabled]),#reader input").filter(x=>x.offsetParent);const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+ if(e.key==="Tab"){const f=$$("#reader button:not([disabled]),#reader input,#reader select").filter(x=>x.offsetParent);const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 
 /* continue card */
-const cont=()=>{const p=store.get("pct",0);$("#contBar").style.width=p+"%";$("#contBarWrap").setAttribute("aria-valuenow",p);$("#contLabel").textContent=p>0?"Continue reading":"Start reading";$("#contBtn").textContent=p>0?`Continue · ${p}%`:"Read now"};
-$("#contBtn").addEventListener("click",()=>open("tanya"));cont();
+function cont(){const p=store.get("pct",0);$("#contBar").style.width=p+"%";$("#contBarWrap").setAttribute("aria-valuenow",p);$("#contLabel").textContent=tr(p>0?"cont.continue":"cont.start");$("#contBtn").textContent=p>0?`${tr("cont.continue")} · ${p}%`:tr("cont.read")}
+$("#contBtn").addEventListener("click",()=>open("tanya"));
+paint();
 const route=()=>{const m=location.hash.match(/^#read-([a-z]+)$/);if(m)open(m[1]);else if(rd.classList.contains("open"))close()};
 addEventListener("hashchange",route);route();
 }
