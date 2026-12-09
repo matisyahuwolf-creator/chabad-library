@@ -6,7 +6,7 @@ Every piece of text is HTML-escaped here; the only markup emitted is the fixed s
 import re, sys, json, html, os, collections
 
 SRC, OUT = sys.argv[1], sys.argv[2]
-BOOK = "shaarei-orah"
+BOOK = sys.argv[3] if len(sys.argv) > 3 else "shaarei-orah"
 s = open(SRC, encoding="utf-8").read()
 
 specs = {}
@@ -145,8 +145,10 @@ def join_lines(parts):
 LIST_RE = re.compile(r"^\s*(•|\d+\.)\s*$")
 
 # ---------- find parts ----------
-part_starts = [ix for ix, L in enumerate(lines) if L["k"] == "kicker" and L["text"].strip().startswith("Part ")]
-gloss_ix = next((ix for ix, L in enumerate(lines) if L["k"] == "h2" and L["text"].strip() == "Glossary" and L["page"] > 1000), len(lines))
+PART_RE = re.compile(r"^(Part|Maamar) \d+")
+part_starts = [ix for ix, L in enumerate(lines) if L["k"] == "kicker" and PART_RE.match(L["text"].strip())]
+_gl = [ix for ix, L in enumerate(lines) if L["k"] == "h2" and L["text"].strip() == "Glossary"]
+gloss_ix = _gl[-1] if _gl else len(lines)
 print("parts", len(part_starts), "glossary line", gloss_ix, file=sys.stderr)
 
 def build(seg):
@@ -178,7 +180,7 @@ def build(seg):
             close_table()
         if k == "kicker":
             close()
-            if txt.startswith("Part "):
+            if PART_RE.match(txt):
                 meta["sub"] = txt.split("·", 1)[-1].strip()
             else:
                 blocks.append(("kick", html.escape(txt)))
