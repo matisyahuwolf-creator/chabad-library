@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chassidus in English</title>
-<meta name="claude:search" content="A homepage and built-in ebook reader for an ongoing English translation and adaptation of Chassidus, the teachings of the seven Chabad Rebbes. Visitors pick a reading path, browse a wooden bookshelf of works, and read chapters with adjustable text, the Hebrew original alongside and tap-to-define terms. It has a natural, earthy look: a dawn landscape with an olive tree, warm paper tones and leather-bound spines.">
+<meta name="claude:search" content="Chassidus in English: a homepage and built-in ebook reader for finished English translations of Chassidus. Shaarei Orah, the Mitteler Rebbe’s discourses on Chanukah and Purim, can be read in full in 22 parts, each section in clear English with an explanation and a one-line summary. Siddur im Dach, Sefer HaMaamarim 5643 and a guide to learning Chassidus are listed as coming next. Natural look: dawn landscape with an olive tree, a wooden bookshelf, warm paper reading pages.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Frank+Ruhl+Libre:wght@400;500&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -98,8 +98,8 @@ h3{font-size:22px}
 .plank{height:18px;align-self:stretch;background:linear-gradient(#9a7048,#6d4c2e);border-radius:3px;box-shadow:0 8px 0 rgba(60,40,20,.18)}
 .genlab{font-size:14px;margin:12px 0 0;text-align:center;line-height:1.3;color:var(--mute)}
 .genlab b{display:block;font-family:var(--disp);font-size:17px;color:var(--ink)}
-.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--mute);margin-top:18px}
-.key i{display:inline-block;width:12px;height:12px;background:#e2b75a;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--mute);margin-top:18px}
+.legend i{display:inline-block;width:12px;height:12px;background:#e2b75a;border-radius:2px;vertical-align:-1px;margin-right:6px}
 /* daily */
 .dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:40px;align-items:center}
 .quote{margin:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 30px;font-family:var(--read);font-size:clamp(21px,2.3vw,27px);line-height:1.45;position:relative}
@@ -167,20 +167,16 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
 .ib{min-width:44px;min-height:44px;border-radius:12px;border:0;background:none;cursor:pointer;display:grid;place-items:center;font-weight:700;color:var(--rink)}
 .ib:hover,.ib[aria-pressed=true]{background:var(--tint)}
 .ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rbody{flex:1;overflow-y:auto;position:relative}
+.rmid{flex:1;position:relative;min-height:0}
+.rbody{position:absolute;inset:0;overflow-y:auto}
 .page{max-width:var(--measure,64ch);margin:0 auto;padding:40px 22px 60px;font-family:var(--rf,var(--read));font-size:var(--fs,20px);line-height:var(--lh,1.75)}
 .page .kick{font:700 14px var(--ui);color:var(--leaf)}
 .page h1{font-size:2em;margin:.15em 0 .25em;color:var(--rink)}
 .page .sub{font:15px/1.5 var(--ui);color:var(--mute);margin-bottom:2em;display:flex;flex-wrap:wrap;gap:4px 12px}
 .page p{margin:0 0 1.15em}
-.page .src{display:none;font-family:var(--heb);font-size:.95em;color:var(--mute);border-inline-end:3px solid var(--honey);padding:.2em .8em .2em 0;margin:0 0 .6em;line-height:1.65}
-.page.showhe .src{display:block}
 .term{background:none;border:0;padding:0;font:inherit;color:inherit;border-bottom:2px dotted var(--honey);cursor:help}
-.an{font:16px/1.55 var(--ui);background:var(--tint);border-radius:14px;padding:12px 16px;margin:-.3em 0 1.5em}
-.an b{color:var(--leaf)}
 .reflect{font:17px/1.55 var(--ui);border:1.5px solid var(--leaf);border-radius:16px;padding:16px 18px;margin:2em 0 1em}
 .reflect b{display:block;font-family:var(--disp);font-size:19px;color:var(--leaf);margin-bottom:4px}
-.draft{font:14px var(--ui);color:var(--mute);border-top:1px solid var(--line);padding-top:14px;margin-top:1.5em}
 .chnav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:16px var(--ui);margin-top:1.5em}
 .chnav .btn{color:var(--rink);border-color:var(--rink)}
 .chnav .btn:disabled{opacity:.45;cursor:default}
@@ -212,6 +208,66 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
 @media(max-width:900px){.dgrid,.paths,.layers,.steps,.faq{grid-template-columns:minmax(0,1fr)}.steps{gap:16px}}
 @media(max-width:700px){.hero{display:flex;flex-direction:column}.htext{padding-bottom:20px}.scene{position:relative;height:200px;order:2}.nav nav{width:100%;margin:0;overflow-x:auto;flex-wrap:nowrap}.nav nav a{flex:none}.spine{width:40px}.hero p{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+:root{--honeyd:light-dark(#86601a,#e2b75a)}
+#reader[data-mode=sepia]{--honeyd:#7a5714}
+#reader[data-mode=night]{--honeyd:#e2b75a}
+.hero .note2{font-size:15px;color:var(--mute);margin:-12px 0 22px}
+.path .btn+.btn{margin-top:0}
+.ends{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;align-items:center}
+.ends span{font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.more{margin-top:18px}
+.gl dd a{font-size:13.5px;font-weight:700;margin-left:4px;white-space:nowrap}
+.qbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.spine.live{box-shadow:0 0 0 2px #e2b75a inset}
+.bk .bar{margin-top:10px}
+/* reader content */
+.page .kick{font:700 14px var(--ui);color:var(--leaf)}
+.page .lede{font-size:.95em;color:var(--mute);margin:0 0 1.2em}
+.page .pq{font-style:italic;color:var(--mute);margin:-.2em 0 1em}
+.page details.inpart{font:16px/1.5 var(--ui);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin:0 0 2.2em}
+.page details.inpart summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.page details.inpart ol{margin:4px 0 12px;padding-left:1.4em}
+.page details.inpart a{color:var(--rink)}
+.page h2{font-size:1.45em;margin:1.7em 0 .5em;color:var(--rink);font-weight:600;scroll-margin-top:16px}
+.page h2 b,.page h3 b{font-weight:600}
+.page h3{font-size:1.12em;margin:1.4em 0 .4em;color:var(--rink)}
+.page .kick2{font:700 13px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--leaf);margin:3em 0 0;padding-top:1.8em;border-top:1px solid var(--line)}
+.page .kick2+h2{margin-top:.2em}
+.page [lang=he]{font-family:var(--heb)}
+.page .key{font-size:1.3em;text-align:center;margin:.8em 0 .1em;line-height:1.5}
+.page .verse{text-align:center;color:var(--mute)}
+.page .lab{font:14px/1.4 var(--ui);color:var(--mute);margin:1.6em 0 .5em}
+.page .lab b{color:var(--leaf)}
+.page .panel2{font-family:var(--ui);font-size:.86em;line-height:1.62;background:var(--tint);border-radius:16px;padding:2px 20px 4px;margin:1.6em 0}
+.page .panel2 .lab{margin-top:1.1em}
+.page .panel2 .lab b{color:var(--honeyd)}
+.page .oneline{border-inline-start:4px solid var(--honey);padding:.2em 0 .2em 1em;margin:1.4em 0}
+.page .oneline b{display:block;font:700 13px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--honeyd);margin-bottom:.2em}
+.page .chap{font:13px var(--ui);color:var(--mute);margin:.4em 0}
+.page .note2{font-size:.85em;color:var(--mute)}
+.page .tw{overflow-x:auto;margin:1em 0 1.2em}
+.page table{border-collapse:collapse;font:15px/1.45 var(--ui);width:100%}
+.page td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;min-width:9em}
+.page tr:first-child td{background:var(--paper)}
+.page ul,.page ol{padding-left:1.4em;margin:0 0 1.15em}
+.page li{margin-bottom:.35em}
+.page.nohe .key{display:none}
+.page.noexp .panel2{display:none}
+.page i.term{font-style:italic;border-bottom:2px dotted var(--honey);cursor:help}
+.loading{font:16px var(--ui);color:var(--mute);padding:40px 0;text-align:center}
+.panel h3{font:700 13px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--mute);margin:20px 0 6px}
+.panel li button small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.panel li button .ck{color:var(--leaf);font-weight:700}
+.panel .secs{padding:0 0 8px 14px!important;border-inline-start:2px solid var(--line);margin:0 0 6px 10px!important}
+.panel .secs button{min-height:38px;padding:6px 10px;font-size:14.5px}
+#words .search{max-width:none;min-height:46px;margin-bottom:10px}
+#words dl{margin:0}
+#words dt{font-weight:700;font-family:var(--disp);font-size:17px;margin-top:12px}
+#words dd{margin:2px 0 0;color:var(--mute);font-size:15px}
+.ovl{font:16px/1.5 var(--ui)}
+.ovl ol{padding-left:1.4em}
+.soonbox{font:16px/1.55 var(--ui);border:1.5px dashed var(--line);border-radius:16px;padding:14px 18px;margin:1.5em 0}
+#words{right:0}
 </style>
 </head>
 <body>
@@ -226,12 +282,12 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
   <svg class="scene" viewBox="0 0 1200 520" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" id="scene"></svg>
   <div class="htext"><div>
     <h1 id="h1">Chassidus, in clear and living English</h1>
-    <p>The teachings of the seven Rebbes of Chabad, translated line by line and gently explained, so you can open any page and understand it.</p>
-    <div class="cta"><button class="btn go" type="button" data-open="tanya">Start reading Tanya</button><a class="btn" href="#start">Where do I begin?</a></div>
+    <p>Now complete: <b>Shaarei Orah</b>, the Mitteler Rebbe’s <i>Gates of Light</i> on Chanukah and Purim. All 22 parts, translated in full and gently explained, section by section.</p>
+    <div class="cta"><button class="btn go" type="button" data-open="shaarei-orah" data-part="1">Start Shaarei Orah</button><a class="btn" href="#start">Where do I begin?</a></div>
     <div class="cont" id="cont">
       <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="var(--tint)" stroke-width="6"/><circle id="ringv" cx="24" cy="24" r="20" fill="none" stroke="var(--honey)" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 126" transform="rotate(-90 24 24)"/></svg>
-      <div><small>Pick up where you left off</small><b>Tanya, chapter 1</b><small id="contMeta"></small></div>
-      <button class="btn go sm" type="button" data-open="tanya">Continue</button>
+      <div><small>Pick up where you left off</small><b id="contT"></b><small id="contMeta"></small></div>
+      <button class="btn go sm" type="button" id="contB">Continue</button>
     </div>
   </div></div>
 </section>
@@ -240,9 +296,9 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
   <div class="wrap">
     <h2 id="hs" class="vh">How it works</h2>
     <div class="steps">
-      <div class="step"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="var(--tint)"/><rect x="15" y="14" width="8" height="24" rx="2" fill="var(--leaf)"/><rect x="25" y="11" width="8" height="27" rx="2" fill="var(--bark)"/><rect x="35" y="17" width="5" height="21" rx="2" fill="var(--honey)"/></svg><div><h3>Pick a book</h3><p>Start with a short path below, or take any sefer from the shelf.</p></div></div>
-      <div class="step"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="var(--tint)"/><path d="M13 17c5-2 9-2 13 1v19c-4-3-8-3-13-1Z" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/><path d="M39 17c-5-2-9-2-13 1v19c4-3 8-3 13-1Z" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/></svg><div><h3>Read at your pace</h3><p>Chapters take about ten minutes. Your place is saved on this device.</p></div></div>
-      <div class="step"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="var(--tint)"/><path d="M14 30h24" stroke="var(--honey)" stroke-width="3" stroke-dasharray="3 3"/><text x="26" y="26" text-anchor="middle" font-family="Fraunces,serif" font-size="15" fill="var(--ink)">Aa</text></svg><div><h3>Tap any word</h3><p>Hebrew terms are explained where they appear. No background needed.</p></div></div>
+      <div class="step"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="var(--tint)"/><rect x="15" y="14" width="8" height="24" rx="2" fill="var(--leaf)"/><rect x="25" y="11" width="8" height="27" rx="2" fill="var(--bark)"/><rect x="35" y="17" width="5" height="21" rx="2" fill="var(--honey)"/></svg><div><h3>Pick a gate</h3><p>Begin with the Introduction, or go straight to Chanukah or Purim.</p></div></div>
+      <div class="step"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="var(--tint)"/><path d="M13 17c5-2 9-2 13 1v19c-4-3-8-3-13-1Z" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/><path d="M39 17c-5-2-9-2-13 1v19c4-3 8-3 13-1Z" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/></svg><div><h3>One section at a time</h3><p>Each section takes a few minutes. Your place is saved on this device.</p></div></div>
+      <div class="step"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="var(--tint)"/><path d="M14 30h24" stroke="var(--honey)" stroke-width="3" stroke-dasharray="3 3"/><text x="26" y="26" text-anchor="middle" font-family="Fraunces,serif" font-size="15" fill="var(--ink)">Aa</text></svg><div><h3>Words, explained</h3><p>Tap a dotted term for its meaning. No background needed.</p></div></div>
     </div>
   </div>
 </section>
@@ -250,20 +306,20 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
 <section class="band" id="start" aria-labelledby="hp" style="padding-top:0">
   <div class="wrap">
     <h2 id="hp">Where do I begin?</h2>
-    <p class="lead">Pick the path that sounds like you. Each is a short, ordered list; you can change paths any time.</p>
+    <p class="lead">Shaarei Orah has three doors. Pick one; the reader remembers where you are in each part.</p>
     <div class="paths">
-      <article class="path"><span class="time">About 10 minutes a day</span><h3>I'm new to Chassidus</h3><ol><li>On the Essence of Chassidus: what it is and why it matters</li><li>Hayom Yom: one line a day</li><li>Tanya, chapters 1 to 12: the inner person</li></ol><button class="btn sm" type="button" data-filter="intro">Show these books</button></article>
-      <article class="path"><span class="time">5 to 15 minutes a day</span><h3>I want a daily habit</h3><ol><li>Today's portion of Tanya, in the yearly cycle</li><li>Today's Hayom Yom entry</li><li>A weekly talk on the parsha from Likkutei Sichos</li></ol><a class="btn sm" href="#today">Open today's learning</a></article>
-      <article class="path"><span class="time">Longer sittings</span><h3>I want to go deep</h3><ol><li>Torah Or and Likkutei Torah, one maamar at a time</li><li>Shaar HaYichud: learning to contemplate</li><li>The great series: Samach Vov and Ayin Beis</li></ol><button class="btn sm" type="button" data-filter="deep">Show these books</button></article>
+      <article class="path"><span class="time">Part 1 · about 30 minutes</span><h3>From the beginning</h3><ol><li>Two kinds of self-sacrifice</li><li>Why Israel, the Torah and G-d are bound as one</li><li>Purim, Chanukah, and the name of the book</li></ol><button class="btn sm" type="button" data-open="shaarei-orah" data-part="1">Read the Introduction</button></article>
+      <article class="path"><span class="time">Parts 2–12 · four discourses</span><h3>The Gate of Chanukah</h3><ol><li>The lamps and the incense</li><li>Song at night, joy in the morning</li><li>The lamp of the soul</li><li>The golden Menorah</li></ol><button class="btn sm" type="button" data-open="shaarei-orah" data-part="2">Open the Gate of Chanukah</button></article>
+      <article class="path"><span class="time">Parts 13–22 · two discourses</span><h3>The Gate of Purim</h3><ol><li>The royal garment, the horse and the crown</li><li>Mordechai and Esther</li><li>What they began at Sinai</li></ol><button class="btn sm" type="button" data-open="shaarei-orah" data-part="13">Open the Gate of Purim</button></article>
     </div>
   </div>
 </section>
 
 <section class="band shelfband" aria-labelledby="shelf-h">
   <div class="wrap">
-    <div class="shead"><div><h2 id="shelf-h">The shelf</h2><p class="lead">Seven generations of teaching, from the Alter Rebbe to the Rebbe. Tap a spine to open it.</p></div></div>
-    <div class="shelf" id="shelf" aria-label="Works of the seven Rebbes, by generation"></div>
-    <div class="key"><span><i></i>The gold ribbon shows how much of each book is already in English</span><span>Swipe sideways to see every generation</span></div>
+    <div class="shead"><div><h2 id="shelf-h">The shelf</h2><p class="lead">The finished translations so far. Tap a spine to open it.</p></div></div>
+    <div class="shelf" id="shelf" aria-label="Finished translations, by Rebbe"></div>
+    <div class="legend"><span><i></i>Gold ribbon: open in the reader now</span><span>The others are translated and coming to the reader next</span></div>
   </div>
 </section>
 
@@ -271,8 +327,8 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
   <div class="wrap dgrid">
     <div>
       <h2 id="ht">A thought for today</h2>
-      <p class="lead" id="todayDate">Something short to carry with you.</p>
-      <div class="chips" role="group" aria-label="Choose a thought"><button class="chip" type="button" data-q="0">Tanya</button><button class="chip" type="button" data-q="1">Pirkei Avos</button><button class="chip" type="button" data-q="2">On learning</button></div>
+      <p class="lead" id="todayDate">One line from Shaarei Orah to carry with you.</p>
+      <div class="qbtns"><button class="btn go sm" type="button" id="qread">Read this section</button><button class="btn sm" type="button" id="qnext">Another thought</button></div>
     </div>
     <blockquote class="quote" id="quote" aria-live="polite"></blockquote>
   </div>
@@ -281,32 +337,33 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
 <section class="band" id="library" aria-labelledby="hl" style="padding-top:0">
   <div class="wrap">
     <div class="lhead">
-      <div><h2 id="hl">Find a book</h2><p class="lead">Search by title, Rebbe or theme, like “prayer” or “daily”.</p></div>
+      <div><h2 id="hl">Find a book</h2><p class="lead">Search by title, Rebbe or theme, like “prayer” or “Purim”.</p></div>
       <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="vh">Search the library</span><input id="q" type="search" placeholder="Search the library" autocomplete="off"></label>
     </div>
     <div class="filters" id="filters" role="group" aria-label="Filter by Rebbe"></div>
     <div class="cards" id="cards" aria-live="polite"></div>
-    <p class="note">Progress figures are placeholders until the first editions are published.</p>
   </div>
 </section>
 
 <section class="band shelfband" id="method" aria-labelledby="hm">
   <div class="wrap">
-    <h2 id="hm">How each chapter is made</h2>
-    <p class="lead">Three layers, so nothing of the original is lost and nothing stays out of reach. Read just the text, or everything together.</p>
+    <h2 id="hm">How each section is made</h2>
+    <p class="lead">Every part opens with “Before you begin”, then moves through short sections. Each section has three layers. Read all three, or switch the explanations off in the reader for a plain read.</p>
     <div class="layers">
-      <div class="layer"><h3>The text</h3><p>A faithful translation, sentence by sentence, with the Hebrew one tap away.</p><div class="ex">“Even if the whole world tells you that you are righteous…”</div></div>
-      <div class="layer"><h3>Gentle notes</h3><p>Terms explained in place, sources opened, long arguments set out step by step.</p><div class="ex">The Alter Rebbe opens with a puzzle, not an answer.</div></div>
-      <div class="layer"><h3>A reflection</h3><p>One question at the end of each chapter, to take the idea into your day.</p><div class="ex">Where today did I feel two pulls at once?</div></div>
+      <div class="layer"><h3>In clear English</h3><p>The Rebbe’s own words, translated in full, with the key Hebrew line above.</p><div class="ex">“The refinement must be first in the inwardness, of will and intellect and attributes, and afterwards in the outwardness of the garments of thought, speech and action.”</div></div>
+      <div class="layer"><h3>What it means</h3><p>The question the section answers, the argument step by step, tables and parables, and what it asks of you.</p><div class="ex"><b>Inner first, then outer.</b> Clear the inside first; then the outer shell rises more easily.</div></div>
+      <div class="layer"><h3>In one line</h3><p>The whole section in a sentence, to remember and review.</p><div class="ex">The lamps come before the incense because the inner layer must be refined first.</div></div>
     </div>
+    <div class="ends" aria-label="How each part ends"><b style="font-size:15px;margin-right:4px">Each part closes with</b><span>The whole picture</span><span>Contemplation</span><span>Therefore</span><span>Review</span><span>Going further</span><span>Notes</span></div>
   </div>
 </section>
 
 <section class="band" id="glossary" aria-labelledby="hg">
   <div class="wrap">
-    <div class="gtop"><div><h2 id="hg">Words you'll meet</h2><p class="lead">The same meanings appear when you tap a word while reading.</p></div>
+    <div class="gtop"><div><h2 id="hg">Words you’ll meet</h2><p class="lead" id="glead">The terms of Shaarei Orah, with the part where each one is explained. The same meanings appear when you tap a dotted word while reading.</p></div>
       <label class="search" style="max-width:320px"><span class="vh">Search the glossary</span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="gq" type="search" placeholder="Look up a word" autocomplete="off"></label></div>
     <dl class="gl" id="gl"></dl>
+    <button class="btn sm more" type="button" id="gmore"></button>
   </div>
 </section>
 
@@ -314,12 +371,12 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
   <div class="wrap">
     <h2 id="hf">Questions</h2>
     <div class="faq">
-      <details><summary>Do I need to know Hebrew?</summary><p>No. Everything is in English, and every Hebrew or Aramaic term is explained the first time it appears. The original is there if you want it: tap א in the reader.</p></details>
-      <details><summary>Can I read on my phone?</summary><p>Yes. The reader fits any screen, and it remembers your place and settings on each device you use.</p></details>
-      <details><summary>The text is too small or too bright.</summary><p>In the reader, tap Aa. You can enlarge the text, add space between lines, switch to sepia or night pages, or choose an extra-legible typeface.</p></details>
-      <details><summary>How is this different from a literal translation?</summary><p>The text layer is faithful line by line. Around it, short notes explain terms and set out the argument, and they can be switched off for a plain read.</p></details>
-      <details><summary>Where do I start if I only have five minutes?</summary><p>Today's thought above, or one entry of Hayom Yom. Small and daily is the traditional way.</p></details>
-      <details><summary>When will more books be ready?</summary><p>Chapters are released as they are finished. The gold ribbon on each spine shows how far each book has come.</p></details>
+      <details><summary>Where should I start?</summary><p>With the Author’s Introduction (Part 1), which explains what the whole book is about. Or open the Gate of the season: Chanukah (Parts 2–12) or Purim (Parts 13–22).</p></details>
+      <details><summary>Do I need to know Hebrew?</summary><p>No. Each section shows its key Hebrew line with the English beneath, and every term is explained. You can hide the Hebrew lines in the reader’s Aa settings.</p></details>
+      <details><summary>Is this a translation or an adaptation?</summary><p>Both, clearly marked. “In clear English” is the Rebbe’s own words, translated. “Before you begin”, “What it means” and “In one line” are added to explain them.</p></details>
+      <details><summary>How long is a part?</summary><p>About an hour, in sections of a few minutes. Contents (the list button) lets you jump to any section, and your place in every part is saved.</p></details>
+      <details><summary>The text is too small or too bright.</summary><p>In the reader, tap Aa. Enlarge the text, add space between lines, switch to sepia or night pages, or choose an extra-legible typeface.</p></details>
+      <details><summary>When will the other books be ready?</summary><p>Siddur im Dach, Sefer HaMaamarim 5643 and How Chassidus Is Meant to Be Learned are translated and are being prepared for the reader. They will open here as each is ready.</p></details>
     </div>
   </div>
 </section>
@@ -327,9 +384,9 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
 
 <footer class="band">
   <div class="wrap">
-    <div><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#efe8d6"/><path d="M16 25V13M16 18c-4-1-6-4-6-7 3 0 6 2 6 5M16 15c3-1 6-3 6-7-3 0-6 2-6 6" stroke="var(--h4)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Chassidus in English</div><p>An ongoing translation and adaptation of the teachings of the seven Rebbes of Chabad. The original text is one tap away in every chapter.</p></div>
+    <div><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#efe8d6"/><path d="M16 25V13M16 18c-4-1-6-4-6-7 3 0 6 2 6 5M16 15c3-1 6-3 6-7-3 0-6 2-6 6" stroke="var(--h4)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Chassidus in English</div><p>An ongoing translation and adaptation of Chassidus into English, one finished book at a time.</p></div>
     <div><strong>Read</strong><p><a href="#start">Start here</a> · <a href="#library">Library</a> · <a href="#today">Today</a></p></div>
-    <div><strong>About</strong><p><a href="#method">How chapters are made</a> · <a href="#glossary">Glossary</a> · <a href="#faq">Help</a></p></div>
+    <div><strong>About</strong><p><a href="#method">How sections are made</a> · <a href="#glossary">Glossary</a> · <a href="#faq">Help</a></p></div>
   </div>
 </footer>
 
@@ -338,11 +395,12 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
     <button class="ib" type="button" id="rclose" aria-label="Close and return to the library"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
     <button class="ib" type="button" id="rtocb" aria-label="Contents" aria-controls="toc" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
     <div class="t" id="rtitle"></div>
-    <button class="ib" type="button" id="rhe" aria-pressed="false" aria-label="Show the Hebrew original" style="font-family:var(--heb);font-size:21px">א</button>
+    <button class="ib" type="button" id="rwb" aria-label="Words: the glossary" aria-controls="words" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></button>
     <button class="ib" type="button" id="raab" aria-label="Reading settings" aria-controls="aa" aria-pressed="false" style="font-family:var(--disp);font-size:19px">Aa</button>
   </div>
-  <div class="rbody" id="rbody">
-    <aside class="panel" id="toc" hidden aria-label="Contents"><h2 id="tocH">Contents</h2><ol id="tocL"></ol></aside>
+  <div class="rmid">
+    <aside class="panel" id="toc" hidden aria-label="Contents"><h2 id="tocH">Contents</h2><div id="tocL"></div></aside>
+    <aside class="panel" id="words" hidden aria-label="Words"><h2>Words</h2><label class="search"><span class="vh">Search the words</span><input id="wq" type="search" placeholder="Look up a word" autocomplete="off"></label><dl id="wl"></dl></aside>
     <aside class="panel" id="aa" hidden aria-label="Reading settings">
       <h2>Reading settings</h2>
       <span class="lab" id="szl">Text size</span>
@@ -355,24 +413,32 @@ footer p{max-width:50ch;opacity:.88;margin:8px 0 0}
       <div class="seg" role="group" aria-labelledby="tfl" id="faces"><button type="button" data-f="serif">Book</button><button type="button" data-f="hyper">Extra legible</button></div>
       <span class="lab" id="mwl">Line length</span>
       <div class="seg" role="group" aria-labelledby="mwl" id="widths"><button type="button" data-w="52">Narrow</button><button type="button" data-w="64">Medium</button><button type="button" data-w="78">Wide</button></div>
-      <div class="tog"><label for="notes">Show explanatory notes</label><input type="checkbox" id="notes" checked></div>
-      <div class="tog"><label for="hech">Show Hebrew original</label><input type="checkbox" id="hech"></div>
+      <div class="tog"><label for="exp">Show “What it means”</label><input type="checkbox" id="exp" checked></div>
+      <div class="tog"><label for="hech">Show the Hebrew lines</label><input type="checkbox" id="hech" checked></div>
       <button type="button" class="reset" id="reset">Reset to default</button>
     </aside>
-    <article class="page" id="page"></article>
+    <div class="rbody" id="rbody"><article class="page" id="page"></article></div>
   </div>
   <div class="rbot"><span id="rpos"></span><div class="bar" aria-hidden="true"><i id="rbar" style="width:0%"></i></div><span id="rpct">0%</span></div>
 </div>
 
 <script src="texts.js"></script>
+<script src="books/shaarei-orah/index.js"></script>
 <script>
 {
-const {R,B,G,Q,CH}=window.CIE;
+const {R,B,idx}=window.CIE;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const store={get(k,d){try{const v=localStorage.getItem("cie:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("cie:"+k,JSON.stringify(v))}catch(e){}}};
-const rb=k=>R.find(r=>r.k===k);
-const GL={};for(const g of G)GL[g.k]=g;
+const rb=k=>R.find(r=>r.k===k),bk=id=>B.find(b=>b.id===id);
+const SO=idx["shaarei-orah"]||{parts:[],glossary:[],onelines:[]};
+const mins=w=>{const m=Math.round(w/230/5)*5;return m>=55?`about ${m>=75?Math.round(m/30)/2+" hours":"an hour"}`:`about ${m} minutes`};
+const readSet=id=>store.get("read:"+id,[]);
+
+/* glossary lookup: each "a / b" alternative is a key */
+const GL=SO.glossary.map(([t,m])=>{const p=m.match(/\((\d+)\)\s*$/);return {t,m:p?m.slice(0,p.index).trim():m,part:p?+p[1]:0}});
+const GK={};for(const g of GL)for(const a of g.t.toLowerCase().split("/"))GK[a.trim().replace(/[’']/g,"'")]=g;
+const lookup=s=>GK[s.toLowerCase().trim().replace(/[’']/g,"'").replace(/[.,;:]+$/,"")];
 
 /* scene: dawn hills and an olive tree */
 {let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
@@ -389,89 +455,126 @@ const GL={};for(const g of G)GL[g.k]=g;
  ${hill(440,4,160,"var(--h3)")}${hill(480,5.5,200,"var(--h4)")}`}
 
 /* shelf */
-$("#shelf").innerHTML=R.map(r=>{const bs=B.filter(b=>b.r===r.k);return `<div class="gen"><div class="books">${bs.map(b=>`<button class="spine" type="button" data-open="${b.id}" style="--c:${r.c};height:${b.h}px" aria-label="${esc(b.t)} by the ${esc(r.n)}, ${b.p?b.p+"% in English":"coming soon"}"><em>${esc(b.sp||b.t)}</em><span class="rib" style="height:${Math.max(b.p,2)}%"></span></button>`).join("")}</div><div class="plank" aria-hidden="true"></div><div class="genlab"><b>${esc(r.n)}</b>${r.y}</div></div>`}).join("");
+$("#shelf").innerHTML=R.map(r=>{const bs=B.filter(b=>b.r===r.k);return `<div class="gen"><div class="books">${bs.flatMap(b=>b.spines.map(s=>`<button class="spine${b.parts?" live":""}" type="button" data-open="${b.id}"${s.n?` data-part="${s.n}"`:""} style="--c:${r.c};height:${s.h}px" aria-label="${esc(s.sp)}, by ${esc(r.n)}: ${b.parts?"open in the reader":"translated, coming to the reader"}"><em>${esc(s.sp)}</em>${b.parts?'<span class="rib" style="height:100%"></span>':""}</button>`)).join("")}</div><div class="plank" aria-hidden="true"></div><div class="genlab"><b>${esc(r.n)}</b>${esc(r.y)}</div></div>`}).join("");
 
 /* glossary */
-const glo=()=>{const q=$("#gq").value.trim().toLowerCase();const l=G.filter(g=>!q||(g.n+" "+g.d).toLowerCase().includes(q));
- $("#gl").innerHTML=l.length?l.map(g=>`<div><dt>${esc(g.n)}<span lang="he" dir="rtl">${g.he}</span></dt><dd>${esc(g.d)}</dd></div>`).join(""):`<div class="empty" style="grid-column:1/-1">No word matches “${esc(q)}” yet.</div>`};
-$("#gq").addEventListener("input",glo);glo();
+let gAll=false;
+const glo=()=>{const q=$("#gq").value.trim().toLowerCase();const l=GL.filter(g=>!q||(g.t+" "+g.m).toLowerCase().includes(q));const show=q||gAll?l:l.slice(0,24);
+ $("#gl").innerHTML=show.length?show.map(g=>`<div><dt>${esc(g.t)}</dt><dd>${esc(g.m)}${g.part?` <a href="#read-shaarei-orah-${g.part}">Part ${g.part}</a>`:""}</dd></div>`).join(""):`<div class="empty" style="grid-column:1/-1">No word matches “${esc(q)}”.</div>`;
+ $("#gmore").hidden=!!q||gAll;$("#gmore").textContent=`Show all ${GL.length} words`};
+$("#gq").addEventListener("input",glo);$("#gmore").addEventListener("click",()=>{gAll=true;glo()});glo();
 
-/* today */
-const now=new Date();
-$("#todayDate").textContent=now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})+". Something short to carry with you.";
-const showQ=i=>{const q=Q[i];$("#quote").innerHTML=(q.he?`<span class="he" lang="he" dir="rtl">${esc(q.he)}</span>`:"")+esc(q.e)+`<cite>${esc(q.c)}</cite>`;$$("[data-q]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.q==i))};
-$$("[data-q]").forEach(b=>b.addEventListener("click",()=>showQ(+b.dataset.q)));
-showQ((Math.floor((now-new Date(now.getFullYear(),0,0))/864e5))%Q.length);
+/* today: one of the "In one line" summaries */
+const now=new Date(),OL=SO.onelines;let qi=0;
+$("#todayDate").textContent=now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})+". One line from Shaarei Orah to carry with you.";
+const showQ=i=>{qi=i;const [n,sec,txt]=OL[i],p=SO.parts[n-1];$("#quote").innerHTML=esc(txt)+`<cite>Shaarei Orah · Part ${n}, ${esc(p?p.title:"")} · ${esc(sec)}</cite>`};
+if(OL.length){showQ(Math.floor((now-new Date(2000,0,1))/864e5)%OL.length);
+ $("#qnext").addEventListener("click",()=>showQ((qi+1+Math.floor(Math.random()*(OL.length-1)))%OL.length));
+ $("#qread").addEventListener("click",()=>{const [n,sec]=OL[qi];const si=SO.parts[n-1].sections.indexOf(sec);open("shaarei-orah",n,si)})}
+else $("#today").hidden=true;
 
 /* library */
-let fr="all",ft="";
-$("#filters").innerHTML=[`<button class="chip" type="button" data-r="all">All Rebbes</button>`,...R.map(r=>`<button class="chip" type="button" data-r="${r.k}">${esc(r.n)}</button>`)].join("");
+let fr="all";
+$("#filters").innerHTML=[`<button class="chip" type="button" data-r="all">All</button>`,...R.map(r=>`<button class="chip" type="button" data-r="${r.k}">${esc(r.n)}</button>`)].join("");
 const draw=()=>{const q=$("#q").value.trim().toLowerCase();
- const list=B.filter(b=>(fr==="all"||b.r===fr)&&(!ft||b.tags.includes(ft))&&(!q||[b.t,b.d,rb(b.r).n,rb(b.r).full,b.tags,b.u].join(" ").toLowerCase().includes(q)));
- $("#cards").innerHTML=list.length?list.map(b=>{const r=rb(b.r),rd=!!CH[b.id];return `<article class="bk"><div class="s" style="--c:${r.c}"></div><div class="in"><div class="meta"><span>${esc(r.n)}</span><span>${esc(b.u)}</span></div><h3>${esc(b.t)}</h3><div class="he" lang="he" dir="rtl">${b.he}</div><p>${esc(b.d)}</p><span class="tag ${rd?"ready":"soon"}">${rd?"Ready to read":b.p?"In progress":"Coming soon"}</span><div class="bar" role="progressbar" aria-label="${esc(b.t)} translated" aria-valuenow="${b.p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${b.p}%"></i></div><div class="meta"><span>${b.p}% in English</span></div><button class="btn sm ${rd?"go":""}" type="button" data-open="${b.id}">${rd?"Read now":"About this book"}</button></div></article>`}).join(""):`<div class="empty">Nothing matches “${esc(q)}”. Try a Rebbe's name, or a theme like prayer or daily.</div>`;
- $$("#filters .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.r===fr&&!ft))};
-$("#filters").addEventListener("click",e=>{const c=e.target.closest("[data-r]");if(!c)return;fr=c.dataset.r;ft="";draw()});
-$("#q").addEventListener("input",()=>{ft="";draw()});
-$$("[data-filter]").forEach(b=>b.addEventListener("click",()=>{ft=b.dataset.filter;fr="all";$("#q").value="";draw();$("#library").scrollIntoView()}));
+ const list=B.filter(b=>(fr==="all"||b.r===fr)&&(!q||[b.t,b.en,b.d,rb(b.r).n,rb(b.r).full,b.tags,(b.contents||[]).join(" "),b.parts?SO.parts.map(p=>p.title).join(" "):""].join(" ").toLowerCase().includes(q)));
+ $("#cards").innerHTML=list.length?list.map(b=>{const r=rb(b.r),ok=!!b.parts,done=ok?readSet(b.id).length:0;return `<article class="bk"><div class="s" style="--c:${r.c}"></div><div class="in"><div class="meta"><span>${esc(r.n)}</span><span>${esc(b.u)}</span></div><h3>${esc(b.t)}</h3><div class="he" lang="he" dir="rtl">${esc(b.he)}</div><p>${esc(b.d)}</p><span class="tag ${ok?"ready":"soon"}">${ok?"Ready to read":"Translated · coming to the reader"}</span>${ok?`<div class="bar" role="progressbar" aria-label="Parts you have read" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${b.parts}"><i style="width:${done/b.parts*100}%"></i></div><div class="meta"><span>${done?`${done} of ${b.parts} parts read`:"Not started yet"}</span></div>`:""}<button class="btn sm ${ok?"go":""}" type="button" data-open="${b.id}">${ok?(done||store.get("last",null)?"Continue":"Read now"):"See contents"}</button></div></article>`}).join(""):`<div class="empty">Nothing matches “${esc(q)}”. Try a Rebbe’s name, or a theme like prayer or Purim.</div>`;
+ $$("#filters .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.r===fr))};
+$("#filters").addEventListener("click",e=>{const c=e.target.closest("[data-r]");if(!c)return;fr=c.dataset.r;draw()});
+$("#q").addEventListener("input",draw);
 draw();
 
 /* reader */
-const DEF={fs:20,lh:1.75,ms:64,m:"paper",f:"serif",notes:true,he:false};
-const pref=Object.assign({},DEF,store.get("pref2",{}));
+const DEF={fs:20,lh:1.75,ms:64,m:"paper",f:"serif",exp:true,he:true};
+const pref=Object.assign({},DEF,store.get("pref3",{}));
 const page=$("#page"),rd=$("#reader"),rbody=$("#rbody");
-let book=null,lastFocus=null,pop=null;
+let cur=null,lastFocus=null,pop=null,heads=[],token=0;
 function hidePop(){if(pop){pop.remove();pop=null}}
 const press=(sel,key,val)=>$$(sel).forEach(b=>b.setAttribute("aria-pressed",b.dataset[key]==val));
 const apply=()=>{page.style.setProperty("--fs",pref.fs+"px");page.style.setProperty("--lh",pref.lh);page.style.setProperty("--measure",pref.ms+"ch");
  page.style.setProperty("--rf",pref.f==="hyper"?'"Atkinson Hyperlegible",system-ui,sans-serif':"");rd.dataset.mode=pref.m;
- page.classList.toggle("showhe",pref.he);$("#rhe").setAttribute("aria-pressed",pref.he);$("#hech").checked=pref.he;
+ page.classList.toggle("nohe",!pref.he);page.classList.toggle("noexp",!pref.exp);$("#hech").checked=pref.he;$("#exp").checked=pref.exp;
  press("#modes button","m",pref.m);press("#faces button","f",pref.f);press("#spacing button","s",pref.lh);press("#widths button","w",pref.ms);
- $("#szv").textContent=pref.fs;$$(".an").forEach(a=>a.hidden=!pref.notes);$("#notes").checked=pref.notes;store.set("pref2",pref)};
-const terms=s=>esc(s).replace(/\[([^\]|]+)\|([^\]]+)\]/g,(m,k,w)=>`<button type="button" class="term" data-t="${k}">${w}</button>`);
-const render=b=>{const r=rb(b.r),bk=CH[b.id];
- $("#rtitle").innerHTML=`<b>${esc(b.t)}</b> · ${esc(r.n)}`;$("#tocH").textContent=b.t;
- if(bk){const c=bk.chapters[0];
-  $("#tocL").innerHTML=Array.from({length:bk.total},(_,i)=>{const ch=bk.chapters.find(x=>x.n===i+1);return `<li><button type="button" ${ch?'aria-current="true"':"disabled"}><span>Chapter ${i+1}${ch?" · "+esc(ch.t):""}</span><span>${ch?"Reading":"Soon"}</span></button></li>`}).join("");
-  page.innerHTML=`<div class="kick">${esc(bk.label)} · Chapter ${c.n}</div><h1>${esc(c.t)}</h1><div class="sub"><span class="he" lang="he" dir="rtl">${c.he}</span><span>About ${c.min} minutes</span><span>Tap a dotted word for its meaning</span></div>`+
-   c.paras.map(p=>(p.s?`<p class="src" lang="he" dir="rtl">${esc(p.s)}</p>`:"")+`<p>${terms(p.e)}</p>`+(p.n?`<div class="an"><b>Note.</b> ${esc(p.n)}</div>`:"")).join("")+
-   (c.reflect?`<div class="reflect"><b>To take with you</b>${esc(c.reflect)}</div>`:"")+
-   `<div class="chnav"><button class="btn sm" type="button" disabled>Previous</button><button class="btn sm" type="button" disabled>Chapter ${c.n+1} coming soon</button></div>`+
-   `<p class="draft">This is a sample adaptation of the opening of chapter 1, for previewing the design. The full chapter and its sources are in preparation.</p>`;
-  $("#rpos").textContent=`Chapter ${c.n} of ${bk.total}`}
- else{$("#tocL").innerHTML=`<li><button type="button" aria-current="true"><span>About this book</span></button></li>`;
-  page.innerHTML=`<div class="kick">${esc(r.n)} · ${esc(r.full)} · ${esc(r.y)}</div><h1>${esc(b.t)}</h1><div class="sub"><span class="he" lang="he" dir="rtl">${b.he}</span><span>${esc(b.u)}</span></div><p>${esc(b.d)}</p><p>This book is being translated now. Chapters will appear here as they are finished${b.p?`; about ${b.p}% is done so far (placeholder figure)`:""}.</p><p>In the meantime, Tanya chapter 1 is ready to read.</p><div class="chnav"><button class="btn sm go" type="button" data-open="tanya">Read Tanya, chapter 1</button></div>`;
-  $("#rpos").textContent="About this book"}
- apply()};
-const open=id=>{const b=B.find(x=>x.id===id);if(!b)return;if(!rd.classList.contains("open"))lastFocus=document.activeElement;book=b;hidePop();render(b);rd.classList.add("open");document.body.style.overflow="hidden";
- rbody.scrollTop=store.get("pos:"+id,0);onScroll();if(location.hash!=="#read-"+id)history.replaceState(null,"","#read-"+id);$("#rclose").focus()};
-const close=()=>{rd.classList.remove("open");document.body.style.overflow="";$("#toc").hidden=$("#aa").hidden=true;syncP();hidePop();book=null;history.replaceState(null,"","#library");lastFocus&&lastFocus.focus();cont()};
-const onScroll=()=>{const m=rbody.scrollHeight-rbody.clientHeight;const p=m>0?Math.round(rbody.scrollTop/m*100):100;$("#rbar").style.width=p+"%";$("#rpct").textContent=p+"%";if(book){store.set("pos:"+book.id,rbody.scrollTop);if(CH[book.id])store.set("pct",p)}};
-const syncP=()=>{$("#rtocb").setAttribute("aria-pressed",!$("#toc").hidden);$("#raab").setAttribute("aria-pressed",!$("#aa").hidden)};
+ $("#szv").textContent=pref.fs;store.set("pref3",pref)};
+const loadPart=(id,n)=>new Promise((res,rej)=>{const k=id+":"+n;if(CIE.parts[k])return res(CIE.parts[k]);CIE.wait[k]=res;const s=document.createElement("script");s.src=`books/${id}/p${String(n).padStart(2,"0")}.js`;s.onerror=()=>{delete CIE.wait[k];rej(new Error("load"))};document.head.appendChild(s)});
+const gateOf=p=>{const m=p.sub.match(/^(The Gate of \w+)(?: · (Discourse \d+))?/);return m?[m[1],m[2]||""]:["Introduction",""]};
+const drawToc=(b,n)=>{$("#tocH").textContent=b.t;
+ if(!b.parts){$("#tocL").innerHTML=`<ol>${b.contents.map(c=>`<li><button type="button" disabled><span>${esc(c)}</span></button></li>`).join("")}</ol>`;return}
+ const rs=readSet(b.id);let html="",g="";
+ for(const p of SO.parts){const [gate,disc]=gateOf(p);if(gate!==g){if(g)html+="</ol>";html+=`<h3>${esc(gate)}</h3><ol>`;g=gate}
+  const here=p.n===n,ch=(p.sub.match(/chapters? [\d–-]+/)||[""])[0];
+  html+=`<li><button type="button" data-go="${p.n}" ${here?'aria-current="true"':""}><span>Part ${p.n} · ${esc(p.title)}<small>${esc([disc,ch].filter(Boolean).join(", "))}</small></span>${rs.includes(p.n)?'<span class="ck" aria-label="read">✓</span>':""}</button>`;
+  if(here)html+=`<ol class="secs">${p.sections.map((s,i)=>`<li><button type="button" data-sec="${i}"><span>${esc(s)}</span></button></li>`).join("")}</ol>`;
+  html+="</li>"}
+ $("#tocL").innerHTML=html+"</ol>"};
+const markTerms=()=>{for(const el of page.querySelectorAll("i")){if(el.children.length)continue;const g=lookup(el.textContent);if(g){el.classList.add("term");el.tabIndex=0;el.setAttribute("role","button");el.dataset.g=GL.indexOf(g)}}};
+const overview=b=>{const r=rb(b.r);
+ page.innerHTML=`<div class="kick">${esc(r.n)} · ${esc(r.full)}</div><h1>${esc(b.t)}</h1><div class="sub"><span class="he" lang="he" dir="rtl">${esc(b.he)}</span><span>${esc(b.en)}</span><span>${esc(b.u)}</span></div><p>${esc(b.d)}</p><div class="ovl"><h2>Contents</h2><ol>${b.contents.map(c=>`<li>${esc(c)}</li>`).join("")}</ol></div><div class="soonbox">This translation is finished and is being prepared for the reader. It will open here soon.</div><div class="chnav"><button class="btn sm go" type="button" data-open="shaarei-orah">Meanwhile, read Shaarei Orah</button></div>`;
+ $("#rpos").textContent="About this book";heads=[]};
+const render=async(b,n,sec)=>{const my=++token;hidePop();$("#rtitle").innerHTML=`<b>${esc(b.t)}</b>${b.parts?` · Part ${n}`:` · ${esc(rb(b.r).n)}`}`;drawToc(b,n);
+ if(!b.parts){overview(b);apply();rbody.scrollTop=0;onScroll();return}
+ heads=[];page.innerHTML=`<p class="loading">Opening Part ${n}…</p>`;
+ let p;try{p=await loadPart(b.id,n)}catch(e){if(my===token)page.innerHTML=`<p class="loading">This part could not be loaded. Check your connection and try again.</p>`;return}
+ if(my!==token)return;
+ const N=SO.parts.length||b.parts,nx=SO.parts[n]||null,pv=SO.parts[n-2]||null;
+ page.innerHTML=`<div class="kick">Part ${n} of ${N} · ${esc(p.sub)}</div><h1>${esc(p.title)}</h1><div class="sub"><span class="he" lang="he" dir="rtl">${esc(p.he)}</span><span>${mins(p.words)}</span><span>Tap a dotted word for its meaning</span></div>`+
+  (p.desc?`<p class="lede">${esc(p.desc)}</p>`:"")+
+  `<details class="inpart"><summary>In this part: ${p.sections.length} sections</summary><ol>${p.sections.map((s,i)=>`<li><a href="#" data-sec="${i}">${esc(s)}</a></li>`).join("")}</ol></details>`+
+  p.html+
+  `<div class="chnav">${pv?`<button class="btn sm" type="button" data-go="${n-1}">← Part ${n-1}: ${esc(pv.title)}</button>`:"<span></span>"}${nx?`<button class="btn sm go" type="button" data-go="${n+1}">Part ${n+1}: ${esc(nx.title)} →</button>`:`<button class="btn sm go" type="button" id="rdone">You have finished Shaarei Orah</button>`}</div>`;
+ heads=$$("#page h2");heads.forEach((h,i)=>h.id="sec-"+i);markTerms();apply();
+ if(sec!=null&&heads[sec])heads[sec].scrollIntoView();else{const r=store.get(`pos:${b.id}:${n}`,0);rbody.scrollTop=r*(rbody.scrollHeight-rbody.clientHeight)}
+ onScroll()};
+const open=(id,n,sec)=>{const b=bk(id);if(!b)return;
+ if(b.parts&&!n){const l=store.get("last",null);n=l&&l.id===id?l.n:1}
+ if(b.parts)n=Math.min(Math.max(1,+n||1),SO.parts.length||b.parts);
+ if(!rd.classList.contains("open"))lastFocus=document.activeElement;cur={b,n:b.parts?n:0};
+ rd.classList.add("open");document.body.style.overflow="hidden";$("#toc").hidden=$("#aa").hidden=$("#words").hidden=true;syncP();
+ const h="#read-"+id+(b.parts?"-"+n:"");if(location.hash!==h)history.replaceState(null,"",h);
+ render(b,n,sec);$("#rclose").focus()};
+const close=()=>{rd.classList.remove("open");document.body.style.overflow="";$("#toc").hidden=$("#aa").hidden=$("#words").hidden=true;syncP();hidePop();cur=null;token++;history.replaceState(null,"","#library");draw();cont();lastFocus&&lastFocus.focus()};
+const onScroll=()=>{const m=rbody.scrollHeight-rbody.clientHeight;const r=m>0?rbody.scrollTop/m:1,p=Math.round(r*100);$("#rbar").style.width=p+"%";$("#rpct").textContent=p+"%";
+ if(!cur||!cur.n||!heads.length||m<=0)return;const {b,n}=cur;store.set(`pos:${b.id}:${n}`,r);store.set("last",{id:b.id,n,p});
+ if(p>=97){const s=readSet(b.id);if(!s.includes(n)){s.push(n);store.set("read:"+b.id,s)}}
+ let si=-1;for(let i=0;i<heads.length;i++){if(heads[i].offsetTop-rbody.scrollTop<rbody.clientHeight*.3)si=i;else break}
+ $("#rpos").textContent=`Part ${n} of ${SO.parts.length}`+(si>=0?` · ${SO.parts[n-1].sections[si]||""}`:"")};
+const syncP=()=>{$("#rtocb").setAttribute("aria-pressed",!$("#toc").hidden);$("#raab").setAttribute("aria-pressed",!$("#aa").hidden);$("#rwb").setAttribute("aria-pressed",!$("#words").hidden)};
+const panel=id=>{const el=$(id),was=el.hidden;$("#toc").hidden=$("#aa").hidden=$("#words").hidden=true;el.hidden=!was;syncP();if(!el.hidden&&id==="#words")$("#wq").focus()};
 rbody.addEventListener("scroll",()=>{onScroll();hidePop()},{passive:true});
-document.addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o)open(o.dataset.open)});
+document.addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o){e.preventDefault();open(o.dataset.open,+o.dataset.part||0)}});
+rd.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g&&cur){open(cur.b.id,+g.dataset.go);return}
+ const s=e.target.closest("[data-sec]");if(s&&heads[+s.dataset.sec]){e.preventDefault();$("#toc").hidden=true;syncP();heads[+s.dataset.sec].scrollIntoView();return}
+ if(e.target.id==="rdone")close()});
 $("#rclose").addEventListener("click",close);
-$("#rtocb").addEventListener("click",()=>{$("#toc").hidden=!$("#toc").hidden;$("#aa").hidden=true;syncP()});
-$("#raab").addEventListener("click",()=>{$("#aa").hidden=!$("#aa").hidden;$("#toc").hidden=true;syncP()});
-$("#rhe").addEventListener("click",()=>{pref.he=!pref.he;apply()});
+$("#rtocb").addEventListener("click",()=>panel("#toc"));
+$("#raab").addEventListener("click",()=>panel("#aa"));
+$("#rwb").addEventListener("click",()=>panel("#words"));
+const words=()=>{const q=$("#wq").value.trim().toLowerCase();const l=GL.filter(g=>!q||(g.t+" "+g.m).toLowerCase().includes(q));$("#wl").innerHTML=l.length?l.map(g=>`<dt>${esc(g.t)}</dt><dd>${esc(g.m)}${g.part?` (Part ${g.part})`:""}</dd>`).join(""):`<dd>No word matches “${esc(q)}”.</dd>`};
+$("#wq").addEventListener("input",words);words();
 $("#hech").addEventListener("change",e=>{pref.he=e.target.checked;apply()});
+$("#exp").addEventListener("change",e=>{pref.exp=e.target.checked;apply()});
 $("#szm").addEventListener("click",()=>{pref.fs=Math.max(15,pref.fs-1);apply()});
 $("#szp").addEventListener("click",()=>{pref.fs=Math.min(30,pref.fs+1);apply()});
-$("#notes").addEventListener("change",e=>{pref.notes=e.target.checked;apply()});
 $("#reset").addEventListener("click",()=>{Object.assign(pref,DEF);apply()});
 const seg=(id,key,f)=>$(id).addEventListener("click",e=>{const b=e.target.closest("[data-"+key+"]");if(b){f(b.dataset[key]);apply()}});
 seg("#modes","m",v=>pref.m=v);seg("#faces","f",v=>pref.f=v);seg("#spacing","s",v=>pref.lh=+v);seg("#widths","w",v=>pref.ms=+v);
-page.addEventListener("click",e=>{const t=e.target.closest(".term");if(!t)return;e.stopPropagation();hidePop();const g=GL[t.dataset.t];if(!g)return;
- pop=document.createElement("div");pop.className="pop";pop.setAttribute("role","status");pop.innerHTML=`<b>${esc(g.n)}<span lang="he" dir="rtl">${g.he}</span></b>${esc(g.d)}`;document.body.appendChild(pop);
- const r=t.getBoundingClientRect(),w=pop.offsetWidth;pop.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left))+"px";pop.style.top=(r.bottom+8+pop.offsetHeight>innerHeight?r.top-pop.offsetHeight-8:r.bottom+8)+"px"});
+const showTerm=t=>{hidePop();const g=GL[+t.dataset.g];if(!g)return;
+ pop=document.createElement("div");pop.className="pop";pop.setAttribute("role","status");pop.innerHTML=`<b>${esc(g.t)}</b>${esc(g.m)}`;document.body.appendChild(pop);
+ const r=t.getBoundingClientRect(),w=pop.offsetWidth;pop.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left))+"px";pop.style.top=(r.bottom+8+pop.offsetHeight>innerHeight?r.top-pop.offsetHeight-8:r.bottom+8)+"px"};
+page.addEventListener("click",e=>{const t=e.target.closest(".term");if(!t)return;e.stopPropagation();showTerm(t)});
+page.addEventListener("keydown",e=>{const t=e.target.closest(".term");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();showTerm(t)}});
 rd.addEventListener("click",e=>{if(!e.target.closest(".term,.pop"))hidePop()});
 document.addEventListener("keydown",e=>{if(!rd.classList.contains("open"))return;
- if(e.key==="Escape"){if(pop)hidePop();else if(!$("#toc").hidden||!$("#aa").hidden){$("#toc").hidden=$("#aa").hidden=true;syncP()}else close()}
- if(e.key==="Tab"){const f=$$("#reader button:not([disabled]),#reader input").filter(x=>x.offsetParent);const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+ if(e.key==="Escape"){if(pop)hidePop();else if(!$("#toc").hidden||!$("#aa").hidden||!$("#words").hidden){$("#toc").hidden=$("#aa").hidden=$("#words").hidden=true;syncP()}else close()}
+ if(e.key==="Tab"){const f=$$("#reader button:not([disabled]),#reader input,#reader a[href],#reader summary,#reader [tabindex='0']").filter(x=>x.offsetParent);const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 
 /* continue */
-function cont(){const p=store.get("pct",0),c=$("#cont");c.classList.toggle("on",p>0);$("#ringv").setAttribute("stroke-dasharray",`${(p/100*125.7).toFixed(1)} 126`);$("#contMeta").textContent=`Two Souls · ${p}% read`}
+function cont(){const l=store.get("last",null),c=$("#cont");const p=l&&SO.parts[l.n-1];c.classList.toggle("on",!!p);if(!p)return;
+ $("#contT").textContent=`Shaarei Orah, Part ${l.n} · ${p.title}`;$("#contMeta").textContent=`${l.p||0}% of this part · ${readSet(l.id).length} of ${SO.parts.length} parts read`;
+ $("#ringv").setAttribute("stroke-dasharray",`${((l.p||0)/100*125.7).toFixed(1)} 126`)}
+$("#contB").addEventListener("click",()=>{const l=store.get("last",null);if(l)open(l.id,l.n)});
 cont();
-const route=()=>{const m=location.hash.match(/^#read-([a-z]+)$/);if(m)open(m[1]);else if(rd.classList.contains("open"))close()};
+const route=()=>{const m=location.hash.match(/^#read-([a-z0-9-]+?)(?:-(\d+))?$/);if(m&&bk(m[1]))open(m[1],+m[2]||0);else if(rd.classList.contains("open"))close()};
 addEventListener("hashchange",route);route();
 }
 </script>
