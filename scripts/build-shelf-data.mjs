@@ -24,7 +24,15 @@ const overridesFile = path.join(root, "scripts", "shelf-overrides.json")
 const HEBREW = /[\u0590-\u05FF]/
 const LATIN = /[A-Za-z]/
 // Names the page itself answers to, which a book therefore cannot use as its address.
-const RESERVED = new Set(["index", "about", "settings", "sidebar", "customize", "upgrade"])
+const RESERVED = new Set([
+  "index",
+  "about",
+  "settings",
+  "sidebar",
+  "customize",
+  "upgrade",
+  "downloads",
+])
 
 /* ------------------------------------------------------------------ helpers */
 

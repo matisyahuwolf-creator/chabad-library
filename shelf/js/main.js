@@ -382,7 +382,7 @@ async function start() {
   /* -------------------------------------------------------------- frame */
 
   function resize() {
-    shelf?.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio)
+    shelf?.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio, ui.titleLine())
     ui.measure()
   }
   window.addEventListener("resize", resize)

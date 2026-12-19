@@ -421,6 +421,7 @@ export class Shelf {
     const byNumber = new Map(rebbes.map((rebbe) => [rebbe.n, rebbe]))
     this.items = books.map((book, index) => this.makeItem(book, byNumber.get(book.rebbe), index))
     this.meshes = this.items.map((item) => item.mesh)
+    this.tallest = Math.max(...this.items.map((item) => item.dims.h))
 
     // Where each book stands when every book is shut: the ruler for dragging.
     this.rest = []
@@ -443,6 +444,7 @@ export class Shelf {
     this.pointer = new THREE.Vector2()
     this.width = 1
     this.height = 1
+    this.clearTop = 0
     this.compact = false
     this.detail = 0
     this.hero = 0
@@ -689,9 +691,11 @@ export class Shelf {
 
   /* --------------------------------------------------------------- layout */
 
-  resize(width, height, pixelRatio) {
+  /** `clearTop`: how far down the page the titles reach, in pixels. The row stays below. */
+  resize(width, height, pixelRatio, clearTop = 0) {
     this.width = Math.max(1, width)
     this.height = Math.max(1, height)
+    this.clearTop = clearTop
     this.compact = width < 760 || width / height < 0.82
     const ratio = Math.min(pixelRatio || 1, 2)
     this.renderer.setPixelRatio(ratio)
@@ -705,7 +709,11 @@ export class Shelf {
 
   /** How much of the room the camera takes in, top to bottom, at the row. */
   shelfSpan() {
-    return Math.max(47, 25 / (this.width / this.height))
+    // Wide enough for an open folio on a narrow screen, and, on a short one, small
+    // enough that the tallest book still stands clear of the titles above it.
+    const room = this.floorLine() - this.clearTop / this.height
+    const clear = room > 0.25 ? (this.tallest + 1.6) / room : 0
+    return Math.max(47, 25 / (this.width / this.height), clear)
   }
 
   /** Where the floor line sits on the page, as a fraction from the top. */

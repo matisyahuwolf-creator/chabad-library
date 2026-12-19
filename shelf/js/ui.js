@@ -508,6 +508,9 @@ export function createUI({ books, rebbes, catalogBase, on }) {
 
   return {
     measure,
+    /** How far down the page the ribbon's titles reach, in pixels (descenders aside). */
+    titleLine: () =>
+      ribbon.getBoundingClientRect().top + parseFloat(getComputedStyle(ribbon).fontSize),
     setCurrent,
     renderDetail,
     setDetail,
