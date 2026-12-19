@@ -422,6 +422,21 @@ button {
   color: var(--soft);
 }
 
+/* A keyboard hint, and the mark that stands in its place where there are no keys. */
+.key--tap {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .key--kbd {
+    display: none;
+  }
+
+  .key--tap {
+    display: inline;
+  }
+}
+
 /* ------------------------------------------------------------------- detail */
 
 .detail {
