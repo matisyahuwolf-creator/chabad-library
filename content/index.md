@@ -5,6 +5,8 @@ tags: [chabad, lubavitch-rebbes]
 
 # The Seven Lubavitcher Rebbes — Complete-Works Library
 
+<p><a href="https://matisyahuwolf-creator.github.io/chabad-library/" data-router-ignore><strong>← The shelf</strong></a> · every work in this catalog, standing as a book.</p>
+
 A **catalog and sourcing map** of everything written and taught by the seven Rebbes of
 the Chabad-Lubavitch dynasty (1745–1994). This folder does **not** hold the texts
 themselves — the full corpus runs to hundreds of thousands of pages, most of it under

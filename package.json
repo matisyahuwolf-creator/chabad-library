@@ -19,7 +19,10 @@
     "test": "tsx --test",
     "profile": "0x -D prof ./quartz/bootstrap-cli.mjs build --concurrency=1",
     "install-plugins": "npx tsx ./quartz/plugins/loader/install-plugins.ts",
-    "prebuild": "npm run install-plugins"
+    "prebuild": "npm run install-plugins",
+    "shelf:data": "node scripts/build-shelf-data.mjs",
+    "shelf": "node scripts/build-shelf.mjs",
+    "site": "npx quartz build -o public/catalog && npm run shelf:data && npm run shelf"
   },
   "engines": {
     "npm": ">=10.9.2",

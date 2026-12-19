@@ -1,0 +1,290 @@
+{
+  "about": [
+    "How each catalogued work stands on the shelf. Read by scripts/build-shelf-data.mjs.",
+    "Keys are '<Rebbe number>:<the work's heading in the catalog, as a slug>'; run the script with --list to see them all.",
+    "Per work you can set: title (short title on the page), hebrew (title stamped on the spine), hebrewFull, gloss,",
+    "volumes (how thick it stands), format (standard, folio, pocket or kuntres), genre (the colour of its cloth),",
+    "binding (rtl for a Hebrew book, ltr for an English one), year and place (the imprint on its title page),",
+    "english (full, partial, none or original) and exclude (a reason for leaving the heading off the shelf).",
+    "Years and places are first printings as the catalog gives them; where it gives none, the imprint is left empty."
+  ],
+  "rebbes": {
+    "1": { "id": "alter-rebbe", "hebrewShort": "אדמו״ר הזקן" },
+    "2": { "id": "mitteler-rebbe", "hebrewShort": "אדמו״ר האמצעי" },
+    "3": { "id": "tzemach-tzedek", "hebrewShort": "הצמח צדק" },
+    "4": { "id": "maharash", "hebrewShort": "אדמו״ר מוהר״ש" },
+    "5": { "id": "rashab", "hebrewShort": "אדמו״ר מוהרש״ב" },
+    "6": { "id": "rayatz", "hebrewShort": "אדמו״ר מוהריי״צ" },
+    "7": { "id": "rebbe", "hebrewShort": "אדמו״ר מליובאוויטש" }
+  },
+  "books": {
+    "1:shulchan-aruch-harav": { "volumes": 6, "format": "folio", "year": 1814, "place": "Kopust" },
+    "1:hilchot-talmud-torah": { "format": "kuntres", "year": 1794, "place": "Shklov" },
+    "1:luach-birkat-hanehenin-seder-birkat-hanehenin": {
+      "title": "Seder Birkat HaNehenin",
+      "hebrew": "סדר ברכת הנהנין",
+      "format": "kuntres",
+      "year": 1800,
+      "place": "Shklov"
+    },
+    "1:piskei-hasiddur": { "format": "kuntres" },
+    "1:amira-lenochri": { "format": "kuntres" },
+    "1:sheelot-u-teshuvot-responsa": { "gloss": "Responsa", "format": "kuntres" },
+    "1:tanya-likutei-amarim": { "year": 1796, "place": "Slavita" },
+    "1:maamarei-admur-hazaken": { "volumes": 30, "year": null },
+    "1:biurei-hazohar": { "year": 1816 },
+    "1:torah-or": { "format": "folio", "year": 1837, "place": "Kopust" },
+    "1:likkutei-torah": { "format": "folio", "year": 1848, "place": "Zhitomir" },
+    "1:siddur-torah-or-seder-tefillot-siddur-im-dach": {
+      "title": "Siddur Im Dach",
+      "hebrew": "סידור עם דא״ח",
+      "volumes": 2,
+      "year": 1803
+    },
+    "1:igrot-kodesh": { "year": null },
+    "1:boneh-yerushalayim": { "place": "Jerusalem" },
+
+    "2:piskei-dinim": { "format": "folio", "year": null },
+    "2:shaarei-teshuvah": { "year": 1816 },
+    "2:derech-chaim": { "year": 1818 },
+    "2:ner-mitzvah-vtorah-or": { "year": 1819, "place": "Kopust" },
+    "2:imrei-binah": { "year": 1820, "place": "Kopust" },
+    "2:ateres-rosh": { "year": 1820 },
+    "2:shaarei-orah": { "year": 1821 },
+    "2:toras-chaim": { "volumes": 3, "format": "folio", "year": 1825 },
+    "2:kuntres-hahispaalus": { "genre": "chassidus", "format": "kuntres", "year": null },
+    "2:pokeach-ivrim": { "genre": "chassidus", "format": "pocket", "year": null },
+    "2:maamarei-admur-haemtzai": { "volumes": 18, "year": 1984 },
+    "2:maamarim-yekarim": { "year": null },
+    "2:pirush-hamilos": { "year": null },
+    "2:siddur-with-chassidic-commentary": {
+      "exclude": "the same book as the Alter Rebbe's Siddur Im Dach; the catalog lists it here for his part in publishing it"
+    },
+    "2:biurei-hazohar": {
+      "exclude": "the same book as the Alter Rebbe's Biurei HaZohar; the catalog lists it here for his part in publishing it"
+    },
+    "2:igros-kodesh-admur-haemtzai": { "title": "Igros Kodesh", "year": null },
+    "2:bad-kodesh": { "format": "kuntres", "year": null },
+
+    "3:shut-tzemach-tzedek": { "volumes": 5, "format": "folio", "year": 1871, "place": "Vilna" },
+    "3:piskei-dinim-chiddushim-al-hashas": { "volumes": 2, "year": null },
+    "3:hagahos-reshimos-al-torah-or-likkutei-torah-vtanya": {
+      "format": "kuntres",
+      "genre": "notes",
+      "year": null
+    },
+    "3:or-hatorah": { "volumes": 40, "year": 1913, "place": "Berditchev" },
+    "3:derech-mitzvosecha": {
+      "volumes": 1,
+      "genre": "chassidus",
+      "year": 1911,
+      "place": "Poltava"
+    },
+    "3:sefer-hachakira-derech-emunah": { "genre": "chassidus", "year": 1912, "place": "Poltava" },
+    "3:biurei-hazohar": { "volumes": 3, "genre": "chassidus", "year": 1968 },
+    "3:tehillim-yahel-or": { "genre": "chassidus", "year": null },
+    "3:maamarei-admur-hatzemach-tzedek": { "volumes": 4, "year": null },
+    "3:sefer-halikkutim-dach-tzemach-tzedek": {
+      "hebrew": "ספר הליקוטים",
+      "volumes": 27,
+      "genre": "reference",
+      "year": null
+    },
+    "3:sefer-hamafteichos": { "genre": "reference", "year": null },
+    "3:igros-kodesh": { "hebrew": "אגרות קודש", "year": null },
+
+    "4:likkutei-torah-toras-shmuel": {
+      "title": "Toras Shmuel",
+      "hebrew": "תורת שמואל",
+      "volumes": 26,
+      "year": 1945
+    },
+    "4:likkutei-torah-lsholosh-parshiyos": {
+      "format": "kuntres",
+      "genre": "notes",
+      "year": 1884,
+      "place": "Vilna"
+    },
+    "4:true-existence-mi-chamocha-5629": {
+      "title": "True Existence",
+      "gloss": "Mi Chamocha 5629",
+      "format": "kuntres",
+      "binding": "ltr",
+      "year": 2002
+    },
+    "4:feminine-faith-lhovin-inyan-rosh-chodesh-5640": {
+      "title": "Feminine Faith",
+      "gloss": "L'Hovin Inyan Rosh Chodesh 5640",
+      "format": "kuntres",
+      "binding": "ltr",
+      "year": 2009
+    },
+    "4:toras-shmuel-5631-english-hebrew-bilingual-edition": {
+      "title": "Toras Shmuel 5631",
+      "gloss": "English and Hebrew, side by side",
+      "binding": "ltr",
+      "year": 2013
+    },
+    "4:sefer-hasichos-toras-shmuel-recorded-sichos": {
+      "title": "Sefer HaSichos — Toras Shmuel",
+      "hebrew": "ספר השיחות",
+      "format": "kuntres",
+      "year": null
+    },
+    "4:igros-kodesh-admur-maharash": { "title": "Igros Kodesh", "year": 1993 },
+    "4:sefer-hatoldos-admur-maharash": { "format": "pocket", "english": "full", "year": null },
+
+    "5:sefer-hamaamarim": { "volumes": 38, "year": null },
+    "5:sefer-hamaamarim-likkutim": { "hebrew": "ספר המאמרים ליקוטים", "volumes": 2, "year": null },
+    "5:hemshech-yom-tov-shel-rosh-hashanah-5666": {
+      "title": "Samach Vov",
+      "hebrew": "המשך תרס״ו",
+      "gloss": "Hemshech Yom Tov Shel Rosh Hashanah 5666",
+      "volumes": 2,
+      "year": 1971
+    },
+    "5:hemshech-beshaah-shehikdimu-5672": {
+      "title": "Ayin Beis",
+      "hebrew": "המשך תער״ב",
+      "gloss": "Hemshech BeSha'ah SheHikdimu 5672",
+      "volumes": 3,
+      "year": 1976
+    },
+    "5:kuntres-umaayan-mibeis-hashem": {
+      "title": "Kuntres U'Maayan",
+      "hebrew": "קונטרס ומעין",
+      "format": "kuntres",
+      "year": null
+    },
+    "5:kuntres-hatefillah": { "format": "kuntres", "year": null },
+    "5:kuntres-haavodah": { "format": "kuntres", "year": null },
+    "5:kuntres-eitz-hachaim": { "format": "kuntres", "year": null },
+    "5:chanoch-lanaar": { "format": "kuntres", "year": null },
+    "5:heichaltzu-5659": {
+      "title": "Heichaltzu",
+      "hebrew": "היחלצו",
+      "format": "kuntres",
+      "year": null
+    },
+    "5:kuntres-binyanei-kolel-chabad": { "format": "kuntres", "english": "none", "year": null },
+    "5:toras-shalom-sefer-hasichos": {
+      "title": "Toras Shalom",
+      "hebrew": "תורת שלום",
+      "year": null
+    },
+    "5:igros-kodesh-rebbe-rashab": {
+      "title": "Igros Kodesh",
+      "hebrew": "אגרות קודש",
+      "volumes": 6,
+      "year": null
+    },
+    "5:hagahos": { "format": "kuntres", "year": null },
+    "5:anti-zionism-haskalah-polemics-incl-contribution-to-ohr-layesharim": {
+      "title": "Ohr LaYesharim",
+      "hebrew": "אור לישרים",
+      "hebrewFull": "אור לישרים",
+      "gloss": "Letters against Zionism and the Haskalah",
+      "format": "kuntres",
+      "year": 1900
+    },
+
+    "6:sefer-hamaamarim-by-year": { "title": "Sefer HaMaamarim", "volumes": 24, "year": null },
+    "6:sefer-hamaamarim-kuntreisim": {
+      "hebrew": "ספר המאמרים קונטרסים",
+      "volumes": 3,
+      "format": "standard",
+      "year": null
+    },
+    "6:kuntres-toras-hachassidus": { "genre": "chassidus", "format": "kuntres", "year": null },
+    "6:sefer-hasichos-by-year": { "title": "Sefer HaSichos", "volumes": 10, "year": null },
+    "6:likkutei-dibburim": { "volumes": 4, "year": 1933 },
+    "6:igros-kodesh": { "volumes": 17, "year": null },
+    "6:sefer-hazichronos": { "volumes": 2, "year": 1947 },
+    "6:the-heroic-struggle-reshimas-hamaasar": { "title": "Reshimas HaMaasar", "year": null },
+    "6:historical-kuntreisim": { "format": "kuntres", "year": null },
+    "6:klalei-hachinuch-vehahadrachah": { "format": "kuntres", "year": null },
+    "6:kuntres-limmud-hachassidus-on-learning-chassidus": {
+      "hebrew": "קונטרס לימוד החסידות",
+      "hebrewFull": "קונטרס לימוד החסידות",
+      "gloss": "On Learning Chassidus",
+      "format": "kuntres",
+      "year": null
+    },
+    "6:moreh-shiur-blimudei-yom-yom": { "format": "kuntres", "year": null },
+    "6:hayom-yom": {
+      "exclude": "the same book as the Rebbe's HaYom Yom, which he compiled from the Frierdiker Rebbe's talks and letters; it stands on the shelf once"
+    },
+    "6:tehillim-ohel-yosef-yitzchak": { "format": "pocket", "year": null },
+    "6:seder-haselichos-selichot-annotated": {
+      "hebrew": "סדר הסליחות",
+      "hebrewFull": "סדר הסליחות",
+      "year": null
+    },
+    "6:chassidic-discourses": { "volumes": 2, "binding": "ltr", "english": "full", "year": null },
+    "6:heichaltzu-on-ahavas-yisrael": {
+      "exclude": "the Rebbe Rashab's Heichaltzu, reissued under the Frierdiker Rebbe; it stands on the shelf once, under its author"
+    },
+
+    "7:haggadah-shel-pesach-im-likkutei-taamim-uminhagim": {
+      "title": "Haggadah Shel Pesach",
+      "hebrew": "הגדה של פסח",
+      "volumes": 2,
+      "year": 1946,
+      "place": "Brooklyn"
+    },
+    "7:hadranim-al-harambam-vshas": { "hebrew": "הדרנים על הרמב״ם וש״ס", "year": 1992 },
+    "7:biurim-lpirkei-avot": { "volumes": 2, "year": 1989 },
+    "7:biurim-lpirush-rashi-al-hatorah": {
+      "hebrew": "ביאורים לפירוש רש״י",
+      "volumes": 5,
+      "year": null
+    },
+    "7:analytic-talmudic-notes-chiddushim-ubiurim-bshas-etc": {
+      "title": "Chiddushim u'Biurim b'Shas",
+      "hebrew": "חידושים וביאורים בש״ס",
+      "hebrewFull": "חידושים וביאורים בש״ס",
+      "gloss": "Analytic and Talmudic notes",
+      "volumes": 3,
+      "year": null
+    },
+    "7:sefer-hamaamarim-melukat": { "volumes": 6, "year": 1986 },
+    "7:sefer-hamaamarim-by-year": {
+      "title": "Sefer HaMaamarim",
+      "hebrew": "ספר המאמרים",
+      "volumes": 4,
+      "year": null
+    },
+    "7:likkutei-sichos": { "volumes": 39, "year": null },
+    "7:sefer-hasichos-5747-5752": {
+      "title": "Sefer HaSichos 5747–5752",
+      "volumes": 11,
+      "year": null
+    },
+    "7:toras-menachem-hisvaaduyos": {
+      "title": "Toras Menachem",
+      "hebrew": "תורת מנחם",
+      "volumes": 43,
+      "year": null
+    },
+    "7:sichos-kodesh": { "volumes": 50, "year": 1988 },
+    "7:igros-kodesh": { "volumes": 34, "year": 1987 },
+    "7:igros-kodesh-the-english-letters": {
+      "title": "The English Letters",
+      "volumes": 1,
+      "genre": "english",
+      "binding": "ltr",
+      "year": null
+    },
+    "7:reshimos": { "volumes": 3, "year": null },
+    "7:reshimas-hayoman": { "year": 2006 },
+    "7:hayom-yom": { "format": "pocket", "year": 1942 },
+    "7:topical-translated-anthologies": {
+      "title": "Translated Anthologies",
+      "volumes": 8,
+      "genre": "english",
+      "binding": "ltr",
+      "english": "",
+      "year": null
+    }
+  }
+}

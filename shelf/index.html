@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chabad Library</title>
+    <meta
+      name="description"
+      content="The complete works of the seven Lubavitcher Rebbes on one shelf: what each work is, and where to read it in the original and in English."
+    />
+    <meta name="color-scheme" content="dark" />
+    <!-- Where the written catalog pages live, relative to this page (or an absolute URL). -->
+    <meta name="shelf:catalog-base" content="catalog/" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400..700;1,400..700&family=Frank+Ruhl+Libre:wght@300..900&family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400..700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="modulepreload"
+      href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js"
+      integrity="sha512-QbgvOagVq2O5Ompxc2TOWKYQnJ1e+Y0JbTUQD9l2tUUtbdCWDqa7WA4REFVlSuFwWQmJLGtE+nW0EJMlmOx2RQ=="
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23401019'/%3E%3Crect x='7' y='6' width='5' height='20' fill='%23e0b868'/%3E%3Crect x='13.5' y='9' width='4' height='17' fill='%23b98f4a'/%3E%3Crect x='19' y='5' width='6' height='21' fill='%23e0b868'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true"></div>
+    <canvas id="shelf" class="stage" aria-hidden="true"></canvas>
+
+    <header class="mast">
+      <div class="mast__row">
+        <a class="mast__name" href="#" data-route="">Chabad Library</a>
+        <nav class="mast__nav" aria-label="Sections">
+          <a href="#index" data-route="index">[ Index ]</a>
+          <a href="#about" data-route="about">[ About ]</a>
+        </nav>
+      </div>
+      <div class="mast__row mast__row--sub">
+        <p class="mast__label" id="label">[ The seven Lubavitcher Rebbes ]</p>
+        <ol class="gens" id="gens" aria-label="Jump to a Rebbe's works"></ol>
+      </div>
+    </header>
+
+    <main>
+      <h1 class="sr-only">Chabad Library: the complete works of the seven Lubavitcher Rebbes</h1>
+      <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+      <p class="notice" id="notice" hidden></p>
+
+      <article class="detail" id="detail" aria-labelledby="detail-title" inert>
+        <div class="detail__window" aria-hidden="true"></div>
+        <div class="detail__body" id="detail-body"></div>
+      </article>
+    </main>
+
+    <footer class="bar" id="bar">
+      <button class="bar__title" id="bar-title" type="button" aria-live="polite"></button>
+      <div class="bar__step">
+        <button type="button" id="prev" aria-label="Previous work">[ &larr; ]</button>
+        <span id="count" class="bar__count"></span>
+        <button type="button" id="next" aria-label="Next work">[ &rarr; ]</button>
+      </div>
+      <div class="bar__actions">
+        <button class="bar__open" id="open" type="button">View details [+]</button>
+        <button class="bar__back" id="back" type="button">
+          <span class="key">[Esc]</span> To shelf
+        </button>
+      </div>
+    </footer>
+
+    <section class="sheet" id="sheet-index" aria-labelledby="index-title" inert>
+      <header class="sheet__head">
+        <h2 class="tag" id="index-title">[ Index ]</h2>
+        <button class="sheet__close" type="button" data-close>
+          <span class="key">[Esc]</span> Close
+        </button>
+      </header>
+      <div class="sheet__body">
+        <div class="search">
+          <label class="tag" for="search">Find a work</label>
+          <input
+            id="search"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Title, Hebrew title, kind of work&hellip;"
+          />
+          <p class="search__count tag" id="search-count" aria-live="polite"></p>
+        </div>
+        <div id="index-list"></div>
+      </div>
+    </section>
+
+    <section class="sheet" id="sheet-about" aria-labelledby="about-title" inert>
+      <header class="sheet__head">
+        <h2 class="tag" id="about-title">[ About ]</h2>
+        <button class="sheet__close" type="button" data-close>
+          <span class="key">[Esc]</span> Close
+        </button>
+      </header>
+      <div class="sheet__body about">
+        <p class="about__lead">
+          Everything written and taught by the seven Rebbes of Chabad-Lubavitch, from 1745 to 1994,
+          standing on one shelf: <span id="about-count">about a hundred</span> works and series.
+        </p>
+        <div class="about__cols">
+          <div class="prose">
+            <p>
+              This is a catalog and a sourcing map. It does not hold the texts themselves: the full
+              corpus runs to hundreds of thousands of pages, most of it under active copyright. Each
+              book on the shelf opens to what the work is, how large it is, when it was written, and
+              exactly where to read it, in the original Hebrew, Yiddish or Aramaic and in English
+              where a translation exists.
+            </p>
+            <p>
+              The volume counts, dates, attributions and links were compiled and then checked
+              against the live digital libraries. Where a figure is still moving, because a series
+              is still being released, it is marked approximate. A work the written catalog lists
+              under two Rebbes stands here once, under its author.
+            </p>
+            <p>
+              The bindings are drawn, not photographed. Each spine and cover is generated from the
+              catalog record: the title, the author, and the place and year of first printing. They
+              are not pictures of real editions.
+            </p>
+          </div>
+          <div>
+            <h3 class="tag">[ Read further ]</h3>
+            <ul class="rows" id="about-links"></ul>
+          </div>
+        </div>
+
+        <h3 class="tag">[ The seven Rebbes ]</h3>
+        <ol class="rebbes" id="about-rebbes"></ol>
+
+        <h3 class="tag">[ Where the texts live ]</h3>
+        <ul class="sources">
+          <li>
+            <a href="https://chabadlibrary.org" target="_blank" rel="noopener noreferrer"
+              >ChabadLibrary</a
+            >
+            <span
+              >Chabad's official free digital library (Otzar Sifrei Lubavitch). Nearly the entire
+              Hebrew corpus online.</span
+            >
+          </li>
+          <li>
+            <a href="https://hebrewbooks.org" target="_blank" rel="noopener noreferrer"
+              >HebrewBooks</a
+            >
+            <span>Free PDF scans, including most older Chabad printings.</span>
+          </li>
+          <li>
+            <a href="https://www.sefaria.org" target="_blank" rel="noopener noreferrer">Sefaria</a>
+            <span>Free, with an open API. A growing Chassidut library, many texts bilingual.</span>
+          </li>
+          <li>
+            <a href="https://www.chabad.org/library" target="_blank" rel="noopener noreferrer"
+              >Chabad.org</a
+            >
+            <span
+              >The main English gateway: Lessons in Tanya, Hayom Yom, selected Likkutei Sichos and
+              Igros Kodesh.</span
+            >
+          </li>
+          <li>
+            <a href="https://www.sie.org" target="_blank" rel="noopener noreferrer"
+              >Sichos in English</a
+            >
+            <span>The largest body of English translations, many as free PDFs.</span>
+          </li>
+          <li>
+            <a href="https://www.kehot.com" target="_blank" rel="noopener noreferrer">Kehot</a>
+            <span>The official publisher. Authoritative print and eBook editions.</span>
+          </li>
+        </ul>
+
+        <p class="about__note">
+          <span class="tag">[ Copyright ]</span>
+          Most of this material is copyrighted by Kehot Publication Society. This library only
+          points to where the texts legally live. It does not redistribute them.
+        </p>
+      </div>
+    </section>
+
+    <noscript>
+      <p class="notice">
+        This shelf needs JavaScript. The written catalog is at <a href="catalog/">catalog/</a>.
+      </p>
+    </noscript>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

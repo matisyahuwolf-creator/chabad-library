@@ -7,7 +7,7 @@ configuration:
   analytics:
     provider: plausible
   locale: en-US
-  baseUrl: matisyahuwolf-creator.github.io/chabad-library
+  baseUrl: matisyahuwolf-creator.github.io/chabad-library/catalog
   ignorePatterns:
     - private
     - templates
