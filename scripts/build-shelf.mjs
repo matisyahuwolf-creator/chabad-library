@@ -7,6 +7,8 @@
 //   public/<old-page>.html   a forwarding page for every address a catalog page
 //                            had while the catalog was the whole site
 //   public/404.html          forwards any other old address into the catalog
+//   public/index.xml         the catalog's feed and sitemap, kept at the addresses
+//   public/sitemap.xml       they had, for readers that cannot follow a forwarding page
 //
 // Usage: node scripts/build-shelf.mjs [--out public]
 
@@ -54,13 +56,29 @@ async function pageTitle(file, fallback) {
   return title ? title[1] : fallback
 }
 
-/** The site's own path on its host ("/chabad-library/"), from the catalog's baseUrl. */
-async function sitePath() {
+/**
+ * Where the front of the site is, from the catalog's baseUrl: its full address
+ * ("https://host/chabad-library/", empty when no baseUrl is set) and its path on
+ * that host ("/chabad-library/").
+ */
+async function siteFront() {
   const config = await readFile(path.join(root, "quartz.config.yaml"), "utf8")
   const base = /^\s*baseUrl:\s*["']?([^"'\s#]+)/m.exec(config)?.[1] ?? ""
-  const slash = base.indexOf("/")
-  const pathPart = slash < 0 ? "" : base.slice(slash)
-  return `${pathPart.replace(/\/catalog\/?$/, "").replace(/\/$/, "")}/`
+  const front = base.replace(/\/catalog\/?$/, "").replace(/\/$/, "")
+  const slash = front.indexOf("/")
+  return {
+    url: front ? `https://${front}/` : "",
+    path: `${slash < 0 ? "" : front.slice(slash)}/`,
+  }
+}
+
+/** The catalog's sitemap with the front of the site listed first. */
+function withFront(sitemap, url) {
+  if (!url || sitemap.includes(`<loc>${escapeHtml(url)}</loc>`)) return sitemap
+  return sitemap.replace(
+    /<urlset[^>]*>/,
+    (open) => `${open}<url>\n    <loc>${escapeHtml(url)}</loc>\n  </url>`,
+  )
 }
 
 function forwardingPage(title, target) {
@@ -177,11 +195,26 @@ async function main() {
     await mkdir(path.dirname(file), { recursive: true })
     await writeFile(file, forwardingPage(await pageTitle(page.file, page.slug), target))
   }
-  await writeFile(path.join(out, "404.html"), notFoundPage(await sitePath()))
+  const front = await siteFront()
+  await writeFile(path.join(out, "404.html"), notFoundPage(front.path))
+
+  // A feed reader or a search engine asks for these two by address and does not
+  // follow a forwarding page, so they stay where they were.
+  const kept = []
+  for (const name of ["index.xml", "sitemap.xml"]) {
+    const text = await readFile(path.join(out, "catalog", name), "utf8").catch(() => null)
+    if (text === null) continue
+    await writeFile(
+      path.join(out, name),
+      name === "sitemap.xml" ? withFront(text, front.url) : text,
+    )
+    kept.push(name)
+  }
 
   const catalog = await stat(path.join(out, "catalog", "index.html")).catch(() => null)
   console.log(`Shelf copied to ${path.relative(root, out) || "."}/`)
   console.log(`Forwarding pages written: ${pages.length}`)
+  if (kept.length) console.log(`Kept at their old addresses: ${kept.join(", ")}`)
   if (!catalog) {
     console.warn(
       "Note: no written catalog at catalog/ yet. Build it first: npx quartz build -o public/catalog",

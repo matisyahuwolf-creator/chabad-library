@@ -50,4 +50,5 @@ The bindings are drawn in the browser from these records. They are not pictures 
 
 `npm run site` (and the deploy workflow) builds the written catalog into `public/catalog/` and
 copies the shelf into `public/`. Every address a catalog page had while the catalog was the whole
-site gets a forwarding page, and `404.html` forwards anything else into `catalog/`.
+site gets a forwarding page, and `404.html` forwards anything else into `catalog/`. The catalog's
+feed (`index.xml`) and `sitemap.xml` are also kept at their old addresses.
