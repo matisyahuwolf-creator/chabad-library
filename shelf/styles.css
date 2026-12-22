@@ -146,6 +146,17 @@ button {
   opacity: 1;
 }
 
+/* An open book is not dragged about, and may reach the edges of a narrow window. */
+.is-reading .stage {
+  cursor: default;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.is-reading .stage.is-pointing {
+  cursor: pointer;
+}
+
 .stage.is-pointing {
   cursor: pointer;
 }
@@ -226,10 +237,14 @@ button {
   transition: opacity 0.25s;
 }
 
-.mast__nav a:hover,
-.bar button:hover,
-.sheet__close:hover {
-  opacity: 0.66;
+/* Only where a pointer can hover: on a touch screen the last thing tapped would
+   stay dimmed, and the bar's buttons change places under the finger. */
+@media (hover: hover) {
+  .mast__nav a:hover,
+  .bar button:hover,
+  .sheet__close:hover {
+    opacity: 0.66;
+  }
 }
 
 .mast__label {
@@ -334,12 +349,15 @@ button {
 }
 
 .is-detail .ribbon,
-.is-detail .mast__row--sub {
+.is-detail .mast__row--sub,
+.is-reading .ribbon,
+.is-reading .mast__row--sub {
   opacity: 0;
   pointer-events: none;
 }
 
-.is-detail .ribbon__item {
+.is-detail .ribbon__item,
+.is-reading .ribbon__item {
   pointer-events: none;
 }
 
@@ -389,12 +407,28 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.bar [aria-disabled="true"] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.bar__short {
+  display: none;
+}
+
 .bar__actions {
   justify-self: end;
+  display: flex;
+  gap: clamp(14px, 2.2vw, 30px);
+}
+
+/* Each place on the right holds two buttons, one at a time: open or close the
+   book, and its details or the way back to the shelf. */
+.bar__slot {
   display: grid;
 }
 
-.bar__actions > * {
+.bar__slot > * {
   grid-area: 1 / 1;
   justify-self: end;
   transition:
@@ -403,19 +437,29 @@ button {
 }
 
 .bar__back,
-.is-detail .bar__open {
+.bar__shut,
+.is-detail .bar__open,
+.is-reading .bar__read {
   opacity: 0;
   visibility: hidden;
 }
 
-.is-detail .bar__back {
+.is-detail .bar__back,
+.is-reading .bar__shut {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
 }
 
-.bar__open {
+.bar__open,
+.bar__read {
   transition-delay: 0s;
+}
+
+/* Without the 3D shelf there is no book to open. */
+.no-webgl .bar__slot--book,
+.no-webgl .detail__read {
+  display: none;
 }
 
 .key {
@@ -540,6 +584,23 @@ button {
   font-style: normal;
   color: var(--soft);
   padding: 0 0.35em;
+}
+
+.detail__read a {
+  display: inline-block;
+  padding: 6px 0 5px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--fg);
+  border-bottom: 1px solid var(--soft);
+  transition: opacity 0.25s;
+}
+
+.detail__read a:hover {
+  opacity: 0.66;
 }
 
 .detail section {
@@ -1090,7 +1151,8 @@ button {
 }
 
 /* The message stands aside while a book's page is open. */
-.is-detail .notice {
+.is-detail .notice,
+.is-reading .notice {
   display: none;
 }
 
@@ -1129,7 +1191,19 @@ button {
   }
 
   .bar__count {
-    min-width: 6.4em;
+    min-width: 5.4em;
+  }
+
+  .bar__long {
+    display: none;
+  }
+
+  .bar__short {
+    display: inline;
+  }
+
+  .bar__actions {
+    gap: 14px;
   }
 
   /* Touches on the book reach the shelf; touches on the page scroll the page. */

@@ -4,6 +4,7 @@
 // ring, so place 0 and place `count` are the same book. `position` is where the
 // reader is now, `target` where the shelf is heading.
 
+import { PAGE_FONTS } from "./pages.js"
 import { Shelf } from "./scene.js"
 import { createUI } from "./ui.js"
 import { clamp, lerp, prefersReducedMotion } from "./util.js"
@@ -55,6 +56,8 @@ async function start() {
     active: 0, // the book turned to face the reader, or -1 while the shelf is moved
     hover: -1,
     detail: false,
+    reading: false, // the chosen book lies open
+    page: 0, // the page it is open at, counted from 0
     sheet: null,
     spin: 0,
     spinVelocity: 0,
@@ -71,11 +74,12 @@ async function start() {
       go: (index) => (index === state.active && !state.detail ? openBook(index) : goTo(index)),
       step: (by) => step(by),
       open: () => openBook(shownIndex()),
+      read: () => readBook(shownIndex()),
       close: () => close(),
       rebbe: (n) => {
         const first = books.findIndex((book) => book.rebbe === n)
         if (first < 0) return
-        if (state.sheet || state.detail) {
+        if (state.sheet || state.detail || state.reading) {
           goTo(first, { instant: true })
           navigate("")
         } else goTo(first)
@@ -118,16 +122,61 @@ async function start() {
   }
 
   function step(by) {
+    // With a book open the arrows turn its pages, each pointing the way it goes.
+    if (state.reading) return pageStep(-by * bindingOf(state.active))
     const from = state.active >= 0 ? state.active : Math.round(state.target)
     if (state.detail) navigate(books[mod(from + by, count)].slug)
     else goTo(from + by)
   }
 
+  /* ------------------------------------------------------------ reading */
+
+  // An open book shows two pages, or one where two would be too small to read.
+  // `page` counts single pages from 0; a spread is kept as the page on the side
+  // already read. A Hebrew binding runs right to left, an English one left to right.
+  const bindingOf = (index) => (books[index]?.binding === "ltr" ? -1 : 1)
+
+  // The pages are set in their own typefaces. A book is not opened until they have
+  // loaded, or have been waited for long enough.
+  let pagesReady = false
+  async function loadPageFonts() {
+    if (document.fonts?.load) {
+      const all = Promise.all(
+        PAGE_FONTS.map(([font, sample]) => document.fonts.load(font, sample)),
+      ).then(
+        () => true,
+        () => true,
+      )
+      const late = new Promise((done) => setTimeout(() => done(false), 4000))
+      if (!(await Promise.race([all, late]))) all.then(() => shelf?.refreshPages())
+    }
+    pagesReady = true
+  }
+
+  /** Turn forward (1) or back (-1), by a spread or by a page. */
+  function pageStep(by) {
+    const book = shelf?.readerState()
+    if (!state.reading || !book) return
+    if (book.single) state.page = clamp(state.page + by, 0, book.count - 1)
+    else {
+      const spread = clamp(Math.floor((state.page + 1) / 2) + by, 0, book.count / 2)
+      state.page = spread ? spread * 2 - 1 : 0
+    }
+  }
+
+  function pageEnd(last) {
+    const book = shelf?.readerState()
+    if (!state.reading || !book) return
+    state.page = last ? book.count - 1 : 0
+  }
+
   /* ------------------------------------------------------------- routes */
 
-  // The address after the # is the whole route: a book's slug, "index", "about",
-  // or nothing for the shelf.
+  // The address after the # is the whole route: a book's slug for its page,
+  // "open-" and its slug for the book lying open, "index", "about", or nothing for
+  // the shelf.
   let returnTo = ""
+  let readFrom = "" // where an open book was opened from, and closes back to
 
   function navigate(name) {
     if (decodeURIComponent(location.hash.slice(1)) === name) applyRoute()
@@ -138,19 +187,30 @@ async function start() {
     navigate(books[mod(index, count)].slug)
   }
 
+  function readBook(index) {
+    navigate(`open-${books[mod(index, count)].slug}`)
+  }
+
   function close() {
     if (state.sheet) navigate(returnTo)
+    else if (state.reading) navigate(readFrom)
     else navigate("")
   }
 
   function applyRoute({ first = false } = {}) {
     const name = decodeURIComponent(location.hash.slice(1))
     const sheet = name === "index" || name === "about" ? name : null
-    const book = slugs.get(name)
+    const opened = name.startsWith("open-") ? slugs.get(name.slice(5)) : undefined
+    // Without the 3D shelf there is no book to open: its page is shown instead.
+    const reading = opened !== undefined && Boolean(shelf)
+    const book = opened ?? slugs.get(name)
 
     if (sheet) {
       // A sheet opens over whatever was there, and closes back to it.
-      if (!state.sheet) returnTo = state.detail ? books[state.active].slug : ""
+      if (!state.sheet) {
+        const slug = books[state.active]?.slug
+        returnTo = state.reading ? `open-${slug}` : state.detail ? slug : ""
+      }
       state.sheet = sheet
       ui.setSheet(sheet)
       return
@@ -158,6 +218,28 @@ async function start() {
     const cameFromSheet = Boolean(state.sheet)
     state.sheet = null
     ui.setSheet(null)
+
+    if (reading) {
+      const jump = first || cameFromSheet || Math.abs(around(book - state.position, count)) > 6
+      // Opened from its own page, a book closes back to it; otherwise to the shelf.
+      if (!state.reading) readFrom = state.detail && state.active === book ? books[book].slug : ""
+      if (!state.reading || state.active !== book) state.page = 0
+      if (state.detail) {
+        state.spin = around(state.spin, Math.PI * 2)
+        state.spinVelocity = 0
+      }
+      goTo(book, { instant: jump })
+      state.detail = false
+      state.reading = true
+      state.hover = -1
+      canvas.classList.remove("is-pointing")
+      ui.setDetail(false, { focus: !first })
+      ui.setReading(true, { focus: !first })
+      document.title = `${books[book].title} \u00B7 Chabad Library`
+      return
+    }
+    state.reading = false
+    ui.setReading(false, { focus: !first })
 
     if (book !== undefined) {
       const jump = first || cameFromSheet || Math.abs(around(book - state.position, count)) > 6
@@ -195,7 +277,7 @@ async function start() {
     canvas.setPointerCapture(event.pointerId)
     state.drag = {
       id: event.pointerId,
-      kind: state.detail ? "spin" : "shelf",
+      kind: state.reading ? "read" : state.detail ? "spin" : "shelf",
       startX: event.clientX,
       startY: event.clientY,
       lastX: event.clientX,
@@ -222,7 +304,7 @@ async function start() {
       if (drag.kind === "shelf") {
         state.active = -1
         drag.from = restFocus(state.position)
-      } else drag.from = state.spin
+      } else if (drag.kind === "spin") drag.from = state.spin
       return
     }
     const elapsed = Math.max(1, event.timeStamp - drag.lastTime)
@@ -232,7 +314,7 @@ async function start() {
     if (drag.kind === "shelf") {
       state.position = state.target = restPosition(drag.from - dx * cmPerPx())
       state.velocity = 0
-    } else {
+    } else if (drag.kind === "spin") {
       state.spin = drag.from + dx * 0.0082
       state.spinVelocity = 0
     }
@@ -247,13 +329,31 @@ async function start() {
       if (drag.moved && drag.kind === "shelf") goTo(Math.round(state.position))
       return
     }
+    if (drag.kind === "read") {
+      if (!state.reading || !shelf) return
+      const dir = bindingOf(state.active)
+      if (drag.moved) {
+        // A swipe carries the page across, the way a leaf of this binding turns.
+        const dx = event.clientX - drag.startX
+        if (Math.abs(dx) > 30) pageStep(Math.sign(dx) === dir ? 1 : -1)
+        return
+      }
+      // A click on a page turns to it: the side still to be read goes forward. With
+      // one page showing, the two halves of the window stand for the two pages.
+      const box = canvas.getBoundingClientRect()
+      const side = shelf.readerSide(event.clientX - box.left, event.clientY - box.top)
+      if (!side) return
+      if (!shelf.readerState()?.single) pageStep(side)
+      else pageStep(event.clientX - box.left < box.width / 2 === dir > 0 ? 1 : -1)
+      return
+    }
     if (!drag.moved) {
       // A click: choose the book under the pointer, or open the chosen one.
       if (state.detail || !shelf) return
       const box = canvas.getBoundingClientRect()
       const hit = shelf.pick(event.clientX - box.left, event.clientY - box.top)
       if (hit < 0) return
-      if (hit === state.active) openBook(hit)
+      if (hit === state.active) readBook(hit)
       else goTo(hit)
       return
     }
@@ -278,6 +378,11 @@ async function start() {
     hoverQueued = null
     if (!event || !shelf || state.detail || state.sheet || state.drag) return
     const box = canvas.getBoundingClientRect()
+    if (state.reading) {
+      const side = shelf.readerSide(event.clientX - box.left, event.clientY - box.top)
+      canvas.classList.toggle("is-pointing", side !== 0)
+      return
+    }
     const hit = shelf.pick(event.clientX - box.left, event.clientY - box.top)
     state.hover = hit
     canvas.classList.toggle("is-pointing", hit >= 0)
@@ -303,7 +408,7 @@ async function start() {
   window.addEventListener(
     "wheel",
     (event) => {
-      if (event.ctrlKey || state.sheet) return
+      if (event.ctrlKey || state.sheet || state.reading) return
       if (state.detail) {
         // Over the book, the wheel still reads its page.
         if (event.target === canvas) document.getElementById("detail").scrollTop += event.deltaY
@@ -331,7 +436,7 @@ async function start() {
     if (event.metaKey || event.ctrlKey || event.altKey) return
     const typing = event.target.matches?.("input, textarea, select")
     if (event.key === "Escape") {
-      if (state.sheet || state.detail) {
+      if (state.sheet || state.detail || state.reading) {
         event.preventDefault()
         close()
       }
@@ -339,6 +444,27 @@ async function start() {
     }
     if (typing || state.sheet) return
     const onControl = event.target.closest?.("a, button")
+    if (state.reading) {
+      // The arrows follow the page: left for the page on the left.
+      const dir = bindingOf(state.active)
+      const turn = {
+        ArrowLeft: () => pageStep(dir),
+        ArrowRight: () => pageStep(-dir),
+        ArrowDown: () => pageStep(1),
+        ArrowUp: () => pageStep(-1),
+        PageDown: () => pageStep(1),
+        PageUp: () => pageStep(-1),
+        " ": () => pageStep(event.shiftKey ? -1 : 1),
+        Home: () => pageEnd(false),
+        End: () => pageEnd(true),
+        "/": () => navigate("index"),
+      }[event.key]
+      if (turn && !(event.key === " " && onControl)) {
+        event.preventDefault()
+        turn()
+      }
+      return
+    }
     switch (event.key) {
       case "ArrowRight":
         event.preventDefault()
@@ -364,7 +490,8 @@ async function start() {
       case " ":
         if (!state.detail && !onControl) {
           event.preventDefault()
-          openBook(shownIndex())
+          if (shelf) readBook(shownIndex())
+          else openBook(shownIndex())
         }
         break
       case "/":
@@ -381,9 +508,11 @@ async function start() {
 
   /* -------------------------------------------------------------- frame */
 
+  let room = { top: 64, bottom: 60 }
   function resize() {
     shelf?.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio, ui.titleLine())
     ui.measure()
+    room = ui.readingRoom()
   }
   window.addEventListener("resize", resize)
 
@@ -416,13 +545,31 @@ async function start() {
     view.active = state.active
     view.hover = state.hover
     view.detail = state.detail
+    view.reading = state.reading && pagesReady
+    view.page = state.page
+    view.readTop = room.top
+    view.readBottom = room.bottom
     view.spin = state.spin
-    view.pointerX = state.detail || state.sheet ? 0 : state.pointerX
-    view.pointerY = state.detail || state.sheet ? 0 : state.pointerY
+    const level = state.detail || state.sheet || state.reading
+    view.pointerX = level ? 0 : state.pointerX
+    view.pointerY = level ? 0 : state.pointerY
     view.still = still
     shelf?.update(dt, view)
 
-    ui.setCurrent(state.detail ? state.active : mod(Math.round(state.position), count))
+    const held = state.detail || state.reading
+    ui.setCurrent(held ? state.active : mod(Math.round(state.position), count))
+    const book = state.reading ? shelf?.readerState() : null
+    if (book && book.index === state.active) {
+      state.page = Math.min(state.page, book.count - 1)
+      ui.setPages({
+        page: state.page,
+        count: book.count,
+        single: book.single,
+        dir: bindingOf(state.active),
+        pages: book.pages,
+        ready: book.open >= 1,
+      })
+    }
     ui.frame(dt, state.position)
     requestAnimationFrame(frame)
   }
@@ -437,11 +584,16 @@ async function start() {
   ui.setCurrent(shownIndex())
   ui.frame(0, state.position)
 
-  // The ribbon is measured again whenever a typeface arrives.
-  document.fonts?.addEventListener?.("loadingdone", () => ui.measure())
+  // Whenever a typeface arrives, the ribbon is measured again and the pages of an
+  // open book are set again.
+  document.fonts?.addEventListener?.("loadingdone", () => {
+    ui.measure()
+    shelf?.refreshPages()
+  })
+  loadPageFonts()
   await shelf?.loadFonts()
   ui.measure()
-  if (shelf && !still && !state.detail) shelf.startIntro(state.active)
+  if (shelf && !still && !state.detail && !state.reading) shelf.startIntro(state.active)
   last = performance.now()
   requestAnimationFrame(frame)
   requestAnimationFrame(() => document.body.classList.add("is-ready"))

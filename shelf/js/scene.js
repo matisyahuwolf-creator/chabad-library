@@ -19,6 +19,7 @@ import {
   paintFront,
   paintSpine,
 } from "./bookart.js"
+import { OpenBook, bookParts } from "./openbook.js"
 import { clamp, damp, lerp, smoothstep } from "./util.js"
 
 const DEG = Math.PI / 180
@@ -32,6 +33,16 @@ const OPEN_MARGIN = 1.7 // air each side of the open book
 const OPEN_PULL = 3.4 // how far the open book steps out of the row
 const HOVER_PULL = 1.5
 const AWAY = 170 // how far the row parts when one book takes the page
+
+// A book taken down to be read lies open on a slope facing the reader.
+const READ_OPEN = 1.2 // seconds to come off the shelf and fall open
+const READ_CLOSE = 0.95
+const READ_TILT = 25 * DEG // how far the open book leans back from upright
+const READ_TILT_COMPACT = 17 * DEG
+const READ_PITCH = 5 * DEG
+const READ_AT = [0, 16, 2] // where the middle of the open spread is held
+const READ_SINGLE = 380 // a page narrower than this many pixels is shown one at a time
+const KEY_FROM = [-62, 140, 128] // the key light, measured from what it is aimed at
 
 const FACE_NEG = 0 // material slots of a book
 const FACE_POS = 1
@@ -113,10 +124,7 @@ class Builder {
 /** Two boards, a rounded spine, and the block of pages set back between them. */
 function buildBook(dims, format) {
   const { t, h, w } = dims
-  const wrapper = format === "kuntres"
-  const board = wrapper ? 0.05 : Math.min(0.3, t * 0.12)
-  const square = wrapper ? 0 : 0.3 // how far the boards stand proud of the pages
-  const round = wrapper ? 0.03 : Math.min(0.44, t * 0.11) // how far the spine rounds out
+  const { wrapper, board, square, round } = bookParts(dims, format)
   const ht = t / 2
   const hw = w / 2
   const back = hw - round // where the boards end and the spine begins
@@ -279,8 +287,10 @@ function buildBook(dims, format) {
 
 /* -------------------------------------------------------------- environment */
 
-// A plain studio: a grey room and a few soft lights. It is only ever seen in the
-// foil stamping, which is why the books glint as they turn.
+// A plain studio: a grey room and a few soft lights. It is seen in the foil
+// stamping, which is why the books glint as they turn, and it lends a little light
+// to whatever the lamps do not reach. The lamps do the real work, so it is kept dim.
+const ROOM = 0.24
 function buildEnvironment(renderer) {
   const scene = new THREE.Scene()
   const made = []
@@ -292,13 +302,16 @@ function buildEnvironment(renderer) {
   }
   add(
     new THREE.BoxGeometry(500, 360, 500),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.42, 0.42, 0.44), side: THREE.BackSide }),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.42 * ROOM, 0.42 * ROOM, 0.44 * ROOM),
+      side: THREE.BackSide,
+    }),
   )
   const light = (width, height, rgb, strength, position) =>
     add(
       new THREE.PlaneGeometry(width, height),
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(rgb[0] * strength, rgb[1] * strength, rgb[2] * strength),
+        color: new THREE.Color(...rgb.map((value) => value * strength * ROOM)),
         side: THREE.DoubleSide,
       }),
       (mesh) => {
@@ -312,7 +325,8 @@ function buildEnvironment(renderer) {
   light(360, 26, [1, 1, 1], 7, [0, 96, 246]) // a strip behind the reader
   light(360, 60, [1, 0.97, 0.92], 1.4, [0, 10, 248])
   const pmrem = new THREE.PMREMGenerator(renderer)
-  const target = pmrem.fromScene(scene, 0.035)
+  // The room is far larger than the generator's default reach of 100.
+  const target = pmrem.fromScene(scene, 0.035, 1, 1200)
   pmrem.dispose()
   for (const item of made) item.dispose()
   return target.texture
@@ -374,7 +388,7 @@ export class Shelf {
     this.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 
     const key = new THREE.DirectionalLight(0xfff3e4, 3.3)
-    key.position.set(-62, 150, 128)
+    key.position.set(KEY_FROM[0], 10 + KEY_FROM[1], KEY_FROM[2])
     key.target.position.set(0, 10, 0)
     key.castShadow = true
     key.shadow.mapSize.set(1024, 1024)
@@ -390,6 +404,7 @@ export class Shelf {
     shadowCamera.far = 380
     shadowCamera.updateProjectionMatrix()
     this.scene.add(key, key.target)
+    this.key = key
     const fill = new THREE.DirectionalLight(0xdfe8ff, 0.9)
     fill.position.set(120, 60, 140)
     // From the right, low: lifts the boards that face away from the key light.
@@ -415,6 +430,8 @@ export class Shelf {
       opacity: 0.34,
       depthWrite: false,
     })
+    // The chosen book's own patch, so it can fade as the book is lifted to be read.
+    this.heroBlob = this.blobMaterial.clone()
     // Drawn into the shadow map only: in the picture itself it writes nothing.
     this.casterMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
 
@@ -457,6 +474,21 @@ export class Shelf {
     this.lastSignature = ""
     this.spinePpcm = 28
     this.coverPpcm = 40
+    this.pixelRatio = 1
+
+    this.reader = null // the open copy of the chosen book, while it is being read
+    this.reading = 0 // 0 on the shelf … 1 lying open
+    this.single = false // one page at a time, where two would be too small to read
+    this.pan = 0 // how far the camera has moved across to the page being read
+    this.shadowReach = -1
+    this.scratch = {
+      from: new THREE.Vector3(),
+      to: new THREE.Vector3(),
+      turnFrom: new THREE.Quaternion(),
+      turnTo: new THREE.Quaternion(),
+      euler: new THREE.Euler(),
+      point: new THREE.Vector3(),
+    }
   }
 
   makeItem(book, rebbe, index) {
@@ -506,6 +538,7 @@ export class Shelf {
       dims,
       binding,
       mesh,
+      blob,
       group,
       cloth,
       turn: book.binding === "ltr" ? -1 : 1,
@@ -698,6 +731,7 @@ export class Shelf {
     this.clearTop = clearTop
     this.compact = width < 760 || width / height < 0.82
     const ratio = Math.min(pixelRatio || 1, 2)
+    this.pixelRatio = ratio
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(this.width, this.height, false)
     // Sharp enough for the size a book reaches on this screen, and no more.
@@ -757,6 +791,112 @@ export class Shelf {
     this.introFrom = from
   }
 
+  /* -------------------------------------------------------------- reading */
+
+  /** Make the open copy of a book. It takes the book's place while it is read. */
+  openReader(item, spread) {
+    const paper = this.paper(item.binding)
+    const reader = new OpenBook({
+      book: item.book,
+      rebbe: item.rebbe,
+      dims: item.dims,
+      binding: item.binding,
+      dir: item.turn,
+      cloth: item.cloth,
+      edge: { map: paper.map, gilt: item.binding.gilt },
+      caster: this.casterMaterial,
+      blob: this.blobMaterial.alphaMap,
+      anisotropy: this.anisotropy,
+    })
+    reader.item = item
+    reader.spread = clamp(spread, 0, reader.leaves)
+    this.scene.add(reader.group)
+    item.mesh.visible = false
+    item.blob.material = this.heroBlob
+    this.reader = reader
+    this.reading = 0
+    this.pan = 0
+  }
+
+  closeReader() {
+    const reader = this.reader
+    if (!reader) return
+    reader.item.mesh.visible = true
+    reader.item.blob.material = this.blobMaterial
+    reader.dispose()
+    this.reader = null
+    this.reading = 0
+    this.lastSignature = ""
+  }
+
+  /** A typeface for the pages arrived late: set the open book's pages again. */
+  refreshPages() {
+    this.reader?.recompose()
+    this.lastSignature = ""
+  }
+
+  /** The room an open book of this size needs, top to bottom, for the page to be read. */
+  readingFrame(reader, view) {
+    const top = view.readTop ?? 64
+    const bottom = view.readBottom ?? 78
+    const roomHigh = Math.max(160, this.height - top - bottom)
+    const roomWide = Math.max(160, this.width - (this.compact ? 12 : 56))
+    const tilt = this.compact ? READ_TILT_COMPACT : READ_TILT
+    const parts = reader.parts
+    const high = ((parts.h * Math.cos(tilt - READ_PITCH) + 2.2) * this.height) / roomHigh
+    const both = ((reader.halfWidth() * 2 + 2.4) * this.height) / roomWide
+    const one = ((parts.leaf.w + parts.square + 1.3) * this.height) / roomWide
+    let span = Math.max(high, both)
+    const single = (parts.leaf.w / span) * this.height < READ_SINGLE
+    if (single) span = Math.max(high, one)
+    return { span, single, tilt, centre: (top + roomHigh / 2) / this.height }
+  }
+
+  /**
+   * What the page needs to know about the book lying open; null when none is.
+   * `open` runs 0 on the shelf … 1 lying open.
+   */
+  readerState() {
+    const reader = this.reader
+    if (!reader) return null
+    return {
+      index: reader.item.index,
+      count: reader.count,
+      pages: reader.composition.pages,
+      single: this.single,
+      open: this.reading,
+      turning: Boolean(reader.turn),
+    }
+  }
+
+  /**
+   * Which page of the open book lies under a point of the canvas (CSS pixels):
+   * 1 the side still to be read, -1 the side already read, 0 neither.
+   */
+  readerSide(x, y) {
+    const reader = this.reader
+    if (!reader || this.reading < 1) return 0
+    const point = this.scratch.point
+    const across = (at, up) => {
+      point.set(at, up, 0)
+      reader.group.localToWorld(point).project(this.camera)
+      return [(point.x * 0.5 + 0.5) * this.width, (0.5 - point.y * 0.5) * this.height]
+    }
+    const h = reader.parts.h
+    const [, top] = across(0, h)
+    const [, bottom] = across(0, 0)
+    if (y < top - 8 || y > bottom + 8) return 0
+    const up = clamp((bottom - y) / Math.max(1, bottom - top), 0, 1) * h
+    const [gutter] = across(reader.gutter, up)
+    const reach = reader.halfWidth()
+    const [a] = across(-reach, up)
+    const [b] = across(reach, up)
+    if (x < Math.min(a, b) - 8 || x > Math.max(a, b) + 8) return 0
+    // The unread pages lie to the left of a Hebrew binding and to the right of an English one.
+    const left = x < gutter
+    return left === reader.dir > 0 ? 1 : -1
+  }
+
   /**
    * Advance and draw one frame.
    * view: { position, active, hover, detail (bool), spin, pointerX, pointerY, still }
@@ -777,6 +917,25 @@ export class Shelf {
     const detailOn = view.detail ? 1 : 0
     this.detail = settle(this.detail, detailOn, 6.2)
     if (view.active >= 0 && view.active < count) this.hero = view.active
+
+    // The book being read: its open copy is made when asked for, and put away once
+    // it is back on the shelf.
+    const wantRead = Boolean(view.reading) && view.active === this.hero
+    const wantSpread = Math.floor(((view.page || 0) + 1) / 2)
+    if (this.reader && this.reader.item !== items[this.hero]) this.closeReader()
+    if (this.reader && !wantRead && this.reading === 0) this.closeReader()
+    if (wantRead && !this.reader) this.openReader(items[this.hero], wantSpread)
+    const reader = this.reader
+    if (reader) {
+      const before = this.reading
+      if (view.still) this.reading = wantRead ? 1 : 0
+      else {
+        const step = wantRead ? dt / READ_OPEN : -dt / READ_CLOSE
+        this.reading = clamp(before + step, 0, 1)
+      }
+      motion += Math.abs(this.reading - before)
+    }
+    const apart = view.detail || wantRead
     this.intro = view.still ? 1 : settle(this.intro, 1, 2.6)
     this.tilt.x = settle(this.tilt.x, view.still ? 0 : -(view.pointerX || 0) * 1.5 * DEG, 3.2)
     this.tilt.y = settle(this.tilt.y, view.still ? 0 : (view.pointerY || 0) * 0.7 * DEG, 3.2)
@@ -791,7 +950,7 @@ export class Shelf {
       }
       item.open = settle(item.open, open, 8.5)
       item.hover = settle(item.hover, i === view.hover && !chosen && !view.detail ? 1 : 0, 13)
-      item.away = settle(item.away, view.detail && i !== this.hero ? 1 : 0, view.detail ? 4.6 : 6.4)
+      item.away = settle(item.away, apart && i !== this.hero ? 1 : 0, apart ? 4.6 : 6.4)
     }
 
     // Stand the books in their row. An open book needs its cover's width.
@@ -850,30 +1009,115 @@ export class Shelf {
     const targetY = lerp(12, heroHeight / 2, k)
     const cx = lerp(0.5, this.compact ? 0.5 : 0.265, k)
     const cy = lerp(this.floorLine() - 12 / span, this.compact ? 0.255 : 0.5, k)
-    const distance = visible / (2 * Math.tan((FOV * DEG) / 2))
-    const pitch = lerp(5.2, 3.4, k) * DEG + this.tilt.y
-    const yaw = this.tilt.x
+
+    // The book being read comes off the shelf, leans back and falls open, while the
+    // camera closes in on its pages.
+    let kR = 0
+    let frame = null
+    let readWork = false
+    if (reader) {
+      const item = reader.item
+      const r = this.reading
+      kR = ease(clamp(r / 0.9, 0, 1))
+      frame = this.readingFrame(reader, view)
+      this.single = frame.single
+      if (!item.spine) this.paintSpineFor(item)
+      if (!item.front) this.paintFrontFor(item)
+      if (!item.back) this.paintBackFor(item)
+      reader.setArt(item.front, item.back, item.spine)
+      reader.setSharpness((this.pixelRatio * this.height * 1.12) / frame.span)
+
+      // Shut, the open copy stands exactly where the book itself stands.
+      const { from, to, turnFrom, turnTo, euler } = this.scratch
+      const dir = item.turn
+      const facing = item.group.rotation.y
+      const sideways = (dir * item.dims.t) / 2
+      const forward = item.dims.w / 2 - reader.parts.round + item.dims.t / 2
+      from.set(
+        item.group.position.x + sideways * Math.cos(facing) + forward * Math.sin(facing),
+        0,
+        item.group.position.z - sideways * Math.sin(facing) + forward * Math.cos(facing),
+      )
+      turnFrom.setFromEuler(euler.set(0, facing - (dir * Math.PI) / 2, 0))
+      to.set(
+        READ_AT[0],
+        READ_AT[1] - (item.dims.h / 2) * Math.cos(frame.tilt),
+        READ_AT[2] + (item.dims.h / 2) * Math.sin(frame.tilt),
+      )
+      turnTo.setFromEuler(euler.set(-frame.tilt, 0, 0))
+      const lifted = ease(clamp(r / 0.72, 0, 1))
+      reader.group.position.lerpVectors(from, to, lifted)
+      reader.group.quaternion.slerpQuaternions(turnFrom, turnTo, lifted)
+      const beta = Math.PI * (1 - ease(clamp((r - 0.16) / 0.66, 0, 1)))
+      const alpha = (Math.PI / 2) * (1 - ease(clamp((r - 0.34) / 0.62, 0, 1)))
+
+      // Leaves turn only once the book lies open; shutting it, a leaf in the air lands.
+      if (r === 1) motion += reader.advance(dt, wantSpread, view.still)
+      else if (!wantRead)
+        motion += reader.advance(dt * 2.6, reader.turn ? wantSpread : reader.spread, view.still)
+      readWork = reader.pose(alpha, beta)
+      if (r === 1 && !reader.turn && !readWork) readWork = reader.prepare()
+      reader.setGround(ease(clamp((r - 0.3) / 0.6, 0, 1)))
+      this.heroBlob.opacity = this.blobMaterial.opacity * (1 - lifted)
+
+      // One page at a time: the camera moves across to the page being read.
+      const side = (view.page || 0) % 2 ? 1 : -1
+      const across = frame.single ? reader.gutter + dir * side * reader.parts.leaf.w * 0.5 : 0
+      this.pan = view.still || r < 1 ? across : settle(this.pan, across, 7.5)
+    }
+    this.floor.material.opacity = 0.3 * (1 - kR)
+
+    const spanNow = frame ? lerp(visible, frame.span, kR) : visible
+    const distance = spanNow / (2 * Math.tan((FOV * DEG) / 2))
+    const pitch = lerp(lerp(5.2, 3.4, k) * DEG + this.tilt.y, READ_PITCH, kR)
+    const yaw = this.tilt.x * (1 - kR)
+    const aimX = kR * (READ_AT[0] + this.pan)
+    const aimY = lerp(targetY, READ_AT[1], kR)
+    const aimZ = kR * READ_AT[2]
     const camera = this.camera
     camera.position.set(
-      distance * Math.sin(yaw) * Math.cos(pitch),
-      targetY + distance * Math.sin(pitch),
-      distance * Math.cos(yaw) * Math.cos(pitch),
+      aimX + distance * Math.sin(yaw) * Math.cos(pitch),
+      aimY + distance * Math.sin(pitch),
+      aimZ + distance * Math.cos(yaw) * Math.cos(pitch),
     )
-    camera.lookAt(0, targetY, 0)
+    camera.lookAt(aimX, aimY, aimZ)
     camera.aspect = aspect
+    const offsetX = lerp(cx, 0.5, kR)
+    const offsetY = frame ? lerp(cy, frame.centre, kR) : cy
     camera.setViewOffset(
       this.width,
       this.height,
-      -(cx - 0.5) * this.width,
-      -(cy - 0.5) * this.height,
+      -(offsetX - 0.5) * this.width,
+      -(offsetY - 0.5) * this.height,
       this.width,
       this.height,
     )
-    this.cmPerPx = visible / this.height
+    this.cmPerPx = spanNow / this.height
+
+    // The key light follows, and its shadow map closes in to stay sharp on the page.
+    if (kR !== this.shadowReach) {
+      this.shadowReach = kR
+      const key = this.key
+      key.target.position.set(kR * READ_AT[0], lerp(10, READ_AT[1], kR), kR * READ_AT[2])
+      key.position.set(
+        key.target.position.x + KEY_FROM[0],
+        key.target.position.y + KEY_FROM[1],
+        key.target.position.z + KEY_FROM[2],
+      )
+      const wide = reader ? reader.halfWidth() + 13 : 82
+      const tall = reader ? reader.parts.h / 2 + 14 : 60
+      const shadow = key.shadow.camera
+      shadow.left = -lerp(82, wide, kR)
+      shadow.right = lerp(82, wide, kR)
+      shadow.top = lerp(60, tall, kR)
+      shadow.bottom = -lerp(50, tall, kR)
+      shadow.updateProjectionMatrix()
+    }
 
     const centre = view.active >= 0 ? view.active : mod(Math.round(position), count)
     // Boards are only painted for a book that has been chosen, never mid-drag.
-    const worked = this.pump(centre, view.active >= 0, view.detail, this.painted ? 7 : 240)
+    const worked =
+      this.pump(centre, view.active >= 0, view.detail, this.painted ? 7 : 240) || readWork
     this.painted = true
 
     const signature = [
@@ -884,6 +1128,9 @@ export class Shelf {
       (view.spin || 0).toFixed(4),
       this.width,
       this.height,
+      view.reading ? view.page || 0 : -1,
+      view.readTop ?? 0,
+      view.readBottom ?? 0,
     ].join("|")
     const changed = signature !== this.lastSignature
     this.lastSignature = signature
@@ -904,6 +1151,8 @@ export class Shelf {
   }
 
   dispose() {
+    this.closeReader()
+    this.heroBlob.dispose()
     for (const item of this.items) {
       this.discard(item.spine)
       this.discard(item.front)

@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400..700;1,400..700&family=Frank+Ruhl+Libre:wght@300..900&family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400..700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400..700;1,400..700&family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Frank+Ruhl+Libre:wght@300..900&family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400..700&display=swap"
       rel="stylesheet"
     />
     <link
@@ -51,6 +51,8 @@
       <h1 class="sr-only">Chabad Library: the complete works of the seven Lubavitcher Rebbes</h1>
       <div class="ribbon" id="ribbon" aria-hidden="true"></div>
       <p class="notice" id="notice" hidden></p>
+      <!-- What the pages of an open book say, for anyone not looking at the drawing. -->
+      <p class="sr-only" id="page-text" aria-live="polite"></p>
 
       <article class="detail" id="detail" aria-labelledby="detail-title" inert>
         <div class="detail__window" aria-hidden="true"></div>
@@ -66,12 +68,24 @@
         <button type="button" id="next" aria-label="Next work">[ &rarr; ]</button>
       </div>
       <div class="bar__actions">
-        <button class="bar__open" id="open" type="button">View details [+]</button>
-        <button class="bar__back" id="back" type="button">
-          <span class="key key--kbd">[Esc]</span>
-          <span class="key key--tap" aria-hidden="true">[&times;]</span>
-          To shelf
-        </button>
+        <div class="bar__slot bar__slot--book">
+          <button class="bar__read" id="read" type="button">
+            Open<span class="bar__long"> book</span> [+]
+          </button>
+          <button class="bar__shut" id="shut" type="button">
+            Close<span class="bar__long"> book</span> [&minus;]
+          </button>
+        </div>
+        <div class="bar__slot">
+          <button class="bar__open" id="open" type="button">
+            <span class="bar__long">View </span>details [+]
+          </button>
+          <button class="bar__back" id="back" type="button">
+            <span class="key key--kbd">[Esc]</span>
+            <span class="key key--tap" aria-hidden="true">[&times;]</span>
+            To shelf
+          </button>
+        </div>
       </div>
     </footer>
 
@@ -118,10 +132,17 @@
           <div class="prose">
             <p>
               This is a catalog and a sourcing map. It does not hold the texts themselves: the full
-              corpus runs to hundreds of thousands of pages, most of it under active copyright. Each
-              book on the shelf opens to what the work is, how large it is, when it was written, and
-              exactly where to read it, in the original Hebrew, Yiddish or Aramaic and in English
-              where a translation exists.
+              corpus runs to hundreds of thousands of pages, most of it under active copyright.
+              Instead, each book on the shelf opens to a few pages about the work: an overview of
+              what it is and how it is built, how large it is, when it was written, and exactly
+              where to read it, in the original Hebrew, Yiddish or Aramaic and in English where a
+              translation exists. The same is set out, with its links, on each book's details page.
+            </p>
+            <p>
+              The overviews were written for this shelf. They introduce a work; they are not the
+              work and do not stand in for it. Each was checked against the written catalog and
+              against what the work's publishers and the libraries that hold it say of it. Where
+              those disagree or are silent, the overview says less.
             </p>
             <p>
               The volume counts, dates, attributions and links were compiled and then checked

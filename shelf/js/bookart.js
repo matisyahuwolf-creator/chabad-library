@@ -326,7 +326,7 @@ function reliefField(material, size, rand) {
   return field
 }
 
-function grainTile(material) {
+export function grainTile(material) {
   const key = `grain:${material}`
   if (!tiles.has(key)) {
     const strength = material === "paper" ? 46 : material === "leather" ? 70 : 62
@@ -384,7 +384,7 @@ export function pageEdgeCanvas(tone = 0.5, gilt = false) {
 
 /* ----------------------------------------------------------- painting kit */
 
-function makeCanvas(width, height) {
+export function makeCanvas(width, height) {
   const canvas = document.createElement("canvas")
   canvas.width = Math.max(2, Math.round(width))
   canvas.height = Math.max(2, Math.round(height))
@@ -587,8 +587,8 @@ class Surface {
 
 /* ---------------------------------------------------------------- lettering */
 
-const hebrewFont = (weight) => (size) => `${weight} ${size}px ${FONT_HEBREW}`
-const latinFont =
+export const hebrewFont = (weight) => (size) => `${weight} ${size}px ${FONT_HEBREW}`
+export const latinFont =
   (weight, italic = false) =>
   (size) =>
     `${italic ? "italic " : ""}${weight} ${size}px ${FONT_LATIN}`
@@ -617,7 +617,7 @@ function pieces(text, limit = 12) {
   return out
 }
 
-function fitLines(ctx, text, font, box) {
+export function fitLines(ctx, text, font, box) {
   const words = pieces(text)
   const leading = box.leading ?? 1.12
   let best = null
@@ -754,7 +754,7 @@ function fleuron(ctx, cx, cy, r) {
   ctx.fill()
 }
 
-function ornament(ctx, kind, cx, cy, r, weight) {
+export function ornament(ctx, kind, cx, cy, r, weight) {
   if (kind === 0) diamond(ctx, cx, cy, r * 0.8)
   else if (kind === 1) fleuron(ctx, cx, cy, r)
   else if (kind === 2) rosette(ctx, cx, cy, r, 6, weight)
@@ -776,7 +776,7 @@ function flourish(ctx, cx, y, halfWidth, weight) {
 const ORDINALS = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז"]
 
 /** The mark at the foot of every spine: the Rebbe's place in the dynasty, in a ring. */
-function generationMark(ctx, cx, cy, r, rebbe, weight) {
+export function generationMark(ctx, cx, cy, r, rebbe, weight) {
   ctx.save()
   ctx.lineWidth = weight
   ctx.beginPath()

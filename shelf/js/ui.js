@@ -1,5 +1,6 @@
 // The page around the shelf: masthead, title ribbon, bottom bar, book pages, the
-// index and the about sheet. Everything here is ordinary DOM.
+// controls of an open book, the index and the about sheet. Everything here is
+// ordinary DOM.
 
 import { bookBinding } from "./bookart.js"
 import { escapeHtml as esc, lerp, mixRgb, smoothstep } from "./util.js"
@@ -125,18 +126,22 @@ export function createUI({ books, rebbes, catalogBase, on }) {
   $("open").addEventListener("click", () => on.open())
   $("bar-title").addEventListener("click", () => on.open())
   $("back").addEventListener("click", () => on.close())
+  $("read").addEventListener("click", () => on.read())
+  $("shut").addEventListener("click", () => on.close())
   for (const button of document.querySelectorAll("[data-close]")) {
     button.addEventListener("click", () => on.close())
   }
 
   let current = -1
+  let reading = false
   function setCurrent(index) {
     if (index === current || !books[index]) return
     current = index
     const book = books[index]
     const rebbe = rebbeOf(book)
     $("bar-title").textContent = `[\u25B8] ${book.title}`
-    $("count").textContent = `${index + 1} / ${count}`
+    // While a book lies open, the middle of the bar counts its pages instead.
+    if (!reading) $("count").textContent = `${index + 1} / ${count}`
     $("label").innerHTML =
       `[ ${rebbe.n} \u00B7 ${esc(rebbe.name)}<span class="mast__years"> \u00B7 ${esc(rebbe.life)}</span> ]`
     for (const button of gens.querySelectorAll("button")) {
@@ -301,9 +306,16 @@ export function createUI({ books, rebbes, catalogBase, on }) {
       ${hebrew ? `<p class="detail__hebrew" lang="he" dir="rtl">${esc(hebrew)}</p>` : ""}
       ${also.length ? `<p class="detail__alt">${also.join(" \u00B7 ")}</p>` : ""}
       <p class="detail__by"><i>+</i>by ${esc(rebbe.fullName)}<i>+</i></p>
+      <p class="detail__read"><a href="#open-${esc(book.slug)}">Open the book <span class="key">[+]</span></a></p>
       ${
-        book.description
-          ? `<section><h3 class="tag">[ Description ]</h3><div class="prose prose--lead">${clean(book.description, catalogBase)}</div></section>`
+        book.description || book.overview
+          ? `<section><h3 class="tag">[ ${book.overview ? "Overview" : "Description"} ]</h3>${
+              book.description
+                ? `<div class="prose prose--lead">${clean(book.description, catalogBase)}</div>`
+                : ""
+            }${
+              book.overview ? `<div class="prose">${clean(book.overview, catalogBase)}</div>` : ""
+            }</section>`
           : ""
       }
       ${
@@ -358,6 +370,74 @@ export function createUI({ books, rebbes, catalogBase, on }) {
     if (!focus) return
     if (open) $("detail-title")?.focus({ preventScroll: true })
     else if (within) $("open").focus({ preventScroll: true })
+  }
+
+  /* ---- an open book ---- */
+
+  const pageText = $("page-text")
+  const turners = [$("prev"), $("next")]
+  let pagesShown = ""
+
+  function setReading(open, { focus = true } = {}) {
+    if (open === reading) return
+    reading = open
+    const active = document.activeElement
+    document.body.classList.toggle("is-reading", open)
+    pagesShown = ""
+    if (!open) {
+      // The middle of the bar goes back to counting books.
+      pageText.textContent = ""
+      $("count").textContent = current >= 0 ? `${current + 1} / ${count}` : ""
+      turners[0].setAttribute("aria-label", "Previous work")
+      turners[1].setAttribute("aria-label", "Next work")
+      for (const button of turners) button.removeAttribute("aria-disabled")
+    }
+    if (!focus) return
+    if (open) $("shut").focus({ preventScroll: true })
+    else if (active === $("shut")) $("read").focus({ preventScroll: true })
+  }
+
+  /**
+   * Say where in the open book the reader is, and what can be turned.
+   * page: counted from 0; single: one page shown at a time; dir: 1 for a Hebrew
+   * binding, whose pages run right to left, -1 for an English one; pages: what
+   * each page says; ready: the book lies open and can be turned.
+   */
+  function setPages({ page, count: total, single, dir, pages, ready }) {
+    const signature = [current, page, total, single, dir, ready].join("|")
+    if (signature === pagesShown) return
+    pagesShown = signature
+    const spread = Math.floor((page + 1) / 2)
+    const shown = (single ? [page] : [spread * 2 - 1, spread * 2]).filter(
+      (index) => index >= 0 && index < total,
+    )
+    const numbers = shown.map((index) => index + 1).join("\u2013")
+    $("count").innerHTML =
+      `<span class="bar__long">Page${shown.length > 1 ? "s" : ""} ${numbers} of ${total}</span>` +
+      `<span class="bar__short" aria-hidden="true">${numbers} / ${total}</span>`
+
+    // The arrows point the way the page moves: in a Hebrew book the next page is
+    // the one to the left.
+    const atStart = single ? page <= 0 : spread <= 0
+    const atEnd = single ? page >= total - 1 : spread >= total / 2
+    const leftIsNext = dir > 0
+    turners[0].setAttribute("aria-label", leftIsNext ? "Next page" : "Previous page")
+    turners[1].setAttribute("aria-label", leftIsNext ? "Previous page" : "Next page")
+    const stopped = [leftIsNext ? atEnd : atStart, leftIsNext ? atStart : atEnd]
+    turners.forEach((button, i) => {
+      if (!ready || stopped[i]) button.setAttribute("aria-disabled", "true")
+      else button.removeAttribute("aria-disabled")
+    })
+
+    // The pages are drawn, not written into the document: say them for anyone who
+    // is not looking at the drawing.
+    pageText.textContent = ready
+      ? shown
+          .map((index) => pages[index])
+          .filter((entry) => entry && entry.kind !== "blank")
+          .map((entry) => `Page ${entry.number}. ${entry.text}`)
+          .join(" ")
+      : ""
   }
 
   /* ---- index ---- */
@@ -514,6 +594,13 @@ export function createUI({ books, rebbes, catalogBase, on }) {
     setCurrent,
     renderDetail,
     setDetail,
+    setReading,
+    setPages,
+    /** How much of the window an open book may not use, top and bottom, in pixels. */
+    readingRoom: () => ({
+      top: document.querySelector(".mast__row").getBoundingClientRect().bottom + 12,
+      bottom: window.innerHeight - $("bar").getBoundingClientRect().top + 6,
+    }),
     setSheet,
     notice,
     focusSearch: () => search.focus({ preventScroll: true }),

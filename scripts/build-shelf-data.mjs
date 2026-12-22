@@ -1,16 +1,21 @@
 #!/usr/bin/env node
-// Reads the written catalog (content/*.md) and writes shelf/data/books.json: one
-// record per catalogued work, with everything the shelf needs to bind the book and
-// fill its page. No dependencies.
+// Reads the written catalog (content/*.md) and the overviews written for the shelf
+// (shelf/overviews/*.md), and writes shelf/data/books.json: one record per
+// catalogued work, with everything the shelf needs to bind the book and fill its
+// pages. No dependencies.
 //
 //   node scripts/build-shelf-data.mjs           write shelf/data/books.json
 //   node scripts/build-shelf-data.mjs --list    print one line per work and stop
 //   node scripts/build-shelf-data.mjs --check   fail if books.json is out of date
 //
-// Everything a reader reads (descriptions, dates, where to find each work) comes
-// straight from the catalog pages. What a work looks like on the shelf, such as the
-// short title stamped on its spine, how many volumes thick it stands and its format,
-// is worked out here and can be set by hand in scripts/shelf-overrides.json.
+// The facts a reader reads (descriptions, dates, where to find each work) come
+// straight from the catalog pages. The overview a book opens to is the one part
+// written for the shelf: shelf/overviews/ holds a file per Rebbe, named like his
+// catalog page, with a "## Title" heading for each work (the title as the shelf
+// shows it) and plain paragraphs under it. What a work looks like on the shelf,
+// such as the short title stamped on its spine, how many volumes thick it stands
+// and its format, is worked out here and can be set by hand in
+// scripts/shelf-overrides.json.
 
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -18,6 +23,7 @@ import { fileURLToPath } from "node:url"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const contentDir = path.join(root, "content")
+const overviewDir = path.join(root, "shelf", "overviews")
 const outFile = path.join(root, "shelf", "data", "books.json")
 const overridesFile = path.join(root, "scripts", "shelf-overrides.json")
 
@@ -181,6 +187,80 @@ function inline(markdown) {
 }
 
 const paragraphs = (blocks) => blocks.map((block) => `<p>${inline(block)}</p>`).join("")
+
+/** An italic span: its asterisks stand against the words, not against a space. */
+const ITALIC = /\*(?=\S)([^*]+?)(?<=\S)\*/g
+
+/**
+ * A paragraph of an overview: plain prose whose only markup is *italics*. Quotation
+ * marks and apostrophes are set as a printer would set them: a mark opens at the
+ * start, after a space, a bracket or a dash, also when an italic span opens there.
+ */
+function prose(markdown) {
+  const text = escapeHtml(String(markdown).replace(/\s+/g, " ").trim())
+    .replace(/((?:^|[\s(\[\u2014\u2013])\*?)"/g, "$1\u201C")
+    .replace(/"/g, "\u201D")
+    .replace(/((?:^|[\s(\[\u2014\u2013\u201C])\*?)'(?=\*?\p{L})/gu, "$1\u2018")
+    .replace(/'/g, "\u2019")
+  return text.replace(ITALIC, "<em>$1</em>").replace(/\*/g, "").trim()
+}
+
+/**
+ * The overviews, by Rebbe and by the title the shelf shows:
+ * Map of "n:Title" to { html, file }. Anything odd in the files is added to `warnings`.
+ */
+async function readOverviews(warnings) {
+  const found = new Map()
+  const files = (await readdir(overviewDir).catch(() => []))
+    .filter((name) => /^\d+-.+\.md$/.test(name))
+    .sort()
+  for (const file of files) {
+    const n = Number(/^\d+/.exec(file)[0])
+    const text = withoutFrontmatter(await readFile(path.join(overviewDir, file), "utf8"))
+    let title = null
+    let blocks = []
+    let lines = []
+    const endBlock = () => {
+      if (lines.length) blocks.push(lines.join(" "))
+      lines = []
+    }
+    const endWork = () => {
+      endBlock()
+      if (title !== null && blocks.length) {
+        const key = `${n}:${title}`
+        const where = `shelf/overviews/${file}: "${title}"`
+        const earlier = found.get(key)
+        if (earlier) {
+          const also = earlier.file === file ? "" : ` (also in ${earlier.file})`
+          warnings.push(`${where} is written twice${also}; the later text is used`)
+        }
+        if (blocks.some((b) => b.replace(ITALIC, "").includes("*"))) {
+          warnings.push(`${where} has an asterisk without a partner`)
+        }
+        const html = blocks
+          .map((b) => prose(b))
+          .filter(Boolean)
+          .map((p) => `<p>${p}</p>`)
+          .join("")
+        if (html) found.set(key, { html, file })
+      }
+      blocks = []
+    }
+    for (const line of text.split(/\r?\n/)) {
+      const heading = /^##\s+(.+?)\s*$/.exec(line)
+      if (heading) {
+        endWork()
+        title = heading[1]
+      } else if (/^#\s/.test(line)) {
+        endWork()
+        title = null
+      } else if (!line.trim()) endBlock()
+      else if (title !== null) lines.push(line.trim())
+    }
+    endWork()
+  }
+  return found
+}
 
 /* ------------------------------------------------------- reading the catalog */
 
@@ -580,6 +660,7 @@ async function build() {
   const warnings = []
 
   const rebbes = readHome(await readFile(path.join(contentDir, "index.md"), "utf8"))
+  const overviews = await readOverviews(warnings)
   const files = (await readdir(contentDir)).filter((name) => /^\d+-.+\.md$/.test(name)).sort()
   const books = []
   const skipped = []
@@ -654,6 +735,7 @@ async function build() {
         description: say(
           fields.description || fields.lead || header.trailing.replace(/^[\u2014\u2013-]\s*/, ""),
         ),
+        overview: overviews.get(`${n}:${title}`)?.html ?? "",
         notes,
         original: {
           html: fields.shared ? "" : say(fields.original),
@@ -679,12 +761,29 @@ async function build() {
     }
   }
 
+  // Every overview should belong to a work on the shelf, and once any are written,
+  // every work should have one.
+  const titled = new Set(books.map((book) => `${book.rebbe}:${book.title}`))
+  for (const [key, { file }] of overviews) {
+    if (!titled.has(key)) {
+      const title = key.slice(key.indexOf(":") + 1)
+      warnings.push(`shelf/overviews/${file}: "${title}" is not the title of a work on the shelf`)
+    }
+  }
+  if (overviews.size) {
+    for (const book of books) {
+      if (!book.overview) warnings.push(`no overview for "${book.title}" (Rebbe ${book.rebbe})`)
+    }
+  }
+
   // Two works can share a title (every Rebbe has his Igros Kodesh). Give each of
   // those the Rebbe's name, so every book has an address of its own.
   const bySlug = new Map()
   for (const book of books) bySlug.set(book.slug, [...(bySlug.get(book.slug) ?? []), book])
   for (const [slug, group] of bySlug) {
-    if (group.length < 2 && !RESERVED.has(slug) && !slug.startsWith("comment-") && slug) continue
+    // "open-" before a book's address is the address of that book lying open.
+    const taken = RESERVED.has(slug) || slug.startsWith("comment-") || slug.startsWith("open-")
+    if (group.length < 2 && !taken && slug) continue
     for (const book of group)
       book.slug = [slug, rebbes.get(book.rebbe).id].filter(Boolean).join("-")
   }
@@ -731,6 +830,11 @@ const json =
   ) + "\n"
 
 for (const warning of warnings) console.warn(`warning: ${warning}`)
+// A shelf with no overview at all is a lost folder, not a state of the catalog.
+if (!books.some((book) => book.overview)) {
+  console.error("shelf/overviews: no overview was found for any work, so nothing was written")
+  process.exit(1)
+}
 if (flags.has("--check")) {
   const current = await readFile(outFile, "utf8").catch(() => "")
   if (current !== json) {

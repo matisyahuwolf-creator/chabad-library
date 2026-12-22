@@ -183,7 +183,8 @@ async function main() {
     recursive: true,
     filter: (source) => {
       const name = path.basename(source)
-      return !name.startsWith("_") && name !== "README.md"
+      // The overviews are already in data/books.json; their source stays in the repository.
+      return !name.startsWith("_") && name !== "README.md" && name !== "overviews"
     },
   })
 
