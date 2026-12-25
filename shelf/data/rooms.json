@@ -1,0 +1,906 @@
+{
+  "saying": {
+    "he": "כל האומר שמועה מפי אומרה יהא רואה כאילו בעל השמועה עומד כנגדו",
+    "en": "Whoever repeats a teaching in the name of the one who said it should see its author as though standing before them.",
+    "source": "Jerusalem Talmud, Shabbos 1:2, as quoted by the Rebbe in Toras Menachem, vol. 46, p. 113",
+    "page": 1402810086
+  },
+  "rooms": [
+    {
+      "n": 1,
+      "title": "The Small City",
+      "books": [
+        {
+          "slug": "tanya",
+          "clue": "Its name is simply its first word, “it has been taught.” It holds the advice he gave to people who came to him one by one."
+        },
+        {
+          "slug": "shulchan-aruch-harav",
+          "clue": "A code of everyday Jewish law. Manuscripts of it were lost in a fire, and his sons gathered the copies others had made."
+        },
+        {
+          "slug": "siddur-im-dach",
+          "clue": "A prayer book with his discourses set among the prayers. A tradition says he had sixty prayer books before him when he fixed its wording."
+        }
+      ],
+      "ideas": [
+        {
+          "id": "city",
+          "hebrew": "עיר קטנה",
+          "said": "Ir ketanah",
+          "title": "Two kings, one small city",
+          "text": "In every Jew, the Tanya says, two souls live together. One wants things for itself. The other is drawn to G-d. Each of them wants the whole person: every thought, word and act. So the Tanya compares them to two kings at war over one small city, each wanting to rule all who live there.",
+          "quote": {
+            "he": "כי הגוף נקרא עיר קטנה וכמו ששני מלכים נלחמים על עיר אחת שכל אחד רוצה לכבשה ולמלוך עליה … כך שתי הנפשות האלהית והחיונית הבהמית … נלחמות זו עם זו על הגוף וכל אבריו",
+            "en": "For the body is called a small city. Just as two kings fight over one city, each wanting to capture it and rule over it … so the two souls, the G-dly one and the vital, animal one … fight with each other over the body and all its limbs.",
+            "source": "Tanya, Likkutei Amarim, ch. 9",
+            "page": 3401310014
+          },
+          "hint": "Move the light across the city.",
+          "book": "tanya"
+        },
+        {
+          "id": "flame",
+          "hebrew": "נר",
+          "said": "Ner",
+          "title": "The flame that leans upward",
+          "text": "A flame never sits still. It pulls upward, as if it wanted to leave the wick and go back to where fire comes from, though its own small light would be lost there. The Tanya sees the same pull in the soul of every Jew: something in it is always reaching for its source.",
+          "quote": {
+            "he": "כאור הנר שמתנענע תמיד למעלה בטבעו מפני שאור האש חפץ בטבע ליפרד מהפתילה ולידבק בשרשו למעלה",
+            "en": "like the light of a candle, which by its nature always flickers upward, because the light of fire by nature wants to part from the wick and cling to its source above",
+            "source": "Tanya, Likkutei Amarim, ch. 19",
+            "page": 3401310024
+          },
+          "hint": "Push the flame aside, then let it go.",
+          "book": "tanya"
+        },
+        {
+          "id": "world",
+          "hebrew": "אותיות",
+          "said": "Osiyos",
+          "title": "Spoken into being, every moment",
+          "text": "The Torah says G-d made the world by speaking. The Alter Rebbe, in the name of the Baal Shem Tov, explains that those words were never finished and gone. Their letters stand inside everything there is and give it being, now as on the first day.",
+          "quote": {
+            "he": "כי אילו היו האותיות מסתלקות כרגע ח״ו וחוזרות למקורן היו כל השמים אין ואפס ממש והיו כלא היו כלל",
+            "en": "If the letters were to withdraw for an instant, G-d forbid, and return to their source, all the heavens would be nothing at all, as though they had never been.",
+            "source": "Tanya, Shaar HaYichud VehaEmunah, ch. 1",
+            "page": 3401310060
+          },
+          "hint": "Press and hold to make the letters withdraw.",
+          "book": "tanya"
+        },
+        {
+          "id": "sun",
+          "hebrew": "זיו",
+          "said": "Ziv",
+          "title": "The ray inside the sun",
+          "text": "Everyone sees the light of the sun. But inside the sun itself, nobody would call that light a thing of its own. We take ourselves and the world for separate things, he explains, only because we do not see the source we are inside of at every moment.",
+          "quote": {
+            "he": "רק ששם במקומו ממש נחשב הזיו הזה לאין ואפס ממש כי בטל ממש במציאות לגבי גוף כדור השמש שהוא מקור האור והזיו הזה",
+            "en": "only there, in its own place, this ray counts as nothing at all, for it has no existence of its own beside the body of the sun, the source of this light and ray",
+            "source": "Tanya, Shaar HaYichud VehaEmunah, ch. 3",
+            "page": 3401310062
+          },
+          "hint": "Draw the ray back into the sun.",
+          "book": "tanya"
+        }
+      ],
+      "meeting": [
+        {
+          "ask": "What am I missing?",
+          "who": "A young scholar, famous for his gifts, asked him this at his first private audience in Liozna.",
+          "he": "אין חסר לך מאומה, כי ירא אלקים אתה ולמדן, רק צריך אתה להוציא את החמץ שהוא הישות וגסות הרוח, ולהכניס מצה שהוא ביטול.",
+          "en": "You are missing nothing: you fear G-d and you are a scholar. You only need to take out the chametz, which is self-importance and pride, and bring in the matzah, which is *bittul* [letting go of oneself].",
+          "source": "HaYom Yom, 27 Tammuz",
+          "page": 3701350363
+        },
+        {
+          "ask": "Which is higher, love of G-d or love of a fellow Jew?",
+          "who": "His chassidim asked him.",
+          "he": "אהבת ה׳ ואהבת ישראל שתיהן כאחת חקוקות בנשמתו רוחו ונפשו של כל אחד מישראל. ומקרא מלא דיבר הכתוב אהבתי אתכם ה׳, הרי דגדולה אהבת ישראל, דאוהב מה שהאהוב אוהב.",
+          "en": "Love of G-d and love of a fellow Jew are both engraved alike in the soul of every Jew. And Scripture says it outright: “I have loved you, says the L-rd.” So love of a fellow Jew is the greater, for one loves what the Beloved loves.",
+          "source": "HaYom Yom, 28 Nissan",
+          "page": 3701350372
+        },
+        {
+          "topic": "When everything is lost",
+          "who": "He asked one of the chassidim closest to him how things were. The man had lost all he had, and said so.",
+          "he": "דיך דארף מען - אז דו זאלסט מאכען ליכטיג דיין סביבה מיט תורה ועבודה שבלב. פרנסה און וואס דו דארפסט - דאס דארף דער אויבעשטער ב״ה דיר געבען. טו וואס דו דארפסט, וועט השי״ת טאן וואס ער דארף.",
+          "en": "You are needed to make your surroundings bright with Torah and the service of the heart. A living and what you need, that is for G-d to give you. Do what you must, and G-d will do what He must.",
+          "source": "HaYom Yom, 5 Tammuz",
+          "page": 3701350079
+        },
+        {
+          "topic": "On being content",
+          "who": "To a gifted young man at his first private audience, Liozna, 5555 (1794/95).",
+          "he": "אין גשמיות איז א שמח בחלקו דער גרעסטער בעל מעלה. … אין רוחניות אבער איז א שמח בחלקו דער גרעסטער חסרון",
+          "en": "In material things, to be content with what one has is the greatest of qualities. … In spiritual things, to be content with what one has is the greatest of faults.",
+          "source": "HaYom Yom, 30 Sivan",
+          "page": 3701350395
+        },
+        {
+          "topic": "A good candle",
+          "who": "To someone who came to him in private audience. A lamp, he said, has a vessel, a wick, oil and fire, but someone still has to light it.",
+          "he": "בא דיר אז א גוטער נר, אבער עס פעלט דיר דער אנצינדער. דורך הכאה בכח אין דעם אבן של נפש הבהמית, געהט ארויס א ניצוץ אש, וועלכער צינדט אן דעם אש אלקי.",
+          "en": "You are a good candle, but you lack the lighter. By striking hard on the stone of the animal soul, a spark of fire comes out, and it lights the fire of G-dliness.",
+          "source": "HaYom Yom, 10 Sivan",
+          "page": 3701350148
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "The Deep Water",
+      "books": [
+        {
+          "slug": "ner-mitzvah-vtorah-or",
+          "clue": "Its name is from Proverbs: a mitzvah is a candle, and Torah is light. One part of it was called the key to Chassidus."
+        },
+        {
+          "slug": "kuntres-hahispaalus",
+          "clue": "A letter to his followers about being moved in prayer: which feelings are real, and which are not."
+        },
+        {
+          "slug": "shaarei-teshuvah",
+          "clue": "The first of his own books that he sent to print. Its gates are return, free choice and prayer."
+        }
+      ],
+      "ideas": [
+        {
+          "id": "river",
+          "hebrew": "התבוננות",
+          "said": "Hisbonenus",
+          "title": "Look until it opens",
+          "text": "Hisbonenus means looking long and hard at one idea, until you know it in all its parts. He compares an idea to a river. It has width, its many sides. It has length, how far down it can be brought, until even a small child can follow. And it has depth, the hidden current that all the rest comes from. Someone who only glances, he adds, will surely forget it all.",
+          "quote": {
+            "he": "מהות ההתבוננות בעצם הוא ענין ההסתכלו׳ החזקה בעמקות הענין ולעמוד עליו הרבה עד שיבין אותו על בוריו בכל חלקיו בפרטי פרטיות",
+            "en": "Hisbonenus, in its essence, means looking hard into the depth of a thing and staying with it a long while, until one understands it thoroughly, in all its parts, down to the smallest detail.",
+            "source": "Ner Mitzvah V’Torah Or, Shaar HaYichud, ch. 1, p. 109a",
+            "page": 2800530217
+          },
+          "hint": "Press and hold, and keep looking.",
+          "book": "ner-mitzvah-vtorah-or"
+        },
+        {
+          "id": "sea",
+          "hebrew": "ים ויבשה",
+          "said": "Yam v’yabashah",
+          "title": "The hidden world and the one we see",
+          "text": "The sea hides what lives in it. On dry land everything stands in the open. There are two worlds like that, he explains, one concealed and one revealed. When the sea turned into dry land, what was hidden came out into the open.",
+          "quote": {
+            "he": "הפך ים ליבשה כו׳ שזהו בחי׳ גלוי ההעלם דעלמא דאתכסיא הוא שנקרא ים ועלמא דאתגליא נקרא ארץ ויבשה",
+            "en": "“He turned the sea into dry land”: this is the revealing of what is concealed, for the hidden world is called sea, and the revealed world is called earth and dry land.",
+            "source": "Ner Mitzvah V’Torah Or, Shaar HaEmunah, p. 32b",
+            "page": 2800530067
+          },
+          "hint": "Draw the sea back.",
+          "book": "ner-mitzvah-vtorah-or"
+        },
+        {
+          "id": "twoflames",
+          "hebrew": "התפעלות",
+          "said": "Hispaalus",
+          "title": "The feeling that stays",
+          "text": "It is easy to talk yourself into being moved, and to take darkness for light. He gives a sign to tell the two apart. What is real keeps growing: you begin to understand one thing out of another, far beyond what you were told. What was only imagined shrinks, until the bare words are left, and then not even those.",
+          "quote": {
+            "he": "לא ישאר אצלו רק דברים כהוויתן, וגם הן כגולמי חומר בלא צורה והולך ומתקצר … עד שיתקצר לגמרי",
+            "en": "he is left with only the bare words, and even these are like raw matter without form, and it goes on shrinking … until it has shrunk away altogether",
+            "source": "Kuntres HaHispaalus, p. 129",
+            "page": 1900640430
+          },
+          "hint": "Touch each flame, and wait.",
+          "book": "kuntres-hahispaalus"
+        },
+        {
+          "id": "wheel",
+          "hebrew": "עיגול",
+          "said": "Igul",
+          "title": "The lowest point of the wheel",
+          "text": "On a line, high and low are far apart. On a wheel there is no high and low, for when it turns the lowest point becomes the highest. That is why, he writes, one calls to G-d “out of the depths.” Whoever lets go of pride all the way down can reach the very highest.",
+          "quote": {
+            "he": "שאין בעיגול מצד עצמו בחי׳ מעלה ומטה כלל שהרי כשיסובב התחתון נעשה עליון",
+            "en": "in a circle, as such, there is no above and below at all, for when it turns the lowest becomes the highest",
+            "source": "Shaarei Teshuvah, Shaar HaTefillah, p. 23a",
+            "page": 2500660097
+          },
+          "hint": "Turn the wheel.",
+          "book": "shaarei-teshuvah"
+        }
+      ],
+      "meeting": [
+        {
+          "topic": "On talking with a friend",
+          "who": "To someone who came to him in private audience.",
+          "he": "אז איינער רעדט מיט דעם אנדערען בעניני עבודה און זיי לערנען צוזאמען, איז דאס צוויי נפש אלקית אויף איין נפש הטבעית.",
+          "en": "When one person talks with another about serving G-d, and they learn together, that is two G-dly souls against one natural soul.",
+          "source": "HaYom Yom, 20 Teves",
+          "page": 3701350272
+        },
+        {
+          "ask": "Should one repeat Chassidus even in towns where people have no notion of it?",
+          "who": "R. Hillel of Paritch, one of his great chassidim, asked him.",
+          "he": "דברי חסידות הערט די נשמה.",
+          "en": "The words of Chassidus are heard by the soul.",
+          "source": "HaYom Yom, 24 Adar I",
+          "page": 3701350322
+        },
+        {
+          "topic": "What a child heard",
+          "who": "His father used to read the Torah to the congregation. Once, before he was bar mitzvah, his father was away and someone else read the portion with the curses. It pained him so much that on Yom Kippur his father doubted whether he could fast. But that portion is read every year, people said to him. He answered that when Father reads it,",
+          "he": "הערט זיך ניט קיין קללות",
+          "en": "one hears no curses.",
+          "source": "HaYom Yom, 17 Elul",
+          "page": 3701350243
+        },
+        {
+          "topic": "Why the Baal Shem Tov travelled",
+          "who": "The open part of the Torah, he explained, is called water, and to water people go by themselves. The inner part is called fire, and of fire people are afraid.",
+          "he": "דערפאר דארף דער משפיע גיין צום מקבל אן זאגען איהם: האב קיין מורא ניט ווייל ה׳ אלקיך אש אוכלה הוא.",
+          "en": "So the giver must go to the receiver and tell him: have no fear, for “the L-rd your G-d is a consuming fire.”",
+          "source": "HaYom Yom, 16 Menachem Av",
+          "page": 3701350229
+        },
+        {
+          "topic": "On people in business",
+          "who": "Whoever pays attention to all that happens to them and around them sees G-dliness plainly. On this he spoke of",
+          "he": "ביתרון הבעלי עסקים על היושבי אהל בענין ראית אלקות במוחש",
+          "en": "the advantage that people in business have over those who sit and study, in seeing G-dliness plainly.",
+          "source": "HaYom Yom, 7 Tishrei",
+          "page": 3701350110
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "title": "One Body",
+      "books": [
+        {
+          "slug": "shut-tzemach-tzedek",
+          "clue": "Questions of Jewish law that town rabbis could not settle, and the replies he wrote over about fifty years."
+        },
+        {
+          "slug": "derech-mitzvosecha",
+          "clue": "He called it “reasons for the commandments.” It takes up several dozen of them, one at a time."
+        },
+        {
+          "slug": "or-hatorah",
+          "clue": "Its name means “light of the Torah.” It was printed from the discourses and notes he left in handwriting."
+        }
+      ],
+      "ideas": [
+        {
+          "id": "body",
+          "hebrew": "אהבת ישראל",
+          "said": "Ahavas Yisrael",
+          "title": "One body",
+          "text": "A head, a hand and a foot are nothing alike. Yet in one body each has something of the others in it. The Tzemach Tzedek says it is the same with souls: your fellow is part of you, and you are part of them. This, he explains, is how one can love a fellow as oneself.",
+          "quote": {
+            "he": "שביד יש חיות מעין הרגל ע״י הוורידים שנמשכו בו … והרי א״כ בו יש זולתו ג״כ ויאהב זולתו כמוהו וכן הוא כלול בזולתו",
+            "en": "in the hand there is life of the foot, through the veins drawn into it … So in him there is his fellow too, and he will love his fellow as himself; and he in turn is included in his fellow.",
+            "source": "Derech Mitzvosecha, Mitzvas Ahavas Yisrael, p. 28b",
+            "page": 2900630143
+          },
+          "hint": "Touch one light.",
+          "book": "derech-mitzvosecha"
+        },
+        {
+          "id": "dam",
+          "hebrew": "ירידה צורך עליה",
+          "said": "Yeridah tzorech aliyah",
+          "title": "The stream behind the board",
+          "text": "Hold back a stream with a board, and the water does not stop pressing on. When it breaks through, it runs with far more force than it had before. That, he explains, is why a soul is sent down into a body that holds it back.",
+          "quote": {
+            "he": "ואח״כ כשהמים בוקעים ההסתר והעיכוב שהי׳ מעכב מרוצתם אז ביקוע זה הוא בתגבורת ומרוצה גדולה יותר ויותר",
+            "en": "and when the water then breaks through what hid and held it back, it bursts out with a force and a rush far, far greater",
+            "source": "Derech Mitzvosecha, Shoresh Mitzvas HaTefillah, p. 140a",
+            "page": 2900630415
+          },
+          "hint": "Hold back the stream, then let go.",
+          "book": "derech-mitzvosecha"
+        },
+        {
+          "id": "glass",
+          "hebrew": "מים שבזכוכית",
+          "said": "Mayim shebi’zchuchis",
+          "title": "Water in coloured glass",
+          "text": "Pour water into a red glass and it looks red, into a blue one and it looks blue. The water has not changed at all. We call G-d kind, or strict, by the way His light reaches us. He Himself does not change. The image is from an older book, the Pardes.",
+          "quote": {
+            "he": "ממשל המים שבזכוכית שהגוון נעשה בהם כפי הזכוכית ואין השינוי קנוי בהם באמתת",
+            "en": "the image of water in glass: it takes on colour according to the glass, and the change does not truly belong to it",
+            "source": "Derech Mitzvosecha, Shoresh Mitzvas HaTefillah, p. 116b",
+            "page": 2900630368
+          },
+          "hint": "Touch a glass to fill it.",
+          "book": "derech-mitzvosecha"
+        },
+        {
+          "id": "speech",
+          "hebrew": "ביטול",
+          "said": "Bittul",
+          "title": "One letter out of endless words",
+          "text": "A person can go on speaking without end. Next to all that, what is a single letter? The whole of creation, he writes, came from one utterance, and beside G-d Himself it is like that one letter.",
+          "quote": {
+            "he": "וכמשל ביטול אות א׳ לגבי כללות נפש המדברת שיכול לדבר דיבורים עד אין קץ ותכלית כך הוא ביטול כל העולמות הנבראים בדיבור א׳ לגבי מהו״ע ית׳",
+            "en": "As a single letter is nothing beside the whole power of speech, which can speak without end or limit, so all the worlds, created by one utterance, are nothing beside His very being.",
+            "source": "Derech Mitzvosecha, Shoresh Mitzvas HaTefillah, p. 125a",
+            "page": 2900630385
+          },
+          "hint": "Find the one letter.",
+          "book": "derech-mitzvosecha"
+        }
+      ],
+      "meeting": [
+        {
+          "topic": "A child the doctors had given up",
+          "who": "A chassid had left his child dangerously ill at home and driven more than a thousand miles to him. The Frierdiker Rebbe told the story, and what the Tzemach Tzedek said. The child lived.",
+          "he": "טראַכט גוט וועט זיין גוט",
+          "en": "Think good, and it will be good.",
+          "source": "Sefer HaSichos 5687, p. 113",
+          "page": 4301580192
+        },
+        {
+          "ask": "Why did G-d appear to our father Avraham, and to us He does not?",
+          "who": "His grandson, later the Rebbe Rashab, was four or five years old. He came in to him and began to cry.",
+          "he": "אז א איד א צדיק, צו ניין און ניינציק יאר אלט איז מחליט אז ער דארף זיך מל זיין, איז ער ווערט אז דער אויבעשטער זאל זיך באווייזען צו אים.",
+          "en": "When a Jew, a tzaddik, decides at ninety-nine years old that he must circumcise himself, he is worthy that G-d should show Himself to him.",
+          "source": "HaYom Yom, 9 Cheshvan",
+          "page": 3701350139
+        },
+        {
+          "topic": "Why we walk upright",
+          "who": "To his youngest son, later the Rebbe Maharash, who was about seven.",
+          "he": "דהגם שהולך על הארץ, מכל מקום הוא רואה את השמים, לא כן בהולך על ארבע דאינו רואה אלא את הארץ.",
+          "en": "Though one walks on the earth, one still sees the heavens. Not so whoever walks on all fours, who sees only the earth.",
+          "source": "HaYom Yom, 13 Shvat",
+          "page": 3701350183
+        },
+        {
+          "ask": "But is this not rebellion against the throne?",
+          "who": "The minister asked him, at the assembly of rabbis in Petersburg in 5603 (1843). He was arrested there twenty-two times for standing against the government’s demand to change how Jewish children were taught.",
+          "he": "מורד במלכות איז חייב מיתה בגוף, אבער מורד במלכות שמים איז חייב מיתה בנפש. איז וואס איז גערעסער.",
+          "en": "Whoever rebels against the king is liable to death of the body. Whoever rebels against the King of heaven is liable to death of the soul. So which is greater?",
+          "source": "HaYom Yom, 23 Cheshvan",
+          "page": 3701350319
+        },
+        {
+          "topic": "Eating before prayer",
+          "who": "To his daughter-in-law, Rebbetzin Rivkah, who was eighteen and ill. The doctor had told her to eat as soon as she got up, but she would not taste anything before praying.",
+          "he": "בעסער עסען צוליב דאווענען ווי דאווענען צוליב עסען.",
+          "en": "Better to eat in order to pray than to pray in order to eat.",
+          "source": "HaYom Yom, 10 Shvat",
+          "page": 3701350143
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "title": "Over the Wall",
+      "books": [
+        {
+          "slug": "true-existence",
+          "clue": "A single discourse, in Hebrew and English. It asks how the world can be real if nothing exists besides G-d."
+        },
+        {
+          "slug": "feminine-faith",
+          "clue": "A single discourse. It asks why the new month is a festival kept by women more than by men."
+        },
+        {
+          "slug": "likkutei-torah-lsholosh-parshiyos",
+          "clue": "Its title promises three portions, the first three of the Torah. His sons brought it to press about two years after his passing."
+        }
+      ],
+      "ideas": [
+        {
+          "id": "over",
+          "hebrew": "לכתחילה אריבער",
+          "said": "L’chatchilah ariber",
+          "title": "Go over it from the start",
+          "text": "People say: if you cannot get under a thing, go over it. He turned it round: go over from the start. His grandson, the Frierdiker Rebbe, acted on this saying and used to say that it brings more success. The Rebbe heard it from him.",
+          "quote": {
+            "he": "די וועלט זאגט, אז מ׳קען ניט ארונטער דארף מען אריבער, און איך האלט אז מ׳דארף לכתחילה אריבער",
+            "en": "The world says: when you can’t go under, you must go over. And I hold that you must go over from the start.",
+            "source": "Quoted by the Rebbe, Igros Kodesh, vol. 16, letter 6011",
+            "page": 1200900240
+          },
+          "hint": "Send the light at the wall."
+        },
+        {
+          "id": "ark",
+          "hebrew": "מים רבים",
+          "said": "Mayim rabim",
+          "title": "What lifts the ark",
+          "text": "The flood that covered the earth is also what lifted the ark. The “many waters,” he explains, are the worries of making a living. Whoever prays out of the middle of them finds that love grows stronger. And the word for ark, tevah, also means a word: the letters of Torah and of prayer.",
+          "quote": {
+            "he": "ובעבודה מים רבים נק׳ טרדות הפרנסה, וע״י הטרדא אח״כ כשמתפלל עי״ז נעשה התגברות האהבה כו׳, וכמ״ש ותרם התיבה כי תיבה הוא אותיות התורה ואותיות התפלה",
+            "en": "In serving G-d, the “many waters” are the worries of making a living. Through that worry, when one prays afterwards, love grows stronger, as it is written, “and it lifted the ark”: for tevah is the letters of Torah and the letters of prayer.",
+            "source": "Toras Shmuel 5639, vol. 2, p. 525",
+            "page": 2002180230
+          },
+          "hint": "Let the waters rise.",
+          "book": "toras-shmuel"
+        },
+        {
+          "id": "wood",
+          "hebrew": "ארבע יסודות",
+          "said": "Arba yesodos",
+          "title": "Taking the wood apart",
+          "text": "Take a piece of wood. In the science of his day it was joined together out of four elements, and no one of them is wood. What, then, is the wood itself? The power that joins them, he answers, which is rooted in the word by which G-d keeps it in being at every moment.",
+          "quote": {
+            "he": "וכשתפריד כל היסודות לא ישאר מאומה. ונמצא כי אין שום מציאות גשמי זולת אלקות",
+            "en": "And when you separate all the elements, nothing will remain. So it turns out that there is no physical existence apart from G-dliness.",
+            "source": "Toras Shmuel 5629, Mi Chamocha, p. 163",
+            "page": 2000570223
+          },
+          "hint": "Draw the elements out, one by one.",
+          "book": "true-existence"
+        },
+        {
+          "id": "windows",
+          "hebrew": "חלונות",
+          "said": "Chalonos",
+          "title": "A window is enough",
+          "text": "Between a person and G-d there can stand something like an iron wall. A broken heart does not bring down the whole wall, he says. But it breaks windows in it, and through a window the sun can shine.",
+          "quote": {
+            "he": "אף שאין שוברים כל הכותל עכ״פ עושים עי״ז חלונות וחרכים להיות מאיר אור א״ס ב״ה … וכמו שע״י החלון מאיר בחי׳ השמש",
+            "en": "even though one does not break the whole wall, one makes windows and cracks in it, for the infinite light to shine … as the sun shines through a window",
+            "source": "Toras Shmuel 5641, p. 144",
+            "page": 2001910220
+          },
+          "hint": "Tap the wall.",
+          "book": "toras-shmuel"
+        }
+      ],
+      "meeting": [
+        {
+          "topic": "To a simple man who went to the fairs",
+          "who": "To R. Elye Abeler, in private audience. He was a simple man, without great gifts or learning.",
+          "he": "אלי׳ איך בין דיר מקנא. פאהרסט אויף מערק זעהסט א סך מענשען, איז ווען אינמיטען עסק רעדט מען זיך מיט יענעם פאנאנדער אין א אידישען ווארט א עין יעקב ווארט, און מ׳איז מעורר אויף לערנען נגלה און חסידות, פון דעם ווערט שמחה למעלה.",
+          "en": "Elye, I envy you. You travel to the fairs and see many people. And when, in the middle of business, you get talking over a Jewish word, a word of Ein Yaakov, and someone is stirred to learn, there is joy above from that.",
+          "source": "HaYom Yom, 16 Iyar",
+          "page": 3701350226
+        },
+        {
+          "topic": "The fox inside",
+          "who": "To his son, later the Rebbe Rashab, in private audience, winter 5635 (1874/75). The animal soul, he said, is not always a beast.",
+          "he": "לפעמים הוא שועל פקח שבחיות וצריכים לחכמה מרובה להבין תחבולותיו. ולפעמים הוא מתלבש בלבוש צדיק תמים ענו ובעל מדות טובות.",
+          "en": "Sometimes it is a fox, the cleverest of animals, and it takes much wisdom to see through its tricks. And sometimes it dresses up as a tzaddik: simple, humble, a person of fine character.",
+          "source": "HaYom Yom, 23 Sivan",
+          "page": 3701350314
+        },
+        {
+          "topic": "On a sigh",
+          "who": "When a Jew sighs over something that has gone wrong, in the body and all the more in the spirit, that sigh, he said, is already a great return to G-d.",
+          "he": "דער קרעכץ שלעפט ארויס פון עומק רע, און שטעלט אנידער אין א מעמד טוב.",
+          "en": "The sigh pulls a person out of the depth of the bad, and sets them down in a good place.",
+          "source": "HaYom Yom, 3 Tammuz",
+          "page": 3701350051
+        },
+        {
+          "topic": "What it is all for",
+          "who": "One of his sayings.",
+          "he": "וואס איז די פעולה פון חסידות און יראת שמים, אז עס פעלט דער עיקר - אהבת ישראל, און נאך גורם זיין ח״ו צער אל הזולת.",
+          "en": "What is the use of Chassidus and the fear of Heaven, if the main thing is missing, love of a fellow Jew, and one even causes another pain, G-d forbid?",
+          "source": "HaYom Yom, 8 Menachem Av",
+          "page": 3701350122
+        },
+        {
+          "topic": "When a thing is hard to grasp",
+          "who": "On thinking deeply about something that is hard to understand.",
+          "he": "אם הענין נוגע אזי מבינים ומשיגים בכי טוב",
+          "en": "If the matter touches you, you understand it, and very well.",
+          "source": "HaYom Yom, 9 Elul",
+          "page": 3701350137
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "title": "The Street of Lamps",
+      "books": [
+        {
+          "slug": "ayin-beis",
+          "clue": "Its short name is a number, seventy-two, for the year 5672 in which it began. He gave it week by week for more than three years."
+        },
+        {
+          "slug": "kuntres-umaayan",
+          "clue": "Its title is taken from a verse in Joel: a spring will go out from the House of G-d."
+        },
+        {
+          "slug": "kuntres-eitz-hachaim",
+          "clue": "Named for the Tree of Life. He wrote it for the students of his yeshiva, and at the end he signed his name."
+        }
+      ],
+      "ideas": [
+        {
+          "id": "lamps",
+          "hebrew": "לאַמטערנשציק",
+          "said": "Lamternshchik",
+          "title": "The lamplighter",
+          "text": "A chassid asked him: what is a chassid? In those days lamps stood high along the streets, and toward evening a man went from one to the next with a flame at the end of a long pole. That man, he answered. The Rebbe added that this is the task of every man and woman: to light the lamps around them, even in a desert, even at sea.",
+          "quote": {
+            "he": "חסיד הוא ״לאַמטערנשציק״ – האיש שהולך בהרחובות להדליק פנסי העיר",
+            "en": "A chassid is a *lamternshchik*: the man who goes through the streets lighting the city’s lamps.",
+            "source": "Told by his son in 5701 (1941), retold by the Rebbe in Toras Menachem, vol. 34, p. 129",
+            "page": 1402950094
+          },
+          "hint": "Carry the flame from lamp to lamp."
+        },
+        {
+          "id": "spring",
+          "hebrew": "מעין",
+          "said": "Maayan",
+          "title": "The spring and the river",
+          "text": "A river is wide, and can still run dry. A spring only drips, but it does not stop. The river, he says, is what a person understands. The spring is deeper than reason: the strength every Jew has to hold on, whatever it costs.",
+          "quote": {
+            "he": "דנהר הגם שמתפשט באריכות וברוחב גדול שמתמלא על כל גדותיו, בכל זה אפשר שנפסק … והמעין עם היות שנוטף טיפין טיפין הנה אין לו הפסק",
+            "en": "a river, though it spreads long and wide and fills all its banks, may still stop … and a spring, though it drips drop by drop, has no stopping",
+            "source": "Kuntres U’Maayan, maamar 27, ch. 2",
+            "page": 4401900096
+          },
+          "hint": "Let a season pass.",
+          "book": "kuntres-umaayan"
+        },
+        {
+          "id": "flint",
+          "hebrew": "צור החלמיש",
+          "said": "Tzur hachalamish",
+          "title": "Fire that can’t be used up",
+          "text": "A coal needs only a breath to glow, and in the end it burns out. A flint has to be struck, but its fire is never used up. The mind is like that too, he explains. Struck by hard questions, and worked at, it reaches a power from which understanding comes without end.",
+          "quote": {
+            "he": "בצור החלמיש צריכים הכאה דוקא … דבגחלת הרי נכלה האש, משא״כ בצור החלמיש אינו נכלה לעולם",
+            "en": "a flint has to be struck … for in a coal the fire is used up, but in a flint it is never used up",
+            "source": "Ayin Beis, vol. 2, p. 1156",
+            "page": 3601331396
+          },
+          "hint": "Breathe on the coal. Strike the flint.",
+          "book": "ayin-beis"
+        },
+        {
+          "id": "rope",
+          "hebrew": "חבל",
+          "said": "Chevel",
+          "title": "A rope of 613 strands",
+          "text": "He pictures the bond between a Jew and G-d as a thick rope, one end tied above and the other below. It is twisted out of 613 thin strands, the 613 mitzvos. When one strand parts, the whole rope grows weaker. But a rope can be tied again, says the Tanya, and at the knot it is doubled over.",
+          "quote": {
+            "he": "וכמו על דרך משל מחבל עב שזור מתרי״ג חבלים דקים, ככה חבל ההמשכה הנ״ל כלול מתרי״ג מצות",
+            "en": "like a thick rope wound of 613 thin strands, so this rope is made up of the 613 mitzvos",
+            "source": "Kuntres U’Maayan, maamar 4, ch. 1",
+            "page": 4401900039
+          },
+          "also": {
+            "he": "והיינו כמשל חבל הנפסק וחוזר וקושרו שבמקום הקשר הוא כפול ומכופל",
+            "source": "Tanya, Iggeres HaTeshuvah, ch. 9",
+            "page": 3401310080
+          },
+          "hint": "Part a strand, then tie it again.",
+          "book": "kuntres-umaayan"
+        }
+      ],
+      "meeting": [
+        {
+          "topic": "On sighing",
+          "who": "From one of his letters.",
+          "he": "טובה פעולה אחת מאלף אנחות. אלקינו חי ותורה ומצות נצחיים המה, עזוב את האנחה ושקוד בעבודה בפועל ויחנך האלקים.",
+          "en": "One deed is better than a thousand sighs. Our G-d lives, and Torah and mitzvos are eternal. Leave the sighing, work hard at real service, and G-d will be gracious to you.",
+          "source": "HaYom Yom, 8 Adar II",
+          "page": 3701350117
+        },
+        {
+          "topic": "On criticism",
+          "who": "From one of his letters.",
+          "he": "אהוב את הבקורת כי היא תעמידך על הגובה האמיתי.",
+          "en": "Love criticism, for it will set you at your true height.",
+          "source": "HaYom Yom, 12 Sivan",
+          "page": 3701350175
+        },
+        {
+          "topic": "On where life takes you",
+          "who": "To someone who came to him in private audience.",
+          "he": "האדם הולך למסעיו במקום אשר הניצוצות הצריכים להתברר על ידו מחכים לגאולתם.",
+          "en": "A person goes on their journeys to the place where the sparks they are to refine are waiting to be set free.",
+          "source": "HaYom Yom, 1 Cheshvan",
+          "page": 3701350027
+        },
+        {
+          "topic": "A question to ask oneself",
+          "who": "On what is expected of a chassid.",
+          "he": "א חסיד מאכט א סביבה. … און ער דארף פרעגען בא זיך אליין: וואס טו איך אויף דער וועלט.",
+          "en": "A chassid makes surroundings of his own. … And he must ask himself: what am I doing in the world?",
+          "source": "HaYom Yom, 30 Adar I",
+          "page": 3701350393
+        },
+        {
+          "topic": "On the world",
+          "who": "Leaving Egypt, he said in a talk, meant breaking away. Chassidus means staying in the world, and there coming to hear the truth, that",
+          "he": "וועלט אליין איז באמת גוט, ווייל דאס איז דאך רצונו ית׳",
+          "en": "the world itself is truly good, for it is, after all, His will.",
+          "source": "HaYom Yom, 25 Teves",
+          "page": 3701350332
+        },
+        {
+          "topic": "On raising children",
+          "who": "Proclaimed at a farbrengen, a gathering of chassidim. Just as putting on tefillin every day is a mitzvah for every Jew, scholar or not, so it",
+          "he": "איז א חוב גמור אויף יעדען אידען צו טראכטען יעדען טאג א האלבע שעה וועגן דעם חנוך פון קינדער",
+          "en": "is an absolute duty for every Jew to think for half an hour every day about the education of the children.",
+          "source": "HaYom Yom, 22 Teves",
+          "page": 3701350296
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "title": "The Garden",
+      "books": [
+        {
+          "slug": "likkutei-dibburim",
+          "clue": "His talks at gatherings, which he wrote up himself afterwards: ideas, childhood memories, portraits of village Jews."
+        },
+        {
+          "slug": "sefer-hazichronos",
+          "clue": "A book of memoirs told as a story. It first appeared in parts in a New York newspaper."
+        },
+        {
+          "slug": "reshimas-hamaasar",
+          "clue": "His own account of the night they came to arrest him, in Leningrad in 1927."
+        }
+      ],
+      "ideas": [
+        {
+          "id": "heavens",
+          "hebrew": "באתי לגני",
+          "said": "Basi l’gani",
+          "title": "The garden below",
+          "text": "At first, the Midrash says, G-d’s presence was at home here, in this world. Step by step it withdrew, up to the seventh heaven. Then seven righteous people, one after another, brought it down again, until Moshe brought it to the earth. With this he also opened the discourse he gave out for 10 Shevat 5710 (1950), the day that became the day of his passing.",
+          "quote": {
+            "he": "באתי לגני לגנוני למקום שהי׳ עיקרי בתחלה, דעיקר שכינה בתחתונים היתה … עמדו שבעה צדיקים … והורידו את השכינה למטה לארץ",
+            "en": "“I have come into My garden”: to the place where I was at home at first, for the Shechinah’s true place was here below … seven righteous ones arose … and brought the Shechinah down to the earth",
+            "source": "Sefer HaMaamarim 5692, p. 304",
+            "page": 2700520614
+          },
+          "hint": "Bring the light down, heaven by heaven.",
+          "book": "sefer-hamaamarim-rayatz"
+        },
+        {
+          "id": "boards",
+          "hebrew": "שקר · קשר · קרש",
+          "said": "Sheker, kesher, keresh",
+          "title": "The same three letters",
+          "text": "Three Hebrew words share the same three letters: sheker, a lie; kesher, a bond; keresh, a board of the Tabernacle. The false side of the world, he taught, has to be turned over and made into the boards of a dwelling for G-d, into a bond.",
+          "quote": {
+            "he": "האותיות דקרש הם אותיות שקר ואותיות קשר, והיינו אשר מהשקר דעולם צריך להפכם ולעשות מהם קרשי המשכן, בחי׳ קשר",
+            "en": "The letters of *keresh*, board, are the letters of *sheker*, falsehood, and of *kesher*, bond: the falsehood of the world has to be turned over and made into the boards of the Tabernacle, into a bond.",
+            "source": "His discourse as summed up by the Rebbe, Sefer HaMaamarim Melukat, vol. 2, p. 296",
+            "page": 1500370354
+          },
+          "hint": "Turn the letters.",
+          "book": "sefer-hamaamarim-rayatz"
+        },
+        {
+          "id": "treasury",
+          "hebrew": "אוצרות",
+          "said": "Otzaros",
+          "title": "The king’s treasury",
+          "text": "A king keeps a treasure that he gathered over many years, on top of all that the kings before him had gathered. For running the kingdom he takes nothing from it. But to win a war he spends it all. Above, he explains, there is such a treasury too, higher than the whole order of the worlds, and it is drawn on to win.",
+          "quote": {
+            "he": "לצורך הנהגת המלוכה אינו נוטל מזה מאומה, ורק בשביל לנצח את אויביו ומנגדיו הוא מבזבז כל אוצרותיו",
+            "en": "For the running of the kingdom he takes nothing of it. Only to defeat his enemies and those who stand against him does he spend all his treasures.",
+            "source": "Sefer HaMaamarim 5689, Tzidkas Pirzono, p. 123",
+            "page": 2700620252
+          },
+          "hint": "Open the doors.",
+          "book": "sefer-hamaamarim-rayatz"
+        },
+        {
+          "id": "cage",
+          "hebrew": "נשמה",
+          "said": "Neshamah",
+          "title": "Only the body is in exile",
+          "text": "In 1927 he was arrested in Leningrad for keeping Jewish life going. He was sentenced to death, and then to exile instead. On 3 Tammuz, the day he left prison for exile, he repeated a saying of his father’s about what exile can hold and what it cannot.",
+          "quote": {
+            "he": "רק גופותינו ניתנו בגלות ובשעבוד מלכיות, אבל נשמותינו לא נמסרו לגלות ושעבוד מלכיות",
+            "en": "Only our bodies were given over to exile and the rule of kings; our souls were not handed over to exile and the rule of kings.",
+            "source": "Talk of 3 Tammuz 5687, as quoted by the Rebbe in Toras Menachem, vol. 33, p. 216",
+            "page": 1402930155
+          },
+          "hint": "Touch the bars.",
+          "book": "reshimas-hamaasar"
+        }
+      ],
+      "meeting": [
+        {
+          "ask": "This toy takes away principles.",
+          "who": "In Tammuz 5680 (1920) he was called before a committee of the Party that dealt with religion. One of them lifted a pistol from the table and said this to him.",
+          "he": "צעצוע זה עושה רושם רק על הבלתי מאמינים נמוגי הלב שאין להם אלא עולם אחד והרבה אלים … אבל אנחנו שיש לנו רק אל אחד ומאמינים בשני עולמות הנה צעצוע זה שאתם מראים לי לא לבד שאינו מבהיל אלא גם אינו עושה רושם",
+          "en": "This toy makes an impression only on unbelievers, faint of heart, who have only one world and many gods … But we, who have only one G-d and believe in two worlds: the toy you are showing me not only does not frighten us, it does not even make an impression.",
+          "source": "Sefer HaSichos 5680, p. 4",
+          "page": 4301580087
+        },
+        {
+          "topic": "After prison",
+          "who": "When he reached Riga in 1927 they asked him how he felt after all he had been through.",
+          "he": "אילו הי׳ מישהו רוצה למכור לי עבור מיליארד רגע אחד של יסורים בעתיד — לא הייתי קונה אותו. ואילו רצה מישהו לקנות אצלי רגע אחד של יסורי העבר — לא הייתי מוכרו",
+          "en": "If someone wanted to sell me, for a billion, one moment of suffering in the future, I would not buy it. And if someone wanted to buy from me one moment of the suffering that is past, I would not sell it.",
+          "source": "Sefer HaSichos 5688–5691, introduction, p. 8",
+          "page": 4301600093
+        },
+        {
+          "ask": "May there be no hindrances to the Torah!",
+          "who": "A wish someone offered him on the night of Simchas Torah 5687 (1926).",
+          "he": "עס איז ניטאָ קיינע מניעות ועיכובים, המניעות ועיכובים זיינען ביי זיך",
+          "en": "There are no hindrances. The hindrances are in oneself.",
+          "source": "Sefer HaSichos 5687, p. 113",
+          "page": 4301580192
+        },
+        {
+          "ask": "May one already begin the work with joy?",
+          "who": "Someone asked him this shortly before he left Russia, in the autumn of 1927. Spirits were low in those days.",
+          "he": "ודאי כן הוא … והמלחמה הוא בקול רינה וברוממות, מיט אַ געזאַנג",
+          "en": "Certainly so … and the battle is fought with a voice of joy, with spirits high, with a song.",
+          "source": "Sefer HaSichos 5688, p. 4",
+          "page": 4301600177
+        },
+        {
+          "ask": "But one must hold by the truth?",
+          "who": "He had been speaking about telling another person the truth, 5709 (1948/49).",
+          "he": "אַ ודאי בעדאַרף מען האַלטן ביים אמת. נאָר דערצו מוז מען אויך וויסען אין יעדען איינצעלנען פאַל ווער עס זאָגט דאָס די תביעה, צי דער יצר טוב צי דער יצר הרע",
+          "en": "Certainly one must hold by the truth. Only one must also know, in every single case, who is making the demand: the good inclination or the evil one.",
+          "source": "Sefer HaSichos 5709, p. 287",
+          "page": 4301620504
+        },
+        {
+          "topic": "To those who doubted",
+          "who": "When he came to New York, many leading people doubted that what he had set out to do could be done there. The Rebbe wrote that he had one answer to all the doubts.",
+          "he": "אַמעריקע איז ניט אַנדערש!",
+          "en": "America is no different!",
+          "source": "Told by the Rebbe, Igros Kodesh, vol. 26, letter 9464",
+          "page": 1200700291
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "title": "A Home Below",
+      "books": [
+        {
+          "slug": "hayom-yom",
+          "clue": "A calendar with a short text for every day. It begins on 19 Kislev."
+        },
+        {
+          "slug": "likkutei-sichos",
+          "clue": "His talks, worked into essays. Each begins with questions about one text and opens into something wide."
+        },
+        {
+          "slug": "igros-kodesh-rebbe",
+          "clue": "Its name means “holy letters.” Many of them answer people who wrote to him about their own lives."
+        }
+      ],
+      "ideas": [
+        {
+          "id": "three",
+          "hebrew": "שלוש אהבות",
+          "said": "Shalosh ahavos",
+          "title": "Three loves that are one",
+          "text": "On 10 Shevat 5711 (1951), at the gathering where he took up the leadership, he spoke of three loves: of G-d, of the Torah, and of a fellow Jew. They are one, he said, and quoted the Baal Shem Tov: when you take hold of a part of the essence, you hold all of it.",
+          "quote": {
+            "he": "שלשת האהבות, אהבת השם, אהבת התורה ואהבת ישראל, כולא חד. אי אפשר לחלק ביניהם",
+            "en": "The three loves, love of G-d, love of the Torah and love of a fellow Jew, are all one. They cannot be divided.",
+            "source": "Toras Menachem, vol. 2, p. 210",
+            "page": 1400100237
+          },
+          "hint": "Take hold of one light.",
+          "book": "toras-menachem"
+        },
+        {
+          "id": "switch",
+          "hebrew": "מתג",
+          "said": "Meseg",
+          "title": "Find the switch",
+          "text": "In 1960 a student asked him what the Baal Shem Tov had stood for. He answered with an electric lamp. It is wired to a power station far away, and still the room stays dark until someone finds the switch. The soul of every Jew is connected in the same way.",
+          "quote": {
+            "he": "בפנימיותו של כאו״א מישראל ישנו ״מתג״ כדי להפעיל כח זה, ואם רק יחפש את ה״מתג״ – ימצאנו",
+            "en": "Inside every Jew there is a switch to turn on this power; and if he only looks for the switch, he will find it.",
+            "source": "Toras Menachem, vol. 27, p. 397",
+            "page": 1400340427
+          },
+          "hint": "Find the switch in the dark.",
+          "book": "toras-menachem"
+        },
+        {
+          "id": "oil",
+          "hebrew": "שמן",
+          "said": "Shemen",
+          "title": "Oil in everything",
+          "text": "Oil does not mix with other liquids. It keeps to itself. Yet it seeps through whatever it touches. Chassidus, he wrote, is like that: the essence of the Torah, apart from all the rest, and found in every part of it.",
+          "quote": {
+            "he": "מצד אחד, השמן אינו מתערב בשאר משקין, ולאידך גיסא, מפעפע הוא בכל דבר",
+            "en": "on the one hand oil does not mix with other liquids, and on the other it seeps through everything",
+            "source": "On the Essence of Chassidus, §7",
+            "page": 4501930007
+          },
+          "hint": "Let a drop fall."
+        },
+        {
+          "id": "globe",
+          "hebrew": "דירה בתחתונים",
+          "said": "Dirah b’tachtonim",
+          "title": "A home down here",
+          "text": "Why was the world made? The Midrash answers: G-d wanted a home down here, in the lowest place of all. In his first discourse as Rebbe he said that this is the work of our generation, the seventh: to draw G-d’s presence down, right here below.",
+          "quote": {
+            "he": "והעבודה דדור השביעי הוא להמשיך השכינה למטה ממש",
+            "en": "and the work of the seventh generation is to draw the Shechinah down, right here below",
+            "source": "Sefer HaMaamarim Melukat, vol. 2, p. 270, the discourse of 10 Shevat 5711",
+            "page": 1500370328
+          },
+          "hint": "Touch the globe to light a lamp.",
+          "book": "sefer-hamaamarim-melukat"
+        }
+      ],
+      "meeting": [
+        {
+          "ask": "What is the role of a Rebbe?",
+          "who": "Asked by a student. One night in March 1960 students of the Hillel organization in New York sat with him in his room and asked what they liked.",
+          "he": "למצוא את ה״מתג״ בכל יהודי, ולסייע לו להתחבר עם ״תחנת הכח״",
+          "en": "To find the switch in every Jew, and to help them connect to the power station.",
+          "source": "Toras Menachem, vol. 27, p. 400",
+          "page": 1400340430
+        },
+        {
+          "ask": "What does Chassidus say of a person after death?",
+          "who": "Asked by a student, the same night. Of death he said:",
+          "he": "אין פירוש הדבר קץ וסיום החיים ח״ו, אלא שהחיים הרוחניים מקבלים מימד חדש",
+          "en": "It does not mean the end of life, G-d forbid. The life of the spirit takes on a new dimension.",
+          "source": "Toras Menachem, vol. 27, p. 396",
+          "page": 1400340426
+        },
+        {
+          "ask": "Can one be a chassid if he must break Shabbos, a doctor for instance?",
+          "who": "Asked the same night. No one is truly forced to, he answered (saving a life is another matter: that is a great mitzvah). But even someone who thinks so has no reason to give up on all the rest. Think of a doctor whose patient is ill in several limbs, one of which he cannot heal:",
+          "he": "האם יימנע משום כך מלרפא את שאר האברים, שאותם יש בידו לרפא?",
+          "en": "Will he for that reason hold back from healing the other limbs, which he can heal?",
+          "source": "Toras Menachem, vol. 27, pp. 402–403",
+          "page": 1400340433
+        },
+        {
+          "ask": "Can the Rebbe do wonders?",
+          "who": "Asked the same night. When a Jew binds the G-dly spark inside to G-d, he explained, things below can change.",
+          "he": "הכח לעשות ״מופת״ אינה זכות מיוחדת ליהודי מסויים, אלא כח זה נמצא ברשותו של כאו״א מישראל",
+          "en": "The power to do wonders is not the special right of one particular Jew. Every Jew has this power.",
+          "source": "Toras Menachem, vol. 27, pp. 403–404",
+          "page": 1400340434
+        },
+        {
+          "topic": "Thoughts one does not want",
+          "who": "From a letter of 27 Elul 5719 (1959), to someone who had asked how to push them away.",
+          "he": "ע״י היסח הדעת [ולא על ידי מלחמה עם המחשבה … ואם מעט אור דוחה הרבה חשך עאכו״כ הרבה אור",
+          "en": "By taking your mind off them, and not by fighting the thought … And if a little light pushes away much darkness, how much more will much light.",
+          "source": "Igros Kodesh, vol. 18, letter 7015",
+          "page": 1200920517
+        },
+        {
+          "topic": "On having failed",
+          "who": "From a letter of 2 Shvat 5722 (1962), to someone who had made a good decision and then could not keep it.",
+          "he": "היאוש ונפילת רוח הם מכלי זינו ותכסיסי מלחמתו של היצר הרע",
+          "en": "Despair and a fallen spirit are among the weapons and the war tactics of the evil inclination.",
+          "source": "Igros Kodesh, vol. 22, letter 8320",
+          "page": 1200960104
+        },
+        {
+          "topic": "On small deeds",
+          "who": "From a letter of 8 Teves 5715 (1955).",
+          "he": "קטנה ונעדרת - חשיבות - מצדיקה, לפעמים, חיים של שבעים שמונים שנה וממלאה אותם כולם תוכן",
+          "en": "[A deed that seems] small and unimportant sometimes justifies a life of seventy or eighty years, and fills all of it with content.",
+          "source": "Igros Kodesh, vol. 10, letter 3176",
+          "page": 1200840213
+        }
+      ],
+      "closing": {
+        "topic": "Then he asked them",
+        "who": "Before the students left, that night in March 1960, he said:",
+        "he": "עתה ברצוני לשאול אתכם שאלה, ובו בזמן – לנסות לבצע ״מופת״ … אם כל אחד מאתנו, אתם וגם אני – החל ממחר, ובאופן שיהי׳ לזה המשך מחרתיים וכו׳ – יצעד צעד אחד קדימה, יוסיף בחייו ענינים נוספים של תורה ומצוות, וישפיע על סביבתו בכיוון זה – יהי׳ זה אכן ה״מופת״ שלנו!",
+        "en": "Now I would like to ask you a question, and at the same time try to do a wonder. … If each of us, you and I too, beginning tomorrow and going on the day after, takes one step forward, adds more of Torah and mitzvos to their life, and moves those around them in that direction, that will be our wonder!",
+        "source": "Toras Menachem, vol. 27, pp. 404–405",
+        "page": [1400340434, 1400340435]
+      }
+    }
+  ]
+}
