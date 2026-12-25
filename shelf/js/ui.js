@@ -28,6 +28,9 @@ const ENGLISH_SHORT = {
   original: "In English",
 }
 
+/** The mark of a secret door. */
+export const KEYHOLE = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 21V8.6a5.5 5.5 0 0 1 11 0V21zM12 10.4a1.7 1.7 0 0 1 .8 3.2l.7 3.2h-3l.7-3.2a1.7 1.7 0 0 1 .8-3.2z" /></svg>`
+
 const $ = (id) => document.getElementById(id)
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`
 
@@ -131,6 +134,17 @@ function lengthOf(words) {
   return `${about} words, ${time} of reading`
 }
 
+/** Under a book's title: which volume it is, or what the title means. */
+export function whichOf({ book, volume, of, number }) {
+  if (volume) {
+    return [volume.name && esc(volume.name), of > 1 && `${number + 1} of ${of}`]
+      .filter(Boolean)
+      .join("<i>\u00B7</i>")
+  }
+  const says = book.gloss && fold(book.gloss) !== fold(book.title)
+  return says ? `\u201C${esc(book.gloss)}\u201D` : ""
+}
+
 /** Move the keyboard to an element, which may only now be coming into view. */
 export function focusOn(element, tries = 5) {
   if (!element) return
@@ -203,7 +217,7 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
     const wasBook = cardNow !== "" && card.querySelector(".card__face--book")
     const held = card.contains(document.activeElement) ? document.activeElement.dataset.do : ""
     cardNow = signature
-    card.hidden = side < 0
+    $("deck").hidden = side < 0
     if (side < 0) return
     card.innerHTML = copy
       ? faceOfBook(copy, before, after, Boolean(wasBook))
@@ -245,19 +259,15 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
   }
 
   function faceOfBook(copy, before, after, same) {
-    const { book, volume, of, number } = copy
-    const which = volume
-      ? [volume.name && esc(volume.name), of > 1 && `${number + 1} of ${of}`].filter(Boolean)
-      : book.gloss && fold(book.gloss) !== fold(book.title)
-        ? [`\u201C${esc(book.gloss)}\u201D`]
-        : []
+    const { book, volume, of } = copy
+    const which = whichOf(copy)
     const arrow = (by, there, label, path) =>
       `<button class="turn" type="button" data-do="${by < 0 ? "before" : "after"}" aria-label="${label}"${there ? "" : " disabled"}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg></button>`
     return `<div class="card__face card__face--book${same ? " card__face--same" : ""}">
         ${arrow(-1, before, "The book to the left", "M14.5 5l-7 7 7 7")}
         <div class="card__text">
           <p class="card__title">${esc(book.title)}</p>
-          ${which.length ? `<p class="card__line">${which.join("<i>\u00B7</i>")}</p>` : ""}
+          ${which ? `<p class="card__line">${which}</p>` : ""}
           <p class="mark${volume ? " mark--here" : ""}">${
             volume
               ? `The whole ${of > 1 ? "volume" : "book"}, in English`
@@ -278,12 +288,14 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
 
   const hint = $("hint")
   let hintGone = 0
-  function setHint(text) {
+  /** Say it until it is taken back, or for so many milliseconds. */
+  function setHint(text, long = 0) {
     clearTimeout(hintGone)
     if (text) {
       hint.textContent = text
       hint.hidden = false
       requestAnimationFrame(() => requestAnimationFrame(() => hint.classList.add("is-shown")))
+      if (long) hintGone = setTimeout(() => setHint(""), long)
       return
     }
     hint.classList.remove("is-shown")
@@ -482,13 +494,15 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
     return { left: 0, top, right: innerWidth - book.offsetWidth + 70, bottom: innerHeight }
   }
 
-  /** And the part in which the hall is seen, between the top line and the card, as shares. */
-  function hallRoom() {
-    const foot = compact.matches ? 226 : low.matches ? 78 : 172
-    return {
-      top: ($("top").offsetHeight - 6) / innerHeight,
-      bottom: Math.max(1 - foot / innerHeight, 0.55),
-    }
+  /**
+   * And the part in which the hall is seen, between the top line and the card, as shares.
+   * `seeks` is whether the search for the way in stands there instead of the card.
+   */
+  function hallRoom(seeks = false) {
+    const top = ($("top").offsetHeight - 6) / innerHeight
+    if (seeks && low.matches) return { left: 332 / innerWidth, right: 1, top, bottom: 1 }
+    const foot = compact.matches ? (seeks ? 316 : 268) : low.matches ? 78 : seeks ? 176 : 216
+    return { top, bottom: Math.max(1 - foot / innerHeight, 0.5) }
   }
 
   /* ---- index ---- */
@@ -617,6 +631,26 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
     }
   }
   search.addEventListener("input", filterIndex)
+
+  /** Where the case of each Rebbe leads: [{ name, title, known }], for the index. */
+  function setRooms(rooms) {
+    const groups = [...list.querySelectorAll(".group")]
+    rooms.forEach(({ name, title, known }, side) => {
+      const group = groups[side]
+      if (!group) return
+      let line = group.querySelector(".group__room")
+      if (!line) {
+        line = document.createElement("p")
+        line.className = "group__room"
+        group.querySelector(".group__head").after(line)
+      }
+      line.innerHTML = `<a href="#${esc(name)}">${KEYHOLE}<span>${
+        known
+          ? `His secret room: <b>${esc(title)}</b>`
+          : "His bookcase is the door to a secret room"
+      }</span><span>${known ? "Go in" : "Find the way in"} \u2192</span></a>`
+    })
+  }
   list.addEventListener("click", (event) => {
     const button = event.target.closest("[data-more]")
     if (!button) return
@@ -720,6 +754,7 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
   return {
     setSide,
     setCard,
+    setRooms,
     setHint,
     setLight,
     renderBook,

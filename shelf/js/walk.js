@@ -13,9 +13,10 @@ const ROWS_AT = 1.37 // the middle of the three rows of real books
 const ROWS_HIGH = 1.1 // how much of the case one wants to see, with a little air round it
 const ROWS_WIDE = 1.1
 const PLATE = 0.46 // and the name plate over them, where there is room for it
+const WATCHED = { wide: 1.9, high: 2.7 } // what one wants to see of a case that opens
 
 // The room, as scripts/hall/model.py built it, less the width of a person.
-const HALL = 8.6 - 0.42 // how far out one can stand before a wall
+export const HALL = 8.6 - 0.42 // how far out one can stand before a wall
 const ARCH = 2.3 - 0.4 // how far across, in the archway
 const BAY = 1.82 // and in the bay behind it, before the bookcases
 const BAY_FROM = 9.2 // where the bay begins to be wider or narrower than its arch
@@ -35,11 +36,13 @@ const NARROW = 0.3 // how far aside one can go in the doorway and the passage
 const MOUTH = 4 // where the passage has opened into the room
 const RING = [2.6, 4.25] // how near to the stage, and to the walls, one can stand
 const DESK = { wide: 1.12, near: 2.98 } // the table at its far end: half its width, its front
-const LECTERNS = [-50, -115, 115, 50].map((v) => (v * Math.PI) / 180) // turned from the way in
-const LECTERN = 2.1 // how far they stand from the middle
-const BESIDE = 0.3 // radians one stands to the right of one, to see past it
+// The desks: how far each is turned from the way in, and how far they stand from the middle.
+export const LECTERNS = [-50, -115, 115, 50].map((v) => (v * Math.PI) / 180)
+export const LECTERN = 2.1
+export const BESIDE = 0.3 // radians one stands to the right of one, to see past it
 const FORM = 2.3 // metres of the air over the stage one wants to see
-const WORDS = [1.5, -3.62] // where words stand over the table: how high, and its z
+const WORDS = { x: 0, y: 1.5, z: -3.62 } // where words stand over the table
+const AT_TABLE = -2.62 // and where one stands before it
 
 const SPEED = 2.5 // metres a second, on foot
 const PUSHED = 4.6 // and at most, when pushed on by the wheel
@@ -342,6 +345,8 @@ function smoothWay(points, door) {
       add(out[0], out[1])
     }
   }
+  // One may be there already, and only has to turn.
+  if (way.length < 2) way.push([...way[0]])
   return way
 }
 
@@ -388,6 +393,8 @@ export class Walk {
     this.coast = 0 // metres still to go from a push of the wheel
     this.trip = null
     this.at = -1 // the side before whose case the visitor has stopped, or is about to
+    this.apart = false // and whether that is some steps off, to see it open
+    this.level = EYE // how high the eye is there
     this.spot = -1 // the same in a room: its entrance (0), a desk (1 to 4), the table (5)
     this.door = -1 // the side whose secret door one can walk through
     this.placed = false
@@ -410,13 +417,15 @@ export class Walk {
 
   /**
    * Before the real books of a side, so far off that all three rows are seen in the part of the
-   * window that is free for them: from `top` to `bottom`, as shares of its height.
+   * window that is free for them: from `left` to `right` and from `top` to `bottom`, as
+   * shares of it.
    */
-  before(side, { top = 0, bottom = 1 } = {}) {
+  before(side, { left = 0, right = 1, top = 0, bottom = 1 } = {}) {
     const half = Math.tan((this.roomFov * DEG) / 2)
     const free = clamp(bottom - top, 0.3, 1)
+    const wide = clamp(right - left, 0.3, 1) * this.aspect
     const far = clamp(
-      Math.max(ROWS_HIGH / (2 * half * free), ROWS_WIDE / (2 * half * this.aspect)),
+      Math.max(ROWS_HIGH / (2 * half * free), ROWS_WIDE / (2 * half * wide)),
       0.92,
       2.3,
     )
@@ -427,10 +436,30 @@ export class Walk {
     return {
       x,
       z,
-      yaw: side * TURN,
+      yaw: side * TURN + Math.atan((left + right - 1) * half * this.aspect),
       pitch: Math.atan2(ROWS_AT - EYE_CASE, far) + Math.atan(lower * 2 * half),
       eye: EYE_CASE,
       side,
+    }
+  }
+
+  /** Before a case that is a door, so far off that one sees all of it move. */
+  watching(side, { top = 0, bottom = 1 } = {}) {
+    const half = Math.tan((this.roomFov * DEG) / 2)
+    const free = clamp(bottom - top, 0.3, 1)
+    const far = clamp(
+      Math.max(WATCHED.high / (2 * half * free), WATCHED.wide / (2 * half * this.aspect)),
+      2.1,
+      FACES - HALL - 0.2,
+    )
+    const [x, z] = outTo(side, FACES - far)
+    return {
+      x,
+      z,
+      yaw: side * TURN,
+      pitch: Math.atan2(WATCHED.high / 2 - 0.1 - EYE, far) + Math.atan((top + bottom - 1) * half),
+      side,
+      apart: true,
     }
   }
 
@@ -452,9 +481,9 @@ export class Walk {
     const far = clamp(Math.max(FORM / (2 * half * high), FORM / (2 * half * wide)), 2.75, 4.1)
     const table = spot === 5
     const turn = spot && !table ? LECTERNS[spot - 1] + BESIDE : 0
-    const at = table ? [0, -2.62] : [Math.sin(turn) * far, Math.cos(turn) * far]
+    const at = table ? [0, AT_TABLE] : [Math.sin(turn) * far, Math.cos(turn) * far]
     if (!spot) at[1] = Math.max(at[1], 3.9)
-    const goal = table ? [0, WORDS[1]] : [0, 0]
+    const goal = table ? [0, WORDS.z] : [0, 0]
     const long = Math.hypot(goal[0] - at[0], goal[1] - at[1])
     const [x, z] = outOfRoom(side, ...at)
     const [gx, gz] = outOfRoom(side, ...goal)
@@ -463,12 +492,24 @@ export class Walk {
       z,
       yaw: Math.atan2(x - gx, z - gz) + Math.atan((left + right - 1) * half * this.aspect),
       pitch:
-        Math.atan2((table ? WORDS[0] : HEART - 0.05) - EYE, long) +
+        Math.atan2((table ? WORDS.y : HEART - 0.05) - EYE, long) +
         Math.atan((top + bottom - 1) * half),
       eye: EYE,
       side: -1,
       spot,
     }
+  }
+
+  /**
+   * How words stand over the table, square to whoever is before it: their frame in the room, and
+   * how much room there is for them in the free part of the window, in metres.
+   */
+  words({ left = 0, right = 1, top = 0, bottom = 1 } = {}) {
+    const half = Math.tan((this.roomFov * DEG) / 2)
+    const turn = Math.atan((left + right - 1) * half * this.aspect)
+    const tall = 2 * half * (AT_TABLE - WORDS.z) * Math.cos(turn)
+    const [wide, high] = [tall * this.aspect * (right - left), tall * (bottom - top)]
+    return { frame: { ...WORDS, turn }, wide, high }
   }
 
   /* ---------------------------------------------------------------------- walking */
@@ -484,6 +525,8 @@ export class Walk {
       eye: station.eye ?? EYE,
       fov: this.roomFov,
       at: station.side ?? -1,
+      apart: Boolean(station.apart),
+      level: station.eye ?? EYE,
       spot: station.spot ?? -1,
       coast: 0,
     })
@@ -591,6 +634,8 @@ export class Walk {
     const way = this.route(x, z)
     const long = way[way.length - 1][2]
     this.at = station.side ?? -1
+    this.apart = Boolean(station.apart)
+    this.level = station.eye ?? EYE
     this.spot = station.spot ?? -1
     this.coast = 0
     const heading = long > 0.6 ? this.headingAt(way, Math.min(long, 1.4), long) : this.yaw
@@ -716,6 +761,7 @@ export class Walk {
         pitch: trip.free ? this.pitch : trip.pitch,
         eye: trip.eye,
         side: this.at,
+        apart: this.apart,
         spot: this.spot,
       })
       this.placed = false
@@ -760,7 +806,7 @@ export class Walk {
         if (settled && Math.abs(this.eye - trip.eye) < 0.001) this.trip = null
       }
     } else {
-      eye = this.at >= 0 ? EYE_CASE : this.eyeHere()
+      eye = this.at >= 0 ? this.level : this.eyeHere()
       const { steering, going } = this
       const moving = steering.ahead || steering.across
       const quick = moving ? 7 : 8.5

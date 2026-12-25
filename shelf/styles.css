@@ -383,6 +383,11 @@ button {
   transform: rotate(-40deg) scale(0.6);
 }
 
+.is-inside #light {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .is-reading .top {
   opacity: 0;
   visibility: hidden;
@@ -415,7 +420,9 @@ button {
 }
 
 .is-loading .foot,
-.is-holding .foot {
+.is-holding .foot,
+.is-seeking .foot,
+.is-inside .foot {
   opacity: 0;
   visibility: hidden;
   transform: translate3d(0, 22px, 0);
@@ -463,14 +470,21 @@ button {
   );
 }
 
-.card {
-  width: min(560px, 100%);
+/* What is before the visitor, and under it the line that says a case is a door. */
+.deck,
+.seek,
+.ways__list,
+.try {
   border: 1px solid var(--hair);
   border-radius: 5px;
   background: var(--glass);
   -webkit-backdrop-filter: blur(16px) saturate(1.15);
   backdrop-filter: blur(16px) saturate(1.15);
   box-shadow: 0 12px 40px rgb(8 4 2 / 0.34);
+}
+
+.deck {
+  width: min(560px, 100%);
 }
 
 .card__face {
@@ -668,7 +682,8 @@ button {
     visibility 0s linear 0.6s;
 }
 
-.is-held .book {
+.is-held #book,
+.is-thinking #thought {
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -977,7 +992,8 @@ button {
   border-top: 1px solid var(--hair);
 }
 
-.rows a {
+.rows a,
+.rows button {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -993,13 +1009,21 @@ button {
     background-color 0.3s;
 }
 
-.rows a > :last-child {
+.rows button {
+  width: 100%;
+  text-align: left;
+}
+
+.rows a > :last-child,
+.rows button > :last-child {
   flex: none;
   color: var(--gold);
 }
 
 @media (hover: hover) {
   .rows a:hover,
+  .rows button:hover,
+  .group__room a:hover,
   .entry:hover,
   .rebbes button:hover {
     padding-inline: 10px;
@@ -1021,6 +1045,627 @@ button {
   font-weight: 500;
   padding-left: 0.5em;
   color: var(--gold);
+}
+
+/* -------------------------------------------------------- the secret doors */
+
+/* The line under the card. It folds out when one stands before a case. */
+.way {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  text-align: left;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.55s var(--ease),
+    opacity 0.45s;
+}
+
+.way.is-shown {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.way:disabled {
+  cursor: default;
+}
+
+.way__fold {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.way__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 47px;
+  padding: 0 16px 0 14px;
+  border-top: 1px solid var(--hair);
+  background: linear-gradient(90deg, rgb(224 189 124 / 0.13), rgb(224 189 124 / 0.02) 70%);
+  transition: background-color 0.3s;
+}
+
+.way .icon {
+  flex: none;
+  color: var(--gold);
+  filter: drop-shadow(0 0 7px rgb(240 200 120 / 0.55));
+}
+
+.way__say {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.way__do {
+  flex: none;
+  padding-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.way--strong .way__do {
+  padding: 9px 14px 7px;
+  border-radius: 3px;
+  color: #26170a;
+  background: linear-gradient(178deg, #f0d49b, #d9b06a 62%, #cda259);
+}
+
+.way:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .way:enabled:hover .way__row {
+    background-color: rgb(224 189 124 / 0.11);
+  }
+}
+
+/* A small thing to do, said in a word or two. */
+.word {
+  min-height: 44px;
+  padding: 2px 10px 0;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--gold);
+  transition:
+    background-color 0.22s,
+    transform 0.22s var(--ease);
+}
+
+.word:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .word:hover {
+    background: rgb(224 189 124 / 0.13);
+  }
+}
+
+/* The search for the three books: it takes the place of the card. */
+.seek,
+.ways {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(12px + var(--safe-bottom));
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(-50%, 26px, 0);
+  transition:
+    opacity 0.45s var(--ease),
+    transform 0.6s var(--ease),
+    visibility 0s linear 0.6s;
+}
+
+.is-seeking .seek,
+.is-roaming .ways {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(-50%, 0, 0);
+  transition:
+    opacity 0.6s var(--ease) 0.16s,
+    transform 0.8s var(--ease) 0.16s,
+    visibility 0s;
+}
+
+.seek {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas:
+    "head foot"
+    "ask pick";
+  align-items: center;
+  gap: 0 26px;
+  width: min(860px, 100% - 24px);
+  padding: 6px 14px 14px 20px;
+}
+
+.seek :focus:not(:focus-visible),
+.ways :focus:not(:focus-visible),
+#seek-title,
+#ways-title,
+#thought-title {
+  outline: none;
+}
+
+.seek__head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.seek__head .caps {
+  color: var(--gold);
+}
+
+.seek__count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.2;
+  color: var(--soft);
+}
+
+.seek__marks {
+  display: flex;
+  gap: 5px;
+}
+
+/* Each is a book seen from its spine, and turns to gold. */
+.seek__marks i {
+  width: 7px;
+  height: 18px;
+  border: 1px solid rgb(224 189 124 / 0.6);
+  border-radius: 1px;
+  transform-origin: 50% 100%;
+  transition:
+    background-color 0.5s,
+    box-shadow 0.8s,
+    transform 0.7s var(--ease);
+}
+
+.seek__marks i.is-found {
+  background: var(--gold);
+  box-shadow: 0 0 12px rgb(240 200 120 / 0.65);
+  transform: rotate(9deg);
+}
+
+.seek__ask {
+  grid-area: ask;
+}
+
+.seek__what {
+  font-size: 16.5px;
+  line-height: 1.25;
+  color: var(--soft);
+}
+
+.seek__clue {
+  min-height: 3.75em;
+  margin-top: 3px;
+  font-size: 20px;
+  line-height: 1.25;
+  text-wrap: pretty;
+  color: var(--cream);
+}
+
+.seek__clue span {
+  display: block;
+  animation: card-in 0.55s var(--ease);
+}
+
+.seek__clue i {
+  color: var(--gold);
+}
+
+.seek__pick {
+  grid-area: pick;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-left: 22px;
+  border-left: 1px solid var(--hair);
+}
+
+.seek__book {
+  min-width: 0;
+}
+
+.seek__book .card__title {
+  font-size: 24px;
+}
+
+.seek__word {
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--gold);
+  animation: card-in 0.5s var(--ease);
+}
+
+.seek .plate {
+  flex: none;
+}
+
+.plate:disabled {
+  opacity: 0.38;
+  filter: none;
+  cursor: default;
+}
+
+.seek__foot {
+  grid-area: foot;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ------------------------------------------------------------ a secret room */
+
+.ways {
+  width: min(1120px, 100% - 24px);
+}
+
+.ways__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 4px 12px;
+  text-shadow:
+    0 1px 3px rgb(10 6 3 / 0.85),
+    0 0 20px rgb(10 6 3 / 0.7);
+}
+
+.ways__head .plate {
+  text-shadow: none;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+}
+
+.ways__title {
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--cream);
+}
+
+.ways__of {
+  margin-top: 3px;
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--cream);
+}
+
+/* Shadow for the words, for some of the rooms are as bright as day. */
+.ways::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -70px -40vw -40px;
+  background: linear-gradient(0deg, rgb(14 9 5 / 0.72), rgb(14 9 5 / 0.5) 45%, transparent);
+  pointer-events: none;
+}
+
+.ways__list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+.ways__list li + li {
+  border-left: 1px solid var(--hair);
+}
+
+.ways__list button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 16px 13px;
+  text-align: left;
+  transition: background-color 0.25s;
+}
+
+.ways__list button:active {
+  background: rgb(224 189 124 / 0.18);
+}
+
+.ways__list button:focus-visible {
+  outline-offset: -3px;
+}
+
+.ways__hebrew {
+  justify-self: start;
+  font-family: var(--hebrew);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--gold);
+}
+
+.ways__name {
+  font-size: 17.5px;
+  line-height: 1.22;
+  text-wrap: balance;
+  color: var(--cream);
+}
+
+/* A place one has been at keeps a small mark. */
+.ways__list button::after {
+  content: "";
+  position: absolute;
+  top: 19px;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.ways__list .is-seen::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .ways__list button:hover {
+    background: rgb(224 189 124 / 0.12);
+  }
+}
+
+/* What is said there: the page that also stands beside a book in the hand. */
+.thought {
+  --tint: rgb(30 18 11);
+}
+
+.thought .book__bar {
+  grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.25fr);
+}
+
+.thought .book__bar .turn {
+  width: 52px;
+  height: 52px;
+  box-shadow: inset 0 0 0 1px rgb(224 189 124 / 0.42);
+  background: rgb(224 189 124 / 0.07);
+}
+
+.thought .turn:disabled,
+.thought .plate:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.thought .book__body.is-fresh > * {
+  animation: page-in 0.6s var(--ease) backwards;
+}
+
+.thought .book__body.is-fresh > :nth-child(n + 4) {
+  animation-delay: 0.05s;
+}
+
+.thought .book__body.is-fresh > :nth-child(n + 6) {
+  animation-delay: 0.1s;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+.thought__hebrew {
+  font-size: clamp(30px, 2.9vw, 42px);
+  line-height: 1.15;
+}
+
+.thought__said {
+  margin-top: 1px;
+  font-size: 18.5px;
+  font-style: italic;
+  line-height: 1.3;
+  color: var(--soft);
+}
+
+.thought .book__title {
+  font-size: clamp(34px, 3.5vw, 52px);
+}
+
+.thought .prose {
+  margin-top: 16px;
+}
+
+.quote {
+  margin: 24px 0 0;
+  padding: 2px 0 3px 20px;
+  border-left: 2px solid var(--gold);
+}
+
+.quote blockquote,
+.thought__answer {
+  margin: 0;
+}
+
+.quote [lang="he"] {
+  font-family: var(--hebrew);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: right;
+  color: var(--cream);
+}
+
+.quote__en {
+  font-size: 20px;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.quote [lang="he"] + .quote__en {
+  margin-top: 10px;
+}
+
+.quote figcaption,
+.thought__also,
+.thought__note {
+  margin-top: 10px;
+  font-size: 16.5px;
+  line-height: 1.4;
+  color: var(--soft);
+}
+
+.quote a,
+.thought__also a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-decoration-color: rgb(224 189 124 / 0.4);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.thought__also {
+  margin-top: 14px;
+}
+
+.thought__also [lang="he"] {
+  font-family: var(--hebrew);
+  color: var(--text);
+}
+
+.thought .rows {
+  margin-top: 24px;
+}
+
+.thought section .rows {
+  margin-top: 10px;
+}
+
+.thought__ask {
+  text-wrap: pretty;
+}
+
+.thought__who {
+  margin-top: 16px;
+  font-size: 19.5px;
+  line-height: 1.4;
+  color: var(--soft);
+}
+
+.thought__answer {
+  margin-top: 12px;
+  font-family: var(--display);
+  font-size: clamp(26px, 2.35vw, 34px);
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: pretty;
+  color: var(--cream);
+}
+
+.quote--small {
+  margin-top: 26px;
+}
+
+.quote--small [lang="he"] {
+  font-size: 18.5px;
+  color: var(--text);
+}
+
+/* What there is to do with the letters, under them. */
+.try {
+  position: fixed;
+  z-index: 25;
+  left: calc((100% - min(52%, 780px) + 70px) / 2);
+  bottom: calc(18px + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - min(52%, 780px) + 40px);
+  padding: 3px 5px 3px 18px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(-50%, 14px, 0);
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.5s var(--ease),
+    visibility 0s linear 0.5s;
+}
+
+.try.is-shown {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(-50%, 0, 0);
+  transition:
+    opacity 0.7s var(--ease),
+    transform 0.8s var(--ease),
+    visibility 0s;
+}
+
+.try__hint {
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.22;
+  text-wrap: balance;
+  color: var(--cream);
+}
+
+/* The hand that shows it: a ring of light, that closes when it presses. */
+.ghost {
+  position: fixed;
+  z-index: 24;
+  left: -29px;
+  top: -29px;
+  width: 58px;
+  height: 58px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.ghost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid rgb(255 236 196 / 0.95);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 226 160 / 0.42), rgb(255 226 160 / 0.08));
+  box-shadow:
+    0 0 0 1px rgb(40 24 10 / 0.35),
+    0 0 26px rgb(255 214 140 / 0.5);
+  transition: transform 0.28s var(--ease);
+}
+
+.ghost.is-shown {
+  opacity: 1;
+}
+
+.ghost.is-down::before {
+  transform: scale(0.62);
 }
 
 /* ------------------------------------------------------------ an open book */
@@ -1648,6 +2293,37 @@ input::-webkit-search-cancel-button {
   margin: 22px 0 4px;
 }
 
+/* Where the case of each Rebbe leads. */
+.group__room a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0 10px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 18px;
+  line-height: 1.3;
+  text-decoration: none;
+  color: var(--cream);
+  transition:
+    padding 0.35s var(--ease),
+    background-color 0.3s;
+}
+
+.group__room .icon {
+  flex: none;
+  color: var(--gold);
+}
+
+.group__room b {
+  font-weight: 500;
+}
+
+.group__room a > :last-child {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--gold);
+}
+
 .entry {
   position: relative;
   display: grid;
@@ -1894,6 +2570,9 @@ button.pill[aria-expanded="true"]::after {
 /* -------------------------------------------------- without the picture */
 
 .no-webgl .foot,
+.no-webgl .seek,
+.no-webgl .ways,
+.no-webgl .try,
 .no-webgl #light,
 .no-webgl .book__window,
 .no-webgl #sheet-index [data-close] {
@@ -1978,6 +2657,176 @@ button.pill[aria-expanded="true"]::after {
 
   .card .plate {
     padding-inline: 18px;
+  }
+
+  .way__row {
+    height: 46px;
+    padding: 0 13px 0 10px;
+    gap: 8px;
+  }
+
+  .way__say {
+    font-size: 16px;
+  }
+
+  .way__do {
+    font-size: 13px;
+    letter-spacing: 0.07em;
+  }
+
+  .seek {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "ask" "pick" "foot";
+    width: calc(100% - 20px);
+    max-width: 480px;
+    bottom: calc(10px + var(--safe-bottom));
+    padding: 12px 14px 4px;
+  }
+
+  .seek__head {
+    justify-content: space-between;
+  }
+
+  .seek__ask {
+    margin-top: 9px;
+  }
+
+  .seek__what {
+    font-size: 16px;
+  }
+
+  .seek__clue {
+    min-height: 5em;
+    font-size: 18.5px;
+  }
+
+  .seek__pick {
+    min-height: 66px;
+    margin-top: 9px;
+    padding: 9px 0;
+    border-top: 1px solid var(--hair);
+    border-left: 0;
+  }
+
+  .seek__book .card__title {
+    font-size: 21px;
+  }
+
+  .seek__book .card__line {
+    margin-top: 2px;
+  }
+
+  .seek__foot {
+    justify-content: space-between;
+    border-top: 1px solid var(--hair);
+  }
+
+  .word {
+    padding-inline: 5px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+
+  .ways {
+    width: 100%;
+    bottom: 0;
+  }
+
+  .ways__head {
+    padding: 0 14px 11px;
+  }
+
+  .ways__head .plate {
+    min-height: 44px;
+    padding-inline: 14px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+  }
+
+  .ways__title {
+    font-size: 32px;
+  }
+
+  .ways__of {
+    font-size: 16.5px;
+  }
+
+  /* The places run off to the side, to be drawn along with a finger. */
+  .ways__list {
+    grid-template-columns: repeat(5, 156px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 14px;
+    scrollbar-width: none;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .ways__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ways__list li {
+    scroll-snap-align: start;
+  }
+
+  .ways__list button {
+    min-height: 104px;
+    padding: 13px 14px 14px;
+  }
+
+  .thought .book__window {
+    height: 50%;
+  }
+
+  .thought .book__page {
+    min-height: 50%;
+  }
+
+  .thought .book__bar {
+    grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 8px;
+  }
+
+  .thought .book__bar .turn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .thought .book__bar .plate {
+    min-height: 48px;
+    font-size: 13.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .thought .book__title {
+    font-size: 33px;
+  }
+
+  .thought__hebrew {
+    margin-top: 8px;
+    font-size: 31px;
+  }
+
+  .thought__answer {
+    font-size: 25.5px;
+  }
+
+  .try {
+    left: 50%;
+    bottom: calc(50% + 8px);
+    max-width: calc(100% - 20px);
+    padding: 1px 4px 1px 14px;
+  }
+
+  .try__hint {
+    font-size: 16.5px;
+  }
+
+  .group__room a > :last-child {
+    display: none;
   }
 
   .bays {
@@ -2147,9 +2996,183 @@ button.pill[aria-expanded="true"]::after {
     display: none;
   }
 
-  .card {
+  .deck {
     justify-self: start;
-    width: min(480px, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .way {
+    grid-template-columns: 0fr;
+    grid-template-rows: none;
+    transition:
+      grid-template-columns 0.55s var(--ease),
+      opacity 0.45s;
+  }
+
+  .way.is-shown {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+
+  .way__fold {
+    min-width: 0;
+  }
+
+  .way__row {
+    height: 100%;
+    padding: 0 12px;
+    border-top: 0;
+    border-left: 1px solid var(--hair);
+  }
+
+  .way__say {
+    display: none;
+  }
+
+  .way__do {
+    font-size: 13px;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+  }
+
+  .way--strong .way__do {
+    padding: 7px 10px 5px;
+  }
+
+  /* The search stands beside the books, not under them. */
+  .seek {
+    left: calc(10px + var(--safe-left));
+    top: calc(var(--bar) + var(--safe-top));
+    bottom: calc(10px + var(--safe-bottom));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "ask" "pick" "foot";
+    grid-template-rows: auto 1fr auto auto;
+    align-items: start;
+    width: 316px;
+    padding: 10px 14px 2px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    transform: translate3d(-26px, 0, 0);
+  }
+
+  .is-seeking .seek {
+    transform: none;
+  }
+
+  .seek__head {
+    justify-content: space-between;
+  }
+
+  .seek__ask {
+    margin-top: 7px;
+  }
+
+  .seek__what {
+    font-size: 15px;
+  }
+
+  .seek__clue {
+    min-height: 0;
+    font-size: 17.5px;
+  }
+
+  .seek__pick {
+    min-height: 56px;
+    margin-top: 6px;
+    padding: 5px 0;
+    border-top: 1px solid var(--hair);
+    border-left: 0;
+  }
+
+  .seek__book .card__title {
+    font-size: 19px;
+    white-space: normal;
+  }
+
+  .seek .plate {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+
+  .seek__foot {
+    justify-content: space-between;
+    border-top: 1px solid var(--hair);
+  }
+
+  .word {
+    min-height: 42px;
+    padding-inline: 4px;
+    font-size: 12.5px;
+    letter-spacing: 0.05em;
+  }
+
+  .ways__head {
+    padding-bottom: 8px;
+  }
+
+  .ways__title {
+    font-size: 27px;
+  }
+
+  .ways__of {
+    font-size: 15.5px;
+  }
+
+  .ways__head .plate {
+    min-height: 42px;
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+
+  .ways__list button {
+    gap: 1px;
+    padding: 7px 11px 8px;
+  }
+
+  .ways__hebrew {
+    font-size: 18px;
+  }
+
+  .ways__name {
+    font-size: 15px;
+  }
+
+  .ways__list button::after {
+    top: 13px;
+    right: 10px;
+  }
+
+  .thought .book__title {
+    font-size: 31px;
+  }
+
+  .thought__hebrew {
+    font-size: 27px;
+  }
+
+  .thought__answer {
+    font-size: 24px;
+  }
+
+  .thought .book__bar {
+    grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+
+  .thought .book__bar .turn {
+    width: 46px;
+    height: 46px;
+  }
+
+  .try {
+    left: calc((44% + 40px) / 2);
+    bottom: calc(10px + var(--safe-bottom));
+    max-width: calc(44% + 10px);
+    padding: 0 3px 0 12px;
+  }
+
+  .try__hint {
+    font-size: 15.5px;
   }
 
   .card__face {

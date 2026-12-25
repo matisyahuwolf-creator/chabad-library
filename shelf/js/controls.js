@@ -4,6 +4,7 @@
 // In the hall a drag looks round, as if one had hold of the room; a tap on the floor walks
 // there and a tap on a bay walks into it; holding still walks on for as long as it is held;
 // the wheel and a pinch step nearer or back. Before a case, a finger runs along the books.
+// Before an idea in one of the secret rooms, whatever is done is done to the letters.
 
 import { haptic } from "./haptics.js"
 import { LOW, clamp, damp, lerp } from "./util.js"
@@ -13,6 +14,7 @@ const DEG = Math.PI / 180
 const SLOP = { mouse: 5, touch: 9, pen: 7 } // pixels a tap may stray
 const HOLD = 300 // milliseconds until holding still is walking
 const FINGER = 0.012 // metres added round a book for a fingertip
+const TAP = 350 // and until a press on the letters is no longer a tap
 const FASTER = 1.75
 const MIDDLE = [0.17, 0.09] // how far to each side the middle goes: over one page, over two
 
@@ -21,7 +23,8 @@ const MIDDLE = [0.17, 0.09] // how far to each side the middle goes: over one pa
  * @param app     the page: where the visitor is, and everything they can do (main.js)
  */
 export function createControls(canvas, app) {
-  const { walk, world } = app
+  const { walk, world, finger } = app
+  const thought = document.getElementById("thought")
   const fingers = new Map()
   const keys = new Set()
   const glide = { x: 0, y: 0 } // what is left of the last sweep of a look, pixels a second
@@ -39,8 +42,13 @@ export function createControls(canvas, app) {
 
   /* ---------------------------------------------------------------- pointer */
 
+  /** Whether one stands at a place in a secret room: before an idea, or at the table. */
+  const placed = () => app.mode === "stage" || app.mode === "table"
+  const looks = () => app.mode === "hall" || app.mode === "table"
+
   function drop() {
     clearTimeout(holding)
+    finger.on = false
     if (drag?.kind === "walk") walk.steer(0, 0)
     if (drag) {
       try {
@@ -83,9 +91,14 @@ export function createControls(canvas, app) {
       x: event.clientX,
       y: event.clientY,
       time: event.timeStamp,
+      began: event.timeStamp,
       speedX: 0, // pixels a second, smoothed
       speedY: 0,
       copy: null,
+    }
+    if (mode === "stage") {
+      drag.kind = "touch"
+      Object.assign(finger, { on: true, over: !touch, x: event.clientX, y: event.clientY })
     }
     if (mode !== "hall") return
     const seen = world.under(event.clientX, event.clientY, touch ? FINGER : 0)
@@ -121,6 +134,11 @@ export function createControls(canvas, app) {
         hover = [event.clientX, event.clientY]
         hoverStale = true
       }
+      return
+    }
+    if (drag.kind === "touch") {
+      finger.x = event.clientX
+      finger.y = event.clientY
       return
     }
     const dx = event.clientX - drag.x
@@ -186,6 +204,9 @@ export function createControls(canvas, app) {
         app.turn(Math.sign(dx) === app.dir ? 1 : -1)
         app.giveWay()
       }
+    } else if (was.kind === "touch") {
+      const far = Math.hypot(event.clientX - was.startX, event.clientY - was.startY)
+      finger.tap = far < (SLOP[was.type] ?? 9) && event.timeStamp - was.began < TAP
     } else if (!was.kind) {
       if (was.mode === "reading") pressPage(event, was)
       else if (was.mode === "hall") press(event, was)
@@ -201,6 +222,7 @@ export function createControls(canvas, app) {
   canvas.addEventListener("pointerleave", () => {
     hover = null
     hoverStale = false
+    finger.over = false
     world.marker.at(null)
     canvas.classList.remove("is-pointing")
   })
@@ -209,7 +231,8 @@ export function createControls(canvas, app) {
   function press(event, { touch }) {
     const seen = world.under(event.clientX, event.clientY, touch ? FINGER : 0)
     const { copy, floor, side } = seen
-    if (copy && app.near) {
+    if (seen.room || seen.door) app.secrets?.press(seen)
+    else if (copy && app.near) {
       if (!touch || copy === app.chosen) app.take(copy)
       else app.choose(copy, { tick: true })
     } else if (copy) {
@@ -247,13 +270,18 @@ export function createControls(canvas, app) {
     if (!hover || drag) return
     let pointing = false
     let place = null
+    if (app.mode === "stage") {
+      finger.over = true
+      ;[finger.x, finger.y] = hover
+    } else finger.over = false
     if (app.mode === "reading") pointing = world.hand.readerSide(...hover) !== 0
     else if (app.mode === "hall" && !app.sheet) {
-      const { copy, floor, deep, side } = world.under(...hover)
+      const { copy, floor, deep, side, door, spot } = world.under(...hover)
       if (copy) {
         pointing = true
         if (app.near) app.choose(copy)
-      } else if (floor) place = standing(...floor)
+      } else if (door || spot) pointing = true
+      else if (floor) place = standing(...floor, walk.door)
       else pointing = deep && !app.standsAt(side)
     }
     if (place && Math.hypot(place[0] - walk.x, place[1] - walk.z) < 0.7) place = null
@@ -321,6 +349,8 @@ export function createControls(canvas, app) {
         if (!event.ctrlKey) sweep(dx, dy)
       } else if (app.mode === "held") {
         document.getElementById("book").scrollTop += dy
+      } else if (placed()) {
+        thought.scrollTop += dy
       } else {
         app.stirred()
         if (event.ctrlKey) walk.push(-dy * 0.012)
@@ -373,13 +403,29 @@ export function createControls(canvas, app) {
       return
     }
     if (app.mode === "held") return
+    const { secrets } = app
     if (/^[1-7]$/.test(event.key)) {
-      app.visit(Number(event.key) - 1)
+      if (secrets?.inside) secrets.goTo(Number(event.key))
+      else app.visit(Number(event.key) - 1)
+      return
+    }
+    if (placed()) {
+      const does = {
+        ArrowLeft: () => secrets.step(-1),
+        ArrowRight: () => secrets.step(1),
+        ArrowUp: () => (thought.scrollTop -= 60),
+        ArrowDown: () => (thought.scrollTop += 60),
+        Enter: () => secrets.show(),
+        " ": () => secrets.show(),
+      }[event.key]
+      if (!does || ((event.key === "Enter" || event.key === " ") && onControl)) return
+      event.preventDefault()
+      if (!held) does()
       return
     }
     if ((event.key === "Enter" || event.key === " ") && !onControl) {
       event.preventDefault()
-      if (held) return
+      if (held || secrets?.inside) return
       if (app.near && app.chosen) app.take(app.chosen)
       else if (!app.near) app.enter()
       return
@@ -439,10 +485,10 @@ export function createControls(canvas, app) {
       }
       if (drag?.kind === "walk") app.strolled()
       if (glide.x || glide.y) {
-        if (app.mode === "hall") look(glide.x * dt, glide.y * dt, "touch")
+        if (looks()) look(glide.x * dt, glide.y * dt, "touch")
         glide.x = damp(glide.x, 0, 4.2, dt)
         glide.y = damp(glide.y, 0, 5.5, dt)
-        if (Math.hypot(glide.x, glide.y) < 4 || app.mode !== "hall") glide.x = glide.y = 0
+        if (Math.hypot(glide.x, glide.y) < 4 || !looks()) glide.x = glide.y = 0
       }
       if ((hoverStale || moved) && hover) rest()
     },

@@ -5,6 +5,8 @@
 //   bay-3         before the books of the third Rebbe
 //   tanya         a book in the hand: the slug of a work, or the id of one of its volumes
 //   open-tanya    the same book, lying open
+//   door-3        looking for the way into the secret room behind that Rebbe's case
+//   room-3        in it (secrets.js has the places inside)
 //   index, about  a sheet over whatever was there
 //
 // Going from one of these to another takes time: a book has to be put back before one can
@@ -12,15 +14,17 @@
 // down at once, and `direct` does the next thing toward it whenever the hands are free.
 
 import { createBars } from "./bars.js"
+import { createChamber } from "./chamber.js"
 import { createControls } from "./controls.js"
 import { makeCopies } from "./copies.js"
-import { TURN } from "./hallmaterials.js"
+import { SIDES, TURN } from "./hallmaterials.js"
 import { haptic } from "./haptics.js"
 import { loadHyphens } from "./hyphens.js"
 import { PAGE_FONTS, polish } from "./pages.js"
 import { Reading, SIZES } from "./reading.js"
+import { createSecrets, placeIn } from "./secrets.js"
 import { Texts } from "./texts.js"
-import { createUI } from "./ui.js"
+import { createUI, whichOf } from "./ui.js"
 import { LOW, clamp, damp, prefersReducedMotion, smoothstep } from "./util.js"
 import { Walk, outTo, standing } from "./walk.js"
 import { World } from "./world.js"
@@ -46,6 +50,17 @@ async function loadCatalog() {
   return data
 }
 
+/** What is in the seven secret rooms. If it cannot be had, the library does without them. */
+async function loadRooms() {
+  try {
+    const response = await fetch("data/rooms.json")
+    const data = response.ok ? await response.json() : null
+    return data?.rooms?.length === SIDES ? data : null
+  } catch {
+    return null
+  }
+}
+
 function catalogBase() {
   const base = document.querySelector('meta[name="shelf:catalog-base"]')?.content || "catalog/"
   return base.endsWith("/") ? base : base + "/"
@@ -63,8 +78,14 @@ async function start() {
   const still = prefersReducedMotion()
   const texts = new Texts()
   let data
+  let within = null // what is in the secret rooms
   try {
-    ;[data] = await Promise.all([loadCatalog(), texts.load(), loadHyphens("data/hyphens.json")])
+    ;[data, within] = await Promise.all([
+      loadCatalog(),
+      loadRooms(),
+      texts.load(),
+      loadHyphens("data/hyphens.json"),
+    ])
   } catch (error) {
     body.classList.remove("is-loading")
     const notice = document.getElementById("notice")
@@ -87,6 +108,8 @@ async function start() {
   let reading = null
   let bars = null
   let controls = null
+  let secrets = null
+  let chamber = null
 
   const app = {
     walk,
@@ -97,15 +120,21 @@ async function start() {
     chosen: null, // the book pointed at
     bound: null, // where to walk once the hands are free: { side, near }
     leaping: false,
+    finger: { on: false, over: false, tap: false, x: 0, y: 0 }, // what touches the letters
     pointerX: 0,
     pointerY: 0,
     turned: 0, // how far the book in the hand has been turned round
     turning: 0,
 
-    /** "hall", "held" or "reading". */
+    /** "hall", "held" or "reading"; in a secret room before an idea "stage", or "table". */
     get mode() {
-      if (!this.copy) return world?.hand.copy ? "held" : "hall"
-      return this.read ? "reading" : "held"
+      if (this.copy) return this.read ? "reading" : "held"
+      if (world?.hand.copy) return "held"
+      const spot = secrets?.spot ?? 0
+      return spot > 4 ? "table" : spot ? "stage" : "hall"
+    },
+    get secrets() {
+      return secrets
     },
     /** Whether the visitor stands before a case, with its books within reach. */
     get near() {
@@ -131,12 +160,15 @@ async function start() {
 
     /** The book `across` places along the row, or `down` rows further. */
     stepTo(across, down) {
+      if (world.doors.how(where.side)) return
       const next = app.chosen ? neighbour(app.chosen, across, down) : middleOf(where.side)
       if (!next) return
       app.choose(next, { tick: true })
     },
 
+    /** Take a book down, or while one looks for the way in, pull at it. */
     take(copy) {
+      if (secrets?.pull(copy)) return
       app.choose(copy)
       haptic("firm")
       navigate(copy.id)
@@ -163,7 +195,7 @@ async function start() {
 
     /** Walk to a place on the floor. */
     walkTo(place) {
-      const [x, z] = standing(...place)
+      const [x, z] = standing(...place, walk.door)
       const long = Math.hypot(x - walk.x, z - walk.z)
       if (long < 0.3) return
       haptic("light")
@@ -209,6 +241,7 @@ async function start() {
         if (!bars.fold()) close()
       } else if (app.copy) close()
       else if (near && app.chosen) app.choose(null)
+      else if (secrets?.escape()) return true
       else if (near) app.leave()
       else return false
       return true
@@ -288,6 +321,14 @@ async function start() {
     }
   }
 
+  /** Go on to `name` in place of where one is, so that the way back does not lead through it. */
+  function swap(name) {
+    if (name === current()) return
+    replace(name)
+    if (name === current()) apply()
+    else navigate(name)
+  }
+
   /** Close back to `name`, by the browser's own way back if that leads there. */
   function retreat(name) {
     if (trail[trail.length - 1] !== name) {
@@ -313,16 +354,19 @@ async function start() {
 
   /** What the address would be for what lies under a sheet. */
   const beneath = () =>
-    app.copy ? `${app.read ? "open-" : ""}${app.copy.id}` : walk.at >= 0 ? `bay-${walk.at + 1}` : ""
+    app.copy
+      ? `${app.read ? "open-" : ""}${app.copy.id}`
+      : (secrets?.name ?? (walk.at >= 0 ? `bay-${walk.at + 1}` : ""))
 
   function close() {
     haptic("light")
     if (app.sheet) retreat(world ? beneath() : "")
     else if (app.copy && app.read) retreat(app.copy.id)
     else if (app.copy) {
-      // Back to the case it came from, however it was come to.
+      // Back to where it came from, however it was come to: a desk in a room, or its case.
       const last = trail[trail.length - 1]
-      retreat(last === "" || !world ? "" : `bay-${app.copy.side + 1}`)
+      const own = last === "" || !world ? "" : `bay-${app.copy.side + 1}`
+      retreat(secrets?.origin ?? own)
     }
   }
 
@@ -339,28 +383,34 @@ async function start() {
     ui.setSheet(null, { focus: !first })
     const opens = name.startsWith("open-")
     const copy = byId.get(opens ? name.slice(5) : name) ?? null
+    const place = within ? placeIn(name) : null
     const bay = /^bay-([1-7])$/.exec(name)
     const had = app.copy
     app.copy = copy
     app.read = Boolean(copy) && opens
-    document.title = copy ? `${copy.book.title} \u00B7 ${NAME}` : NAME
+    const heading = copy ? copy.book.title : place && !place.door && within.rooms[place.side].title
+    document.title = heading ? `${heading} \u00B7 ${NAME}` : NAME
     if (!world) {
-      withoutHall(copy)
+      withoutHall(copy, place)
       return
     }
     app.bound = null
+    const sought = secrets?.seeking
+    secrets?.heed(place, { copy, unseen: first || Boolean(cameFrom) })
+    const side = bay ? Number(bay[1]) - 1 : place?.door ? place.side : -1
     if (copy) {
       if (copy !== had) app.turned = around(app.turned, Math.PI * 2)
       app.choose(copy)
       const far = walk.at !== copy.side || first
       // Behind the sheet that is just closing, the visitor is brought to the bay itself.
       if (far && (first || cameFrom)) approach(copy.side)
-    } else if (bay) {
-      const side = Number(bay[1]) - 1
-      if (walk.at !== side) {
-        if (first || cameFrom) approach(side)
-        app.bound = { side, near: true }
-      }
+    } else if (side >= 0) {
+      const far = walk.at !== side
+      if (far && (first || cameFrom)) approach(side)
+      // The search takes up more of the window, so that one stands a little otherwise.
+      if (far || sought || secrets?.seeking) app.bound = { side, near: true }
+    } else if (place) {
+      app.choose(null)
     } else if (first) {
       // An address nothing answers to, as of a book that is not here, is the hall's.
       if (name) replace("")
@@ -373,7 +423,7 @@ async function start() {
   /* -------------------------------------------------------------------- moving */
 
   /** Where to stand before a case, so that its books lie in the free part of the window. */
-  const before = (side) => walk.before(side, ui.hallRoom())
+  const before = (side) => secrets?.station(side) ?? walk.before(side, ui.hallRoom())
 
   /** Set out for a place, or for whoever would rather not be moved, be there. */
   function go(station) {
@@ -417,21 +467,22 @@ async function start() {
     }
     if (!copy) {
       if (reading.copy) reading.clear()
-      if (!app.bound) return
+      if (secrets?.direct() || !app.bound) return
       const { side, near: close } = app.bound
       app.bound = null
       go(close ? before(side) : walk.facing(side))
       return
     }
     if (!hand.holding) {
-      if (!hand.copy) {
-        if (walk.at !== copy.side) {
+      const desk = secrets?.deskOf(copy) ?? null
+      if (!hand.copy && !desk) {
+        if (walk.at !== copy.side || walk.apart) {
           go(before(copy.side))
           return
         }
-        if (walk.travelling) return
+        if (walk.travelling || (secrets && !secrets.stands(copy.side))) return
       }
-      hand.take(copy)
+      hand.take(copy, desk)
       reading.hold(copy)
     }
     if (app.read && !hand.wantRead) {
@@ -477,8 +528,46 @@ async function start() {
     },
   })
 
+  // The clues, and the panels of the secret rooms.
+  const does =
+    (what, otherwise = null) =>
+    (...given) =>
+      secrets ? secrets.does[what](...given) : otherwise?.()
+  if (within) {
+    chamber = createChamber({
+      ...within,
+      rebbes,
+      titleOf(which) {
+        const copy = typeof which === "string" ? byId.get(which) : which
+        return { title: copy.book.title, line: whichOf(copy) }
+      },
+      on: {
+        way: does("way"),
+        pull: does("pull"),
+        more: does("more"),
+        help: does("help"),
+        leaveOff: does("leaveOff"),
+        spot: does("spot"),
+        out: does("out"),
+        back: does("back", () => navigate("")),
+        before: does("before"),
+        after: does("after"),
+        ask: does("ask"),
+        book: does("book", () => {}),
+        show: does("show"),
+      },
+    })
+  }
+
   /** Where no picture can be drawn, the index is the library. */
-  function withoutHall(copy) {
+  function withoutHall(copy, place) {
+    if (place) {
+      ui.setHeld(false)
+      ui.setSheet(null)
+      chamber.plain(place.side)
+      return
+    }
+    chamber?.leave()
     if (copy) {
       const { volume } = copy
       const files = (volume?.parts ?? []).map((part) => ({
@@ -528,6 +617,7 @@ async function start() {
     world.resize(innerWidth, innerHeight, devicePixelRatio)
     layOut()
     if (walk.at >= 0 && !walk.travelling && !app.leaping) walk.place(before(walk.at))
+    secrets?.resize()
     walk.see(world.camera)
   }
 
@@ -549,6 +639,7 @@ async function start() {
   function step(dt, elapsed = dt) {
     count++
     quietFor += dt
+    walk.door = world.doorway
     direct()
     covered = app.sheet ? covered + dt : 0
     const moving = !app.leaping && walk.update(dt, still)
@@ -583,7 +674,8 @@ async function start() {
     view.pointerX = app.sheet ? 0 : app.pointerX
     view.pointerY = app.sheet ? 0 : app.pointerY
     view.still = still
-    const stirs = world.update(dt, { moving, view, still })
+    const stirs = world.update(dt, { moving, view, still, touch: secrets?.touch(dt) })
+    secrets?.update(dt)
     // Under a sheet that has come up altogether nothing is seen of the hall.
     const drew = covered < 0.8 && world.draw(stirs || world.missed, elapsed)
     world.missed = covered >= 0.8 && (world.missed || stirs)
@@ -644,6 +736,12 @@ async function start() {
     world = null
     body.classList.remove("is-loading")
     body.classList.add("no-webgl")
+    const doors = within?.rooms.map(({ title }, i) => ({
+      name: `room-${i + 1}`,
+      title,
+      known: true,
+    }))
+    if (doors) ui.setRooms(doors)
     apply({ first: true })
     return
   }
@@ -676,6 +774,12 @@ async function start() {
       press: () => haptic("light"),
     },
   })
+  if (chamber) {
+    const to = { current, navigate, replace, retreat, swap }
+    const { rooms: seven } = within
+    const all = { rooms: seven, rebbes, copies, byId, app, ui, chamber, to, still, go }
+    secrets = createSecrets(all)
+  }
   controls = createControls(canvas, app)
 
   const { hall } = world
@@ -683,6 +787,8 @@ async function start() {
   hall.dayGoal = hall.day
   ui.setLight(hall.day > 0.5)
   resize()
+  // Whoever comes straight to a secret room waits for it behind the curtain.
+  await secrets?.prepare(placeIn(current()))
   apply({ first: true })
   walk.see(world.camera)
   where = walk.where()
@@ -717,7 +823,7 @@ async function start() {
   }
 
   // For looking at the page from the console, and for checking it.
-  window.__library = { app, world, walk, reading, texts, copies, byId, step, navigate }
+  window.__library = { app, world, walk, reading, texts, copies, byId, step, navigate, secrets }
 }
 
 start()

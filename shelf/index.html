@@ -63,9 +63,73 @@
       <!-- Where the visitor is, and the book they are pointing at. -->
       <section class="foot" id="foot" aria-label="Where you are in the hall">
         <p class="hint" id="hint" hidden></p>
-        <div class="card" id="card" hidden></div>
+        <div class="deck" id="deck" hidden>
+          <div class="card" id="card"></div>
+          <button class="way" id="way" type="button"></button>
+        </div>
         <ol class="bays" id="bays" aria-label="Walk to a bay"></ol>
       </section>
+
+      <!-- The search for the three books that open a case. -->
+      <section class="seek" id="seek" aria-labelledby="seek-title" inert>
+        <header class="seek__head">
+          <h2 class="caps" id="seek-title" tabindex="-1">The way in</h2>
+          <p class="seek__count">
+            <span class="seek__marks" id="seek-marks" aria-hidden="true"
+              ><i></i><i></i><i></i
+            ></span>
+            <span id="seek-count"></span>
+          </p>
+        </header>
+        <div class="seek__ask">
+          <p class="seek__what">Three of these books open the case. Which one is this?</p>
+          <p class="seek__clue" id="seek-clue" aria-live="polite"></p>
+        </div>
+        <div class="seek__pick">
+          <div class="seek__book" id="seek-book"></div>
+          <button class="plate" id="seek-pull" type="button" disabled>Pull it</button>
+        </div>
+        <div class="seek__foot">
+          <button class="word" id="seek-more" type="button">Another clue</button>
+          <button class="word" id="seek-open" type="button">Open it for me</button>
+          <button class="word" id="seek-leave" type="button">Step back</button>
+        </div>
+      </section>
+
+      <!-- A secret room, and the places in it. -->
+      <section class="ways" id="ways" aria-labelledby="ways-title" inert>
+        <header class="ways__head">
+          <div>
+            <h2 class="ways__title" id="ways-title" tabindex="-1"></h2>
+            <p class="ways__of" id="ways-of"></p>
+          </div>
+          <button class="plate plate--quiet" id="ways-out" type="button">Back to the hall</button>
+        </header>
+        <ol class="ways__list" id="ways-list" aria-label="In this room"></ol>
+      </section>
+
+      <!-- What is said at one of them. -->
+      <article class="book thought" id="thought" aria-labelledby="thought-title" inert>
+        <div class="book__window" aria-hidden="true"></div>
+        <div class="book__page">
+          <div class="book__body" id="thought-body"></div>
+          <div class="book__bar">
+            <button class="turn" id="thought-before" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M14.5 5l-7 7 7 7" />
+              </svg>
+            </button>
+            <button class="plate plate--quiet" id="thought-back" type="button">Step back</button>
+            <button class="plate" id="thought-after" type="button">Next idea</button>
+          </div>
+        </div>
+      </article>
+      <div class="try" id="try" inert>
+        <p class="try__hint" id="try-hint"></p>
+        <button class="word" id="try-show" type="button">Show me</button>
+      </div>
+      <div class="ghost" id="ghost" aria-hidden="true"></div>
+      <p class="sr-only" id="say" role="status"></p>
 
       <!-- What the book in hand is. -->
       <article class="book" id="book" aria-labelledby="book-title" inert>

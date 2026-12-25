@@ -1,7 +1,7 @@
 // The page round a secret door and the room behind it: the line that says a case is a door, the
 // clues to its three books, the way from idea to idea, what is said of each, and what the Rebbe
 // answered whoever asked him. Ordinary DOM, as in ui.js. What happens when is in secrets.js.
-import { focusOn } from "./ui.js"
+import { KEYHOLE, focusOn } from "./ui.js"
 import { COMPACT, LOW, escapeHtml as esc, theRebbe as the } from "./util.js"
 
 const $ = (id) => document.getElementById(id)
@@ -13,10 +13,6 @@ const ORDINAL = ["first", "second", "third"]
 /** Our own texts, with *words in italics*. */
 const rich = (text) => esc(text).replace(/\*([^*]+)\*/g, "<i>$1</i>")
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1)
-
-const arrow = (path) =>
-  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg>`
-const KEYHOLE = `<svg class="icon way__mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 21V8.6a5.5 5.5 0 0 1 11 0V21zM12 10.4a1.7 1.7 0 0 1 .8 3.2l.7 3.2h-3l.7-3.2a1.7 1.7 0 0 1 .8-3.2z" /></svg>`
 
 /** Where a text was printed, with a link to its page. A few run over two. */
 function sourceOf({ source, page }) {
@@ -57,11 +53,10 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
     if (!next) return
     way.classList.toggle("way--strong", Boolean(next.strong))
     way.disabled = !next.act
-    way.innerHTML = `${KEYHOLE}<span class="way__say">${esc(next.say)}</span>${
+    way.innerHTML = `<span class="way__fold"><span class="way__row">${KEYHOLE}<span class="way__say">${esc(next.say)}</span>${
       next.act ? `<span class="way__do">${esc(next.act)}</span>` : ""
-    }`
+    }</span></span>`
   }
-  way.innerHTML = KEYHOLE
   way.inert = true
   way.addEventListener("click", () => on.way())
 
@@ -72,8 +67,7 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
   const bookLine = $("seek-book")
   let clueNow = ""
   let bookNow = ""
-  let word = ""
-  let wordTill = 0
+  let word = { text: "", till: 0, count: 0, about: "" }
 
   /**
    * The search for the way in: `found` says of each of the three books whether it was found,
@@ -87,7 +81,8 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
       body.classList.toggle("is-seeking", shown)
       seek.inert = !shown
       if (!shown) {
-        clueNow = bookNow = word = ""
+        clueNow = bookNow = ""
+        word.till = 0
         if (held) focusOn(way)
         return
       }
@@ -106,22 +101,24 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
     }
     $("seek-more").hidden = count >= marks.length - 1
     const { chosen } = next
-    const talks = word && performance.now() < wordTill
-    const line = talks ? word : chosen ? chosen.id : ""
-    if (line === bookNow && bookNow) return
-    bookNow = line || "none"
+    // What was said of one book gives way as soon as another is pointed at.
+    word.about ??= chosen?.id ?? ""
+    if (chosen && chosen.id !== word.about) word.till = 0
+    const talks = performance.now() < word.till
+    const line = talks ? `say ${word.count}` : (chosen?.id ?? "none")
+    if (line === bookNow) return
+    bookNow = line
     $("seek-pull").disabled = !chosen
-    bookLine.classList.toggle("is-word", Boolean(talks))
-    if (talks) bookLine.innerHTML = `<p class="seek__word">${esc(word)}</p>`
+    if (talks) bookLine.innerHTML = `<p class="seek__word">${esc(word.text)}</p>`
     else if (chosen) {
       const { title, line: under } = titleOf(chosen)
       bookLine.innerHTML = `<p class="card__title">${esc(title)}</p>${
-        under ? `<p class="card__line">${esc(under)}</p>` : ""
+        under ? `<p class="card__line">${under}</p>` : ""
       }`
     } else {
       bookLine.innerHTML = `<p class="card__line">${
         touch.matches
-          ? "Run a finger along the books. Tap one twice to pull it."
+          ? "Tap a book to see its name. Tap it again to pull it."
           : "Point at a book to see its name. Click to pull it."
       }</p>`
     }
@@ -129,9 +126,7 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
 
   /** Say what came of pulling a book: for whoever looks, and for whoever listens. */
   function say(text) {
-    word = text
-    wordTill = performance.now() + SAID
-    bookNow = ""
+    word = { text, till: performance.now() + SAID, count: word.count + 1, about: null }
     $("say").textContent = text
   }
 
@@ -389,7 +384,13 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
     focusOn($("thought-title"))
   }
 
+  /** Away with it again. */
+  function leave() {
+    setPlace({ inside: false, roaming: false, thinking: false })
+  }
+
   return {
+    leave,
     setWay,
     setSeek,
     say,

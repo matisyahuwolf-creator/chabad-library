@@ -812,6 +812,7 @@ export class Hand {
     this.time = 0
     this.composition = null
     this.covering = 0
+    this.taken = null
   }
 
   /* ------------------------------------------------------------------------ frames */

@@ -121,6 +121,9 @@ uniform vec4 realm; // the line between the two lights over the small city: its 
 ${HELPERS}
 vec3 fallen(vec3 n) { return lit(vLight); }
 ${HEAVEN}
+// What is borrowed from the hall mirrors the room too as it is seen from its own place. A lamp
+// would otherwise run down the narrow edge of a board as a white line.
+#define mirrored(ray, blur) mirroredFrom(vWorld, ray, blur)
 `
 
 /** The courses a wall is laid in: the length and height of a block, how deep its joints are. */

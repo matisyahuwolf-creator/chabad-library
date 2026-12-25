@@ -14,7 +14,6 @@ import { showing } from "./demos.js"
 import { shapeOf, words } from "./forms.js"
 import { haptic } from "./haptics.js"
 import * as THREE from "./three.js"
-import { clamp } from "./util.js"
 import { BESIDE, HALL, LECTERN, LECTERNS } from "./walk.js"
 import { IDLE } from "./world.js"
 
@@ -28,7 +27,8 @@ const GATHERS = 1.2 // seconds before one arrives that the letters begin to gath
 const BRIEF = 0.35 // up to how long a press is a tap
 const DESK = { high: 1.085, tilt: (24 * Math.PI) / 180, over: 0.03 } // the top of a desk
 const ROWS = ["top", "middle", "bottom"]
-const WORDS = { from: 0.125, to: 0.044, by: 0.003 } // how large words stand over the table
+const SIZES = { from: 0.125, to: 0.044, by: 0.003 } // how large words stand over the table
+const SOON = 1 // seconds before one stands before a case that it begins to move
 
 /** What an address says of a secret door or room, or null if it is about something else. */
 export function placeIn(name) {
@@ -48,7 +48,6 @@ const nameOf = ({ side, spot, ask }) => {
   const place = spot === TABLE ? `-meet${ask >= 0 ? `-${ask + 1}` : ""}` : spot ? `-${spot}` : ""
   return `room-${side + 1}${place}`
 }
-const same = (a, b) => a.side === b.side && a.spot === b.spot && a.ask === b.ask
 
 function remembered() {
   try {
@@ -80,7 +79,7 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
   let shape = "" // what the letters over the stage have been asked to be
   let demo = null
   const hand = { ...IDLE }
-  const finger = { on: false, over: false, tap: false, x: 0, y: 0 }
+  const { finger } = app
 
   const title = (side) => rooms[side].title
   const right = (copy) => rooms[copy.side].books.some(({ slug }) => slug === copy.book.slug)
@@ -118,8 +117,8 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
   const roomLines = () =>
     rooms.map((room, side) =>
       known.has(side)
-        ? { name: `#room-${side + 1}`, title: room.title, known: true }
-        : { name: `#door-${side + 1}`, title: "", known: false },
+        ? { name: `room-${side + 1}`, title: room.title, known: true }
+        : { name: `door-${side + 1}`, title: "", known: false },
     )
 
   /* ------------------------------------------------------------ looking for the way in */
@@ -168,7 +167,8 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
 
   /** A book was pulled at, as one tries a handle. False if nothing is being looked for. */
   function pull(copy) {
-    if (!seek || copy.side !== seek.side || ajar >= 0) return false
+    if (!seek || copy.side !== seek.side) return false
+    if (ajar >= 0) return true
     app.choose(copy)
     if (!right(copy)) {
       volumes.pull(copy.index, false)
@@ -243,11 +243,10 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     demo = null
     chamber.setGhost(null)
     if (from && from.copy !== copy) from = null
-    if (place?.door && known.has(place.side)) {
-      to.replace(`bay-${place.side + 1}`)
-      place.found = true
-    }
-    if (place?.door && !place.found) {
+    if (copy && !from) ajar = -1
+    const found = place?.door && known.has(place.side)
+    if (found) to.replace(`bay-${place.side + 1}`)
+    if (place?.door && !found) {
       if (seek?.side !== place.side) {
         seek = { side: place.side, clue: -1, wrong: 0, nudge: 0, helping: 0 }
         nextClue()
@@ -288,22 +287,24 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
       if (want.go) enter()
       return true
     }
-    if (want.on && walk.travelling) return true
-    if (want.on) return true // on one's own feet again: `update` sees to it
+    // On the way in, or on one's own feet again: then `update` sees to it.
+    if (want.on) return true
     if (coming[side] === "failed") {
       want = null
       to.replace(`bay-${side + 1}`)
       return false
     }
-    if (walk.at !== side) {
+    // Some steps off, to see the case move, and it begins to as one gets there.
+    if (walk.at !== side || !walk.apart) {
       go(walk.watching(side, ui.hallRoom()))
       return true
     }
-    if (walk.travelling) return true
+    const { trip } = walk
+    if (walk.travelling && trip.time - trip.gone > SOON) return true
     const room = world.rooms[side]
     if (!room?.ready || (doors.current >= 0 && doors.current !== side)) return true
     if (!doors.wanted(side)) doors.open(side, room.look.door, still)
-    else if (doors.isOpen(side)) enter()
+    else if (doors.isOpen(side) && !walk.travelling) enter()
     return true
   }
 
@@ -323,7 +324,7 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
   /** Where to stand before a case. */
   function station(side) {
     if (ajar === side) return walk.watching(side, ui.hallRoom())
-    return walk.before(side, ui.hallRoom(seek?.side === side ? "seek" : ""))
+    return walk.before(side, ui.hallRoom(seek?.side === side))
   }
 
   /** Where the book on the desk lies, if that is the one that is wanted in the hand. */
@@ -350,19 +351,18 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
 
   /* --------------------------------------------------------------- the letters */
 
-  /** How large words can stand over the table, and how they fall into lines. */
+  /** How large words can stand over the table, how they fall into lines, and where. */
   function setWords(text) {
-    const { left = 0, right: end = 1, top, bottom } = chamber.room(TABLE)
-    const tall = 2 * Math.tan((walk.roomFov * Math.PI) / 360) // of the window, a metre away
-    const [wide, high] = [tall * walk.aspect * (end - left) * 0.86, tall * (bottom - top) * 0.84]
-    let size = WORDS.from
+    const { frame, wide, high } = walk.words(chamber.room(TABLE))
+    const [most, tall] = [wide * 0.86, high * 0.84]
+    let size = SIZES.from
     let lines = null
     do {
-      lines = world.letters.set(text, wide / size)
-      if (lines.high * size <= high && lines.wide * size <= wide) break
-      size -= WORDS.by
-    } while (size > WORDS.to)
-    return [lines, size]
+      lines = world.letters.set(text, most / size)
+      if (lines.high * size <= tall && lines.wide * size <= most) break
+      size -= SIZES.by
+    } while (size > SIZES.to)
+    return { lines, size, frame }
   }
 
   /** Have the letters gather into what belongs to the place one is at. */
@@ -374,7 +374,8 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     }
     const { side, look } = open
     const at = want?.side === side && want.spot ? nameOf(want) : "name"
-    if (at === shape) return
+    // While a book is in the hand they stay as they are.
+    if (at === shape || (shape && app.copy)) return
     // On the way to an idea they wait until one is nearly there.
     const { trip } = walk
     if (shape && want?.spot && (want.go || (trip && trip.time - trip.gone > GATHERS))) return
@@ -390,8 +391,9 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
       letters.show(shapeOf("name", kit), { frame: {}, words: letters.lettersOf(kit.text) })
     } else if (want.spot === TABLE) {
       const said = want.ask < 0 ? rebbes[side].hebrewName : chamber.answers(side)[want.ask].he
-      letters.show(words(kit, ...setWords(said)), {
-        frame: walk.table,
+      const { lines, size, frame } = setWords(said)
+      letters.show(words(kit, lines, size), {
+        frame,
         source: [0.02, 0.83, -3.6],
         words: letters.lettersOf(said),
       })
@@ -518,6 +520,10 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     if (held !== lastHeld?.copy) lastHeld = held && { copy: held, desk: Boolean(deskOf(held)) }
 
     /* ---- the search ---- */
+    if (seek && free && !app.bound && walk.at < 0 && !inBay(here, seek.side)) {
+      to.replace("")
+      seek = null
+    }
     helpOut(dt)
     const seeking = seek && !app.sheet && ajar < 0
     chamber.setSeek(
@@ -651,7 +657,6 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
 
   return {
     does,
-    finger,
     heed,
     direct,
     station,
@@ -665,6 +670,13 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     /** Whether one is in a room, or on the way through its door. */
     get inside() {
       return Boolean(want) || where().room === true
+    },
+    /** Go to a place of the room by its number. */
+    goTo(k) {
+      if (want?.on && k <= TABLE && k !== want.spot) spot(k)
+    },
+    show() {
+      if (grasps() && !demo) does.show()
     },
     /** 1 to 4 before an idea, 5 at the table, 0 anywhere else. */
     get spot() {
@@ -715,5 +727,3 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     },
   }
 }
-
-export { same, clamp }

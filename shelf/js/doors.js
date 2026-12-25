@@ -47,6 +47,10 @@ export class Doors {
     const door = this.list[side]
     return Boolean(door?.goal && door.at > 0.86)
   }
+  /** Whether a door is to stand open, however far it has come. */
+  wanted(side) {
+    return this.list[side]?.goal > 0
+  }
   /** The door that stands open or is on the move, or -1. */
   get current() {
     return this.list.findIndex((door) => door.at > 0 || door.goal > 0)
