@@ -6,7 +6,7 @@ The full title is *Haggadah Shel Pesach im Likkutei Ta'amim u'Minhagim*, the Pas
 
 For each passage and each act of the Seder the notes cite sources among earlier and later authorities, summarize the relevant laws, and give reasons for the practice. They compare the wording of the text with other versions of the Haggadah. In places the Rebbe adds an explanation of his own. The notes also record Chabad customs. Some are kept by chassidim at large and others were particular to the household of the Rebbes.
 
-The Rebbe prepared the work while directing Kehot, the Chabad publishing house, and it was first printed in Brooklyn in 5706 (1946). Editions from 5733 (1973) onward append *biurim* (explanations) from his talks and letters on the Haggadah. It is widely used at the Seder in Chabad homes and is studied in preparation for the festival.
+The Rebbe prepared the work while directing Kehot, the Chabad publishing house, and it was first printed in Brooklyn in 5706 (1946). Later editions added further notes, and the current two-volume edition appends *biurim* (explanations) from his talks and letters on the Haggadah. It is widely used at the Seder in Chabad homes and is studied in preparation for the festival.
 
 ## Hadranim al HaRambam v'Shas
 
@@ -52,11 +52,11 @@ The editorial committee Vaad Hanachos b'Lahak prepares these volumes as part of 
 
 Unlike the discourses in *Sefer HaMaamarim Melukat*, most of these were not edited by the Rebbe. The text is based on recordings and on *hanachos*, the written records made by listeners. Discourses said on Shabbos and festivals, when recording is not permitted, rest on what listeners reconstructed from memory.
 
-A distinct series, also printed in volumes of its own, is *Basi LeGani* ("I have come into My garden"). The last series of discourses by the Frierdiker Rebbe, the Rebbe's father-in-law and predecessor, opens with these words and runs to twenty chapters. Its first part was issued for study on 10 Shevat 5710 (1950), which became the day of his passing. Each year for that date the Rebbe delivered a maamar on one chapter, beginning in 5711 (1951) with the discourse that marked his acceptance of leadership. After twenty years he began again. Chassidim continue to study the chapter of the year in turn.
+A distinct series, also printed in volumes of its own, is *Basi LeGani* ("I have come into My garden"). The last series of discourses by the Frierdiker Rebbe, the Rebbe's father-in-law and predecessor, opens with these words and runs to twenty chapters. Its first part was issued for study on 10 Shevat 5710 (1950), which became the day of his passing. Each year for that date the Rebbe expounded one chapter, beginning in 5711 (1951) with the maamar that marked his acceptance of leadership. After twenty years he began again. Chassidim continue to study the chapter of the year in turn.
 
 ## Likkutei Sichos
 
-A *sicha* is a talk, but the pieces in *Likkutei Sichos* are written essays and not transcripts. An editorial team reworked what the Rebbe had said, and he then reviewed and corrected the text. The essays first appeared as weekly booklets in 5718 (1958). In the first four volumes there is generally one essay for each weekly Torah portion. From the fifth volume on, each volume covers one of the five books of the Torah, with several essays for each portion and for the festivals. Most volumes end with supplements of letters and additional talks.
+A *sicha* is a talk, but the pieces in *Likkutei Sichos* are written essays and not transcripts. An editorial team reworked what the Rebbe had said, and he then reviewed and corrected the text. The essays first appeared as weekly booklets in 5718 (1958). The first four volumes go through the Torah twice, generally with one essay for each weekly portion. From the fifth volume on, each volume covers one of the five books of the Torah, with several essays for each portion and for the festivals. Most volumes end with supplements of letters and additional talks.
 
 A typical essay starts from a specific text, such as a verse, a comment of the classic commentator Rashi, a passage of the Talmud or a ruling of Maimonides. It raises a series of questions about the wording and logic of that text and then sets out one explanation that resolves them. Often it goes on to the inner meaning of the subject according to Chassidus and closes with a conclusion for the service of G-d. Footnotes give sources and side discussions.
 
@@ -86,7 +86,7 @@ The transcripts were first published as a set in 5748 (1988). A new edition is n
 
 ## Igros Kodesh
 
-*Igros Kodesh* ("holy letters") prints the Rebbe's Hebrew and Yiddish correspondence in order of date. Each letter is numbered, and notes give sources and cross-references. Names and personal details of private correspondents are often omitted. Every volume closes with indexes, and some open with an editor's introduction. The earliest letters predate the Rebbe's leadership; most were written after 5710 (1950).
+*Igros Kodesh* ("holy letters") prints the Rebbe's Hebrew and Yiddish correspondence in order of date. Each letter is numbered, and notes give sources and cross-references. Names and personal details of private correspondents are often omitted. The volumes close with indexes, and some open with an editor's introduction. The earliest letters predate the Rebbe's leadership; most were written after 5710 (1950).
 
 The letters are of several kinds. Many are replies to individuals who wrote to him about personal matters. Others are exchanges with rabbis and scholars on points of Talmud, Jewish law and Chassidus, or letters to communal workers and public figures about current Jewish concerns. The set also includes the *michtavim klaliyim* ("general letters") that the Rebbe addressed to Jews everywhere before the festivals. Where one text was sent to many people, it is printed once, followed by those personal additions that are of general interest.
 

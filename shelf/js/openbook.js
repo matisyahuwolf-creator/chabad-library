@@ -20,6 +20,7 @@ const ROWS = 8 // strips of the turning leaf, foot to head
 const EDGE_K = 0.17 // page-edge texture: repeats per centimetre of thickness, as on the shelf
 const HINGE_GAP = 0.09 // the joint: cloth alone between a board and the spine piece
 const STRIP = 0.07 // thickness of the spine piece
+const TURN_IN = 0.25 // how far under the pages the turned-in cloth of a board runs
 const LIFT = 0.02 // how far the sewn backs of the pages stand off the spine piece
 const THIN = 0.035 // a single leaf lying on a board
 const TURN_TIME = 0.82 // seconds for one leaf to cross
@@ -52,7 +53,9 @@ export function bookParts(dims, format) {
     t: dims.t,
     closed,
     open,
-    leaf: { w: boardWidth - square, h: dims.h - square * 2 },
+    // A wrapper's pages stop just short of its fore-edge: standing shut they are
+    // rooted a little back from the fold, and must not show past the wrapper.
+    leaf: { w: boardWidth - square - (wrapper ? 0.1 : 0), h: dims.h - square * 2 },
   }
 }
 
@@ -115,7 +118,7 @@ function solid(groups) {
  * A cover board in its own frame: hinge along Y at X = 0, lying toward `side`,
  * outside face at Z = 0 and the pasted-down endpaper at Z = board.
  * `uHinge` is where the cover art has its hinge edge (0 or 1).
- * Materials: 0 outside, 1 inside, 2 edges.
+ * Materials: 0 outside, 1 the endpaper inside, 2 edges and the cloth turned in.
  */
 function boardGeometry(parts, side, uHinge) {
   const x0 = side * HINGE_GAP
@@ -149,13 +152,46 @@ function boardGeometry(parts, side, uHinge) {
     ],
     [0, 0, 1],
   )
+  // Inside, the cloth is turned in over the head, the tail and the fore-edge, and the
+  // endpaper is pasted down within it. The margin that shows round the pages is cloth,
+  // as it is on the book standing on the shelf.
+  const turn = parts.square + TURN_IN
+  const xi = side * (parts.boardWidth - turn)
+  const ui = (parts.boardWidth - turn - HINGE_GAP) / (parts.boardWidth - HINGE_GAP)
+  const vi = turn / h
   quad(
     inner,
     [
-      [x0, 0, b],
-      [x1, 0, b],
-      [x1, h, b],
-      [x0, h, b],
+      [x0, turn, b],
+      [xi, turn, b],
+      [xi, h - turn, b],
+      [x0, h - turn, b],
+    ],
+    [0, 0, 1],
+    [0, vi, ui, vi, ui, 1 - vi, 0, 1 - vi],
+  )
+  for (const [ya, yb] of [
+    [0, turn],
+    [h - turn, h],
+  ]) {
+    quad(
+      edge,
+      [
+        [x0, ya, b],
+        [x1, ya, b],
+        [x1, yb, b],
+        [x0, yb, b],
+      ],
+      [0, 0, 1],
+    )
+  }
+  quad(
+    edge,
+    [
+      [xi, turn, b],
+      [x1, turn, b],
+      [x1, h - turn, b],
+      [xi, h - turn, b],
     ],
     [0, 0, 1],
   )
@@ -419,15 +455,21 @@ export class OpenBook {
     }
     this.cloth = cloth
     this.casterMaterial = caster
+    // A pile of pages throws its shadow from its top as well as from its far sides.
+    // Thrown from the sides alone, the shadow stands a little off the pile, and the
+    // strip between them goes dark under a leaf in the air and light again the moment
+    // the leaf lands and becomes the top of the pile.
+    this.pileCaster = caster.clone()
+    this.pileCaster.shadowSide = THREE.DoubleSide
     this.blank = null
     this.endpaper = null
 
     const group = new THREE.Group()
     this.group = group
-    const add = (mesh, parent = group) => {
+    const add = (mesh, parent = group, casting = caster) => {
       mesh.receiveShadow = true
       mesh.frustumCulled = false
-      const shadow = new THREE.Mesh(mesh.geometry, caster)
+      const shadow = new THREE.Mesh(mesh.geometry, casting)
       shadow.castShadow = true
       shadow.frustumCulled = false
       mesh.add(shadow)
@@ -465,7 +507,8 @@ export class OpenBook {
         [0, n * 6, 0],
         [n * 6, n * 12 + 6, 1],
       ])
-      const mesh = add(new THREE.Mesh(geometry, [this.materials.tops[which], this.materials.edge]))
+      const materials = [this.materials.tops[which], this.materials.edge]
+      const mesh = add(new THREE.Mesh(geometry, materials), group, this.pileCaster)
       return { geometry, mesh }
     })
     {
@@ -911,6 +954,7 @@ export class OpenBook {
     this.blank = this.endpaper = null
     const materials = this.materials
     for (const material of [
+      this.pileCaster,
       ...materials.tops,
       ...materials.leaf,
       materials.edge,
@@ -921,7 +965,8 @@ export class OpenBook {
       material.dispose()
     }
     this.group.traverse((object) => {
-      if (object.isMesh && object.material !== this.casterMaterial) object.geometry.dispose()
+      const casting = object.material === this.casterMaterial || object.material === this.pileCaster
+      if (object.isMesh && !casting) object.geometry.dispose()
     })
     this.group.removeFromParent()
   }

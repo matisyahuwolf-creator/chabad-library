@@ -2,7 +2,7 @@
 
 ## Shut Tzemach Tzedek
 
-*Shut* abbreviates the Hebrew for "questions and answers": each responsum is a written reply to a question of Jewish law. The Tzemach Tzedek wrote such replies for about fifty years. Nearly all went to town rabbis in White Russia (Belarus), Lithuania and Ukraine who had questions they could not settle. The responsa are arranged by the four sections of the *Shulchan Aruch*, the standard code of Jewish law: Orach Chaim (daily and festival observance), Yoreh De'ah (dietary and ritual law), Even HaEzer (marriage and divorce) and Choshen Mishpat (monetary law).
+*Shut* abbreviates the Hebrew for "questions and answers": each responsum is a written reply to a question of Jewish law. The Tzemach Tzedek wrote such replies for about fifty years. Nearly all went to town rabbis with questions they could not settle, many in White Russia (Belarus), Lithuania and Ukraine. The responsa are arranged by the four sections of the *Shulchan Aruch*, the standard code of Jewish law: Orach Chaim (daily and festival observance), Yoreh De'ah (dietary and ritual law), Even HaEzer (marriage and divorce) and Choshen Mishpat (monetary law).
 
 He often ends a responsum, especially on marriage or divorce, by asking that it be followed only if other recognized rabbis agree. Most have come down in his own manuscript volumes, which record his replies without the questioner's name. Other volumes were lost, some in fires in Lubavitch; the introduction to the 1990s edition estimates that more was lost than was printed.
 
@@ -12,7 +12,7 @@ The first edition appeared in Vilna between 1871 and 1884; its publishers gave t
 
 Two bodies of legal writing stand beside the responsa in the *Tzemach Tzedek* series. The *Piskei Dinim* ("legal decisions") follow the order of the *Shulchan Aruch*, the standard code of Jewish law. The *Chiddushim al HaShas* ("novellae on the Talmud") are interpretations keyed to the Mishnah and Talmud, beginning with tractate Berachos. The Tzemach Tzedek began writing such notes in his youth, under his grandfather the Alter Rebbe, and continued all his life, in volumes of their own.
 
-Despite the title, much of the *Piskei Dinim* is discussion. A piece starts from the wording of the code or a commentator and tests it against the Talmud and medieval authorities. In parts of Yoreh De'ah, the section on dietary and ritual law, the text is laid out as a code, in numbered paragraphs with sources in parentheses. Some passages recur among the responsa, where he wrote out the same discussion.
+Much of the *Piskei Dinim* is discussion rather than bare ruling. A piece often starts from the wording of the code or a commentator and tests it against the Talmud and medieval authorities. In parts of Yoreh De'ah, the section on dietary and ritual law, the text is laid out as a code, in numbered paragraphs with sources in parentheses. Some passages recur among the responsa as well.
 
 The *Chiddushim* were printed in Vilna in 5638 (1878), brought to press by his sons and grandsons. The *Piskei Dinim* followed in two parts in 5644 (1884), with responsa and novellae found too late for the earlier volumes. In 5752 (1992) Kehot, the Chabad publishing house, re-typeset the *Piskei Dinim* in square Hebrew type, with corrections and additions from his manuscripts.
 
@@ -24,11 +24,11 @@ The notes in *Likkutei Torah* supply references and add comments and explanation
 
 ## Or HaTorah
 
-*Or HaTorah* was printed from the Tzemach Tzedek's manuscripts of his Chassidic discourses and notes. He delivered a *maamar*, a formal Chassidic discourse, every Shabbos (Sabbath) and festival and wrote down its content himself, as his grandfather the Alter Rebbe had rarely done. He kept some volumes by year and others by the order of Scripture, and most of the printed series follows the latter. Within each weekly Torah portion, discourses stand under their opening verses, and festival discourses accompany the portions read in that season.
+*Or HaTorah* was printed from the Tzemach Tzedek's manuscripts of his Chassidic discourses and notes. He regularly delivered *maamarim*, formal Chassidic discourses, on Shabbos (Sabbath) and festivals and wrote down their content himself, as his grandfather the Alter Rebbe had rarely done. He kept some volumes by year and others by the order of Scripture, and most of the printed series follows the latter. Within each weekly Torah portion, discourses stand under their opening verses, and festival discourses accompany the portions read in that season.
 
 Some pieces expound a verse at length in the manner of Chabad Chassidus. Others are brief notes listing where the verse is treated in the Talmud, Midrash, Zohar, Kabbalistic works and Chassidic discourses. With them are printed his summaries of, and glosses on, discourses in *Likkutei Torah*, the Alter Rebbe's collection that he edited.
 
-The title ("light of the Torah") was chosen by the first publisher, who printed a volume on Bereishis (Genesis) in Berditchev in 5673 (1913). In 5710 (1950) the Rebbe issued a volume on the opening portion of Exodus. Most volumes were first printed in New York between 5721 and 5745 (1961–1985). In 5725–5726 (1965–1966), around the centenary of the author's passing, the Rebbe asked for contributions toward printing his works.
+The title ("light of the Torah") was chosen by the first publisher, who printed a volume on Bereishis (Genesis) in Berditchev in 5673 (1913). In 5710 (1950) the Rebbe issued a volume on the opening portion of Exodus. Most volumes were first printed in New York between 5721 and 5745 (1961–1985). In 5725 (1965), ahead of the centenary of the author's passing, the Rebbe asked for contributions toward printing his works.
 
 ## Derech Mitzvosecha
 
@@ -50,15 +50,15 @@ Kehot, the Chabad publishing house, reports a tradition linking the book to the 
 
 The Zohar, the central work of Kabbalah, is arranged as a commentary on the Torah. The Alter Rebbe expounded passages from it on Shabbos (Sabbath) evenings, and his son the Mitteler Rebbe published those explanations under the title *Biurei HaZohar*. The work of the Tzemach Tzedek with the same title is a separate collection. According to the publisher's preface to its second volume, most of the pieces appear to be the Alter Rebbe's Zohar discourses with glosses and explanations added by the Tzemach Tzedek. Some are his notes on pieces the Mitteler Rebbe had already printed.
 
-Within a volume the pieces follow the order of the Zohar. Each is identified by the part and folio of the Zohar and the opening words of its passage. Among them are summaries of pieces in the earlier *Biurei HaZohar* and glosses keyed to it.
+In the second volume the pieces follow the order of the Zohar. Each is identified by the part and folio of the Zohar and the opening words of its passage. Among them are summaries of pieces in the earlier *Biurei HaZohar* and glosses keyed to it.
 
 Kehot, the Chabad publishing house, first printed the work from manuscript in two volumes, in 5728 (1968) and 5738 (1978). The publisher then had only part of the material in the author's own handwriting. The rest was printed from copyists' manuscripts, in most cases from a single copy, and a list of the manuscripts used closes the second volume. A third volume was added in 5782 (2022).
 
 ## Tehillim Yahel Or
 
-*Yahel Or* sets out the Tzemach Tzedek's explanations of Tehillim, the Book of Psalms, in the order of the psalms and their verses. Most psalms are covered, though not all. Many entries are brief references to places in the Talmud, Midrash, Zohar and Kabbalistic works, in the writings of his grandfather the Alter Rebbe, and in his own discourses where the verse is discussed. Others explain a verse at length in the manner of Chabad Chassidus.
+In *Yahel Or* the Tzemach Tzedek's notes follow Tehillim, the Book of Psalms, psalm by psalm and verse by verse. Most psalms are covered, though not all. Many entries are brief references to places in the Talmud, Midrash, Zohar and Kabbalistic works, in the writings of his grandfather the Alter Rebbe, and in his own discourses where the verse is discussed. Others explain a verse at length in the manner of Chabad Chassidus.
 
-The commentary was first printed in Poltava in 5678 (1918). In 5713 (1953) Kehot, the Chabad publishing house, issued it with the Tehillim *Ohel Yosef Yitzchak*, an edition of Psalms with ten standard commentaries, and later printings keep that form. Later editions add supplements, source references and an index to other Chassidic works.
+The commentary was printed in Poltava in 5678 (1918). In 5713 (1953) Kehot, the Chabad publishing house, printed it in *Tehillim Ohel Yosef Yitzchak*, an edition of Psalms with ten standard commentaries, and later printings keep that form. Later editions add supplements, source references and an index to other Chassidic works.
 
 ## Maamarei Admur HaTzemach Tzedek
 
@@ -74,14 +74,14 @@ Its subject headings are based on *Sefer HaMafteichos*, the index to his writing
 
 ## Sefer HaMafteichos
 
-The full title describes the book as an index to the books and discourses of the Tzemach Tzedek. It indexes his Chassidic writings by subject: under each heading it lists the places where that subject is discussed. Kehot, the Chabad publishing house, describes it as a complete index to *Or HaTorah*, *Biurei HaZohar*, *Derech Mitzvosecha* and *Sefer HaChakira*. The responsa series has a separate index volume of its own.
+The title means "book of indexes." In full, it names what is indexed: the books and discourses of the Tzemach Tzedek. Kehot, the Chabad publishing house, describes it as a complete index to *Or HaTorah*, *Biurei HaZohar*, *Derech Mitzvosecha* and *Sefer HaChakira*. The series of his responsa, his written replies to questions of Jewish law, has a separate index volume of its own.
 
-The index was compiled by members of the *kollel*, an institute of advanced study for married scholars, attached to the Rebbe's secretariat. Kehot published it in New York in 5734 (1974). Supplements followed, and a corrected edition appeared in 5773 (2013). *Sefer HaLikkutim*, the anthology that reprints the passages themselves, later based its subject headings on it.
+The index was compiled by members of the *kollel*, an institute of advanced study for married scholars, attached to the Rebbe's secretariat. Kehot published it in New York in 5734 (1974). Supplements followed, and a corrected edition appeared in 5773 (2013). *Sefer HaLikkutim*, the anthology that reprints passages from his Chassidic works by subject, later based its subject headings on this index.
 
 ## Igros Kodesh
 
-The volume, whose title means "holy letters," holds about ninety letters in order of date, with estimated years in brackets and undated letters last. Twenty-six of them are passages from the author's responsa that read as letters or bear on his life. The editor, Rabbi Sholom DovBer Levin, remarks that few letters survive from his long leadership. Notes give each letter's source and variant readings, and surviving autographs are reproduced beside the printed text.
+The volume, whose title means "holy letters," holds about ninety letters in order of date, with estimated years in brackets and undated letters last. Twenty-six of them are passages from the author's legal responsa that read as letters or bear on his life. The editor, Rabbi Sholom DovBer Levin, remarks that few letters survive from his long leadership. Notes give each letter's source and variant readings, and surviving autographs are reproduced beside the printed text.
 
 The letters touch on the printing of the Alter Rebbe's discourses in *Torah Or* and the rabbinical conference in Petersburg in 1843. Two letters written five years later give his reasons for refusing changes proposed to the traditional order of Jewish study. Others concern the farming settlement at Shchedrin, on land bought in his name, and a fire between 1856 and 1858 that destroyed his house and many of his books and manuscripts.
 
-His letters were first collected in 5740 (1980), together with those of the Alter Rebbe and the Mitteler Rebbe, and a second such volume followed in 5753 (1993). The separate volume of 5773 (2013) adds letters found later. It ends with seven letters of uncertain authorship and twenty-three on communal matters written by his sons, who appear to have acted as his secretaries.
+An earlier collection, shared with the letters of the Alter Rebbe and the Mitteler Rebbe, appeared in two parts in 5740 (1980) and 5753 (1993). The separate volume of 5773 (2013) adds letters found later. It ends with seven letters of uncertain authorship and twenty-three on communal matters written by his sons, who appear to have acted as his secretaries.

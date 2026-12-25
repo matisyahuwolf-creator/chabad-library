@@ -121,8 +121,16 @@ export function createUI({ books, rebbes, catalogBase, on }) {
     if (button) on.rebbe(Number(button.dataset.rebbe))
   })
 
-  $("prev").addEventListener("click", () => on.step(-1))
-  $("next").addEventListener("click", () => on.step(1))
+  // An arrow that is marked as stopped does nothing (it stays in the tab order, so
+  // that the keyboard does not lose its place when the last page is reached).
+  for (const [id, by] of [
+    ["prev", -1],
+    ["next", 1],
+  ]) {
+    $(id).addEventListener("click", (event) => {
+      if (event.currentTarget.getAttribute("aria-disabled") !== "true") on.step(by)
+    })
+  }
   $("open").addEventListener("click", () => on.open())
   $("bar-title").addEventListener("click", () => on.open())
   $("back").addEventListener("click", () => on.close())
@@ -363,13 +371,26 @@ export function createUI({ books, rebbes, catalogBase, on }) {
     { passive: true },
   )
 
+  /**
+   * Move the keyboard to an element. One that is only now coming into view cannot
+   * take it yet (with reduced motion it is still hidden for an instant), so try
+   * again over the next frames.
+   */
+  function focusOn(element, tries = 4) {
+    if (!element) return
+    element.focus({ preventScroll: true })
+    if (document.activeElement !== element && tries > 0) {
+      requestAnimationFrame(() => focusOn(element, tries - 1))
+    }
+  }
+
   function setDetail(open, { focus = true } = {}) {
     const within = detail.contains(document.activeElement)
     document.body.classList.toggle("is-detail", open)
     detail.inert = !open
     if (!focus) return
-    if (open) $("detail-title")?.focus({ preventScroll: true })
-    else if (within) $("open").focus({ preventScroll: true })
+    if (open) focusOn($("detail-title"))
+    else if (within) focusOn($("open"))
   }
 
   /* ---- an open book ---- */
@@ -393,8 +414,18 @@ export function createUI({ books, rebbes, catalogBase, on }) {
       for (const button of turners) button.removeAttribute("aria-disabled")
     }
     if (!focus) return
-    if (open) $("shut").focus({ preventScroll: true })
-    else if (active === $("shut")) $("read").focus({ preventScroll: true })
+    // The keyboard goes to the pages, where Space and the arrows turn them. Left on
+    // a button, Space would press the button.
+    if (open) focusOn(pageText)
+    else if (active === pageText || active === $("shut")) focusOn($("read"))
+  }
+
+  /** Whether a book lies open in front of the shelf (it still does while it shuts). */
+  let lying = false
+  function setLying(open) {
+    if (open === lying) return
+    lying = open
+    document.body.classList.toggle("has-book", open)
   }
 
   /**
@@ -570,12 +601,12 @@ export function createUI({ books, rebbes, catalogBase, on }) {
     }
     for (const element of background) element.inert = Boolean(name)
     if (name === "index" && matchMedia("(hover: hover)").matches) {
-      search.focus({ preventScroll: true })
+      focusOn(search)
       search.select()
     } else if (name) {
-      sheets[name].querySelector("[data-close]").focus({ preventScroll: true })
+      focusOn(sheets[name].querySelector("[data-close]"))
     } else if (opener?.isConnected) {
-      opener.focus({ preventScroll: true })
+      focusOn(opener)
       opener = null
     }
   }
@@ -595,6 +626,7 @@ export function createUI({ books, rebbes, catalogBase, on }) {
     renderDetail,
     setDetail,
     setReading,
+    setLying,
     setPages,
     /** How much of the window an open book may not use, top and bottom, in pixels. */
     readingRoom: () => ({

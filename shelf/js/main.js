@@ -141,12 +141,10 @@ async function start() {
   let pagesReady = false
   async function loadPageFonts() {
     if (document.fonts?.load) {
-      const all = Promise.all(
+      // A face that cannot be had is not waited for, and does not end the wait for the rest.
+      const all = Promise.allSettled(
         PAGE_FONTS.map(([font, sample]) => document.fonts.load(font, sample)),
-      ).then(
-        () => true,
-        () => true,
-      )
+      ).then(() => true)
       const late = new Promise((done) => setTimeout(() => done(false), 4000))
       if (!(await Promise.race([all, late]))) all.then(() => shelf?.refreshPages())
     }
@@ -198,6 +196,7 @@ async function start() {
   }
 
   function applyRoute({ first = false } = {}) {
+    dropDrag()
     const name = decodeURIComponent(location.hash.slice(1))
     const sheet = name === "index" || name === "about" ? name : null
     const opened = name.startsWith("open-") ? slugs.get(name.slice(5)) : undefined
@@ -221,8 +220,10 @@ async function start() {
 
     if (reading) {
       const jump = first || cameFromSheet || Math.abs(around(book - state.position, count)) > 6
-      // Opened from its own page, a book closes back to it; otherwise to the shelf.
+      // Opened from its own page, a book closes back to it; otherwise to the shelf,
+      // as does a book reached straight from another open book.
       if (!state.reading) readFrom = state.detail && state.active === book ? books[book].slug : ""
+      else if (state.active !== book) readFrom = ""
       if (!state.reading || state.active !== book) state.page = 0
       if (state.detail) {
         state.spin = around(state.spin, Math.PI * 2)
@@ -272,8 +273,27 @@ async function start() {
   const restFocus = (place) => (shelf ? shelf.restFocus(place) : place * 4)
   const restPosition = (x) => (shelf ? shelf.restPosition(x) : x / 4)
 
+  /** Let go of whatever is held: a drag does not outlive the view it began in. */
+  function dropDrag() {
+    const drag = state.drag
+    if (!drag) return
+    state.drag = null
+    canvas.classList.remove("is-dragging")
+    try {
+      canvas.releasePointerCapture(drag.id)
+    } catch {
+      // The pointer had already gone.
+    }
+    if (drag.moved && drag.kind === "shelf" && state.active < 0) goTo(Math.round(state.position))
+  }
+
   canvas.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return
+    if (!event.isPrimary) {
+      // A second finger. Whatever the two go on to do is not a click or a page turn.
+      if (state.drag) state.drag.crowded = true
+      return
+    }
     canvas.setPointerCapture(event.pointerId)
     state.drag = {
       id: event.pointerId,
@@ -284,6 +304,7 @@ async function start() {
       lastTime: event.timeStamp,
       speed: 0, // pixels per millisecond, smoothed
       moved: false,
+      crowded: false,
       from: 0,
     }
   })
@@ -295,6 +316,11 @@ async function start() {
       return
     }
     const dx = event.clientX - drag.startX
+    if (drag.kind === "read") {
+      // Nothing follows the finger over an open book; it is read when it lifts.
+      if (Math.hypot(dx, event.clientY - drag.startY) >= 6) drag.moved = true
+      return
+    }
     if (!drag.moved) {
       if (Math.abs(dx) < 6) return
       drag.moved = true
@@ -330,12 +356,16 @@ async function start() {
       return
     }
     if (drag.kind === "read") {
-      if (!state.reading || !shelf) return
+      if (!state.reading || !shelf || drag.crowded) return
       const dir = bindingOf(state.active)
       if (drag.moved) {
-        // A swipe carries the page across, the way a leaf of this binding turns.
+        // A swipe across carries the page with it, the way a leaf of this binding
+        // turns. A stroke up or down the page is not one.
         const dx = event.clientX - drag.startX
-        if (Math.abs(dx) > 30) pageStep(Math.sign(dx) === dir ? 1 : -1)
+        const dy = event.clientY - drag.startY
+        if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          pageStep(Math.sign(dx) === dir ? 1 : -1)
+        }
         return
       }
       // A click on a page turns to it: the side still to be read goes forward. With
@@ -349,7 +379,7 @@ async function start() {
     }
     if (!drag.moved) {
       // A click: choose the book under the pointer, or open the chosen one.
-      if (state.detail || !shelf) return
+      if (state.detail || !shelf || drag.crowded) return
       const box = canvas.getBoundingClientRect()
       const hit = shelf.pick(event.clientX - box.left, event.clientY - box.top)
       if (hit < 0) return
@@ -405,10 +435,38 @@ async function start() {
   // The wheel moves along the shelf. Books stay shut while it turns, and when it
   // stops the nearest one turns out.
   let wheelRest = 0
+  const swipe = { sum: 0, last: 0, done: false, rest: 0 }
   window.addEventListener(
     "wheel",
     (event) => {
-      if (event.ctrlKey || state.sheet || state.reading) return
+      if (event.ctrlKey || state.sheet) return
+      if (state.reading) {
+        // Over an open book a sideways swipe on a trackpad turns one page, the way a
+        // finger on a screen does. Nothing is left for the browser to take as "back".
+        event.preventDefault()
+        clearTimeout(swipe.rest)
+        swipe.rest = setTimeout(() => {
+          swipe.sum = swipe.last = 0
+          swipe.done = false
+        }, 160)
+        const dx = event.deltaMode === 1 ? event.deltaX * 18 : event.deltaX
+        const size = Math.abs(dx)
+        if (size <= Math.abs(event.deltaY) * 1.2) return
+        // A swipe that has turned its page goes on gliding for a while. A new one
+        // shows as a push that is stronger than the glide had become.
+        if (swipe.done && size > swipe.last + 14 && size > 24) {
+          swipe.sum = 0
+          swipe.done = false
+        }
+        swipe.last = size
+        if (swipe.done) return
+        swipe.sum += dx
+        if (Math.abs(swipe.sum) > 56) {
+          swipe.done = true
+          pageStep(Math.sign(-swipe.sum) === bindingOf(state.active) ? 1 : -1)
+        }
+        return
+      }
       if (state.detail) {
         // Over the book, the wheel still reads its page.
         if (event.target === canvas) document.getElementById("detail").scrollTop += event.deltaY
@@ -444,6 +502,8 @@ async function start() {
     }
     if (typing || state.sheet) return
     const onControl = event.target.closest?.("a, button")
+    // A key held down opens a book once, and does not go on to act on it.
+    const held = event.repeat && (event.key === "Enter" || event.key === " ")
     if (state.reading) {
       // The arrows follow the page: left for the page on the left.
       const dir = bindingOf(state.active)
@@ -461,7 +521,7 @@ async function start() {
       }[event.key]
       if (turn && !(event.key === " " && onControl)) {
         event.preventDefault()
-        turn()
+        if (!held) turn()
       }
       return
     }
@@ -490,6 +550,7 @@ async function start() {
       case " ":
         if (!state.detail && !onControl) {
           event.preventDefault()
+          if (held) break
           if (shelf) readBook(shownIndex())
           else openBook(shownIndex())
         }
@@ -558,7 +619,9 @@ async function start() {
 
     const held = state.detail || state.reading
     ui.setCurrent(held ? state.active : mod(Math.round(state.position), count))
-    const book = state.reading ? shelf?.readerState() : null
+    const lying = shelf?.readerState()
+    ui.setLying(Boolean(lying) && lying.open > 0.2)
+    const book = state.reading ? lying : null
     if (book && book.index === state.active) {
       state.page = Math.min(state.page, book.count - 1)
       ui.setPages({

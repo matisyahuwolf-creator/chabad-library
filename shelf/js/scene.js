@@ -846,9 +846,13 @@ export class Shelf {
     const high = ((parts.h * Math.cos(tilt - READ_PITCH) + 2.2) * this.height) / roomHigh
     const both = ((reader.halfWidth() * 2 + 2.4) * this.height) / roomWide
     const one = ((parts.leaf.w + parts.square + 1.3) * this.height) / roomWide
-    let span = Math.max(high, both)
-    const single = (parts.leaf.w / span) * this.height < READ_SINGLE
-    if (single) span = Math.max(high, one)
+    // One page at a time where two would be too small to read, and only where that
+    // makes the page larger: in a low, wide window it is the height that holds the
+    // book small, and both pages may as well be shown.
+    const two = Math.max(high, both)
+    const alone = Math.max(high, one)
+    const single = (parts.leaf.w / two) * this.height < READ_SINGLE && alone < two * 0.92
+    const span = single ? alone : two
     return { span, single, tilt, centre: (top + roomHigh / 2) / this.height }
   }
 
@@ -916,7 +920,16 @@ export class Shelf {
 
     const detailOn = view.detail ? 1 : 0
     this.detail = settle(this.detail, detailOn, 6.2)
-    if (view.active >= 0 && view.active < count) this.hero = view.active
+    // The book in front stays the one whose open copy is out until that copy is
+    // shut: if another book is chosen meanwhile, the copy is shut quickly, not
+    // dropped. (Far along the shelf it is out of sight, and is simply put away.)
+    let hurry = 1
+    if (view.active >= 0 && view.active < count) {
+      const out = this.reader && this.reader.item.index !== view.active ? this.reader.item : null
+      const near = out && Math.abs(around(view.position - out.index, count)) < 3
+      if (near && this.reading > 0 && !view.still) hurry = 3.4
+      else this.hero = view.active
+    }
 
     // The book being read: its open copy is made when asked for, and put away once
     // it is back on the shelf.
@@ -930,7 +943,7 @@ export class Shelf {
       const before = this.reading
       if (view.still) this.reading = wantRead ? 1 : 0
       else {
-        const step = wantRead ? dt / READ_OPEN : -dt / READ_CLOSE
+        const step = wantRead ? dt / READ_OPEN : (-dt * hurry) / READ_CLOSE
         this.reading = clamp(before + step, 0, 1)
       }
       motion += Math.abs(this.reading - before)

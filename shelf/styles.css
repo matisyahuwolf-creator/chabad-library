@@ -40,6 +40,7 @@
 html,
 body {
   height: 100%;
+  overscroll-behavior-x: none;
 }
 
 body {
@@ -211,7 +212,9 @@ button {
 .mast__row--sub {
   height: var(--sub);
   border-bottom: 0;
-  transition: opacity 0.45s var(--ease);
+  transition:
+    opacity 0.45s var(--ease),
+    visibility 0s;
 }
 
 .mast__name {
@@ -348,16 +351,28 @@ button {
   opacity: calc(0.4 + var(--on) * 0.5);
 }
 
+/* The titles stay away while a book lies open, also while it is being shut. */
 .is-detail .ribbon,
 .is-detail .mast__row--sub,
 .is-reading .ribbon,
-.is-reading .mast__row--sub {
+.is-reading .mast__row--sub,
+.has-book .ribbon {
   opacity: 0;
   pointer-events: none;
 }
 
+/* Out of sight, the row is out of reach of the keyboard as well. */
+.is-detail .mast__row--sub,
+.is-reading .mast__row--sub {
+  visibility: hidden;
+  transition:
+    opacity 0.45s var(--ease),
+    visibility 0s linear 0.45s;
+}
+
 .is-detail .ribbon__item,
-.is-reading .ribbon__item {
+.is-reading .ribbon__item,
+.has-book .ribbon__item {
   pointer-events: none;
 }
 
@@ -407,7 +422,13 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.bar [aria-disabled="true"] {
+/* Wide enough for the longest count of pages, so the arrows keep their places. */
+.is-reading .bar__count {
+  min-width: 10.4em;
+}
+
+.bar button[aria-disabled="true"],
+.bar button[aria-disabled="true"]:hover {
   opacity: 0.3;
   cursor: default;
 }
@@ -1178,8 +1199,11 @@ button {
     display: none;
   }
 
+  /* The bar is sized by the screen, so that its last button fits a narrow phone. */
   .bar {
     grid-template-columns: auto 1fr;
+    gap: 1em;
+    font-size: clamp(9.5px, 3vw, 12px);
   }
 
   .bar__title {
@@ -1187,10 +1211,11 @@ button {
   }
 
   .bar__step {
-    gap: 8px;
+    gap: 0.6em;
   }
 
-  .bar__count {
+  .bar__count,
+  .is-reading .bar__count {
     min-width: 5.4em;
   }
 
@@ -1198,12 +1223,23 @@ button {
     display: none;
   }
 
+  /* The count keeps its words for a screen reader; only its short form is drawn. */
+  .bar__count .bar__long {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .bar__short {
     display: inline;
   }
 
   .bar__actions {
-    gap: 14px;
+    gap: 1em;
   }
 
   /* Touches on the book reach the shelf; touches on the page scroll the page. */

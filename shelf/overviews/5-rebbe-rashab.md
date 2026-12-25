@@ -102,7 +102,7 @@ The letters are of several kinds. Some answer questions of Jewish law. Some addr
 
 A *hagahah* is a gloss, a note written against a particular passage of a text. The Rebbe Rashab wrote glosses on the basic works of the Alter Rebbe, the founder of Chabad: the *Tanya*, the Siddur (prayer book) with Chassidic discourses, *Torah Or* and *Likkutei Torah*. Most are brief.
 
-His glosses on the Alter Rebbe's discourse *Patach Eliyahu* ("Elijah opened"), printed in *Torah Or*, fill a volume of their own. That discourse explains a passage of the Kabbalistic work *Tikkunei Zohar* on how G-d relates to the ten *sefiros*, the Divine attributes. Kehot, the Chabad publishing house, dates their writing to 5652 (1891–92) and 5658 (1897–98).
+His glosses on the Alter Rebbe's discourse *Patach Eliyahu* ("Elijah opened"), printed in *Torah Or*, fill a volume of their own. That discourse explains a passage of the Kabbalistic work *Tikkunei Zohar* on how G-d relates to the ten *sefiros*, the Divine attributes. Kehot, the Chabad publishing house, dates the writing of these glosses to 5652 (1891–92) and 5658 (1897–98).
 
 ## Ohr LaYesharim
 
