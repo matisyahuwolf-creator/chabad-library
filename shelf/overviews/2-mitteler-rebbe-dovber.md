@@ -74,7 +74,7 @@ He followed it with a companion tract on contemplation, later printed as *Shaar 
 
 The first part gives the penitent a daily discipline: the first thought on waking, and set times for contrition on rising and before sleep. A firm resolve to abandon the sin is required, with watchfulness over sight and thought and restraint in food, drink and levity. The book asks for a truly contrite heart rather than an outward show of brokenness, and says a penitent should be glad to have turned back. The second part turns to dealings with others: honest trade with true weights and measures, kindness to the poor, and the harm done by informing.
 
-It was reprinted many times, sometimes inside prayer books with a Yiddish translation. An edition printed in New York in 5700 (1939/40) includes a Hebrew translation of the first part by R. Shmuel Dovber of Borisov, printed with his commentary.
+It was reprinted many times, sometimes inside prayer books with a Yiddish translation. An edition printed in New York in 5700 (1939/40) includes a Hebrew translation of the first part by R. Shmuel Dovber of Borisov, printed with a commentary.
 
 ## Maamarei Admur HaEmtzai
 

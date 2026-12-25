@@ -71,8 +71,9 @@ No text of any work is in this repository. The library looks for a list beside t
 
 A part is one file: `txt`, `md` or `epub`. It is found by `file`, a path beside the list, or by
 `id`, the id of a file in Google Drive. The second kind is read only inside the Claude app, by
-someone whose own Google Drive connection may open that file; nothing is copied. Without the list
-the library stands as it is, and each book opens to the pages about the work.
+someone whose own Google Drive connection may open that file; nothing is copied. Claude asks the
+reader for leave the first time a book is opened to be read, not when one is only taken down.
+Without the list the library stands as it is, and each book opens to the pages about the work.
 
 `shelf/texts/` is kept out of the repository by `.gitignore`, because what is pushed here is
 public. Most translations of these works are under copyright. Before a text is put on the open site,

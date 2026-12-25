@@ -14,6 +14,12 @@ const NAMES = ["Small", "Medium", "Large", "Largest"]
 const LINGER = 2.8 // seconds until the bars leave a low window to the book
 const TOLD = 4600 // milliseconds the reader is told how to have them back
 
+// While Claude's question lies over the page, and after it was closed without an answer.
+const ASKING = {
+  say: "Claude asks first whether this page may read from your Google Drive.",
+  retry: true,
+}
+
 export function createBars({ reading, on }) {
   const { body } = document
   const read = $("read")
@@ -204,23 +210,27 @@ export function createBars({ reading, on }) {
   }
 
   /** What there is to say while the words are on their way, or do not come. */
-  function wait(dt, { waiting, problem }) {
+  function wait(dt, { waiting, asking, problem }) {
     patience = waiting ? patience + dt : 0
-    const signature = problem ? `${problem.code}${problem.say}` : patience > PATIENCE ? "wait" : ""
+    const late = patience > PATIENCE
+    const trouble = problem ?? (late && asking ? ASKING : null)
+    const signature = trouble ? trouble.say : late ? "wait" : ""
     if (signature === noted) return
     noted = signature
     note.hidden = !signature
     note.classList.toggle("is-waiting", signature === "wait")
     if (!signature) return
-    if (!problem) {
+    if (!trouble) {
       note.textContent = "The text is on its way\u2026"
       return
     }
-    note.innerHTML = `<p>${esc(problem.say)}</p><div class="read__acts">${
-      problem.retry ? '<button class="plate" type="button" data-retry>Try again</button>' : ""
+    const { say, link, retry, refused } = trouble
+    const act = refused ? "Switch it on" : trouble === ASKING ? "Ask again" : "Try again"
+    note.innerHTML = `<p>${esc(say)}</p><div class="read__acts">${
+      retry ? `<button class="plate" type="button" data-retry>${act}</button>` : ""
     }${
-      problem.link
-        ? `<a class="plate plate--quiet" href="${esc(problem.link)}" target="_blank" rel="noopener noreferrer">Open the file</a>`
+      link
+        ? `<a class="plate plate--quiet" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the file</a>`
         : ""
     }</div>`
   }

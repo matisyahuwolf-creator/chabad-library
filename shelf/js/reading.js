@@ -70,6 +70,9 @@ export class Reading {
     this.trouble = new Map() // part -> the TextError that came instead of it
     this.tried = new Set() // parts that failed while the reader was waiting for them
     this.busy = 0
+    this.leave = "" // whether Claude lets the page fetch its words, once that is known
+    this.heard = false // whether an answer has come, of any kind
+    this.refused = false // whether the answer was that the reader does not allow it
     this.failures = 0
     this.lastCommit = 0
     this.after = null // something to do once no leaf is turning
@@ -82,7 +85,10 @@ export class Reading {
     return this.memory.places[copy.id] ?? null
   }
 
-  /** A book has been taken in hand. Its first words are sent for, to be there when it opens. */
+  /**
+   * A book has been taken in hand. Its first words are sent for, to be there when it opens,
+   * unless Claude would have to ask the reader first: it asks once the book is to be read.
+   */
   hold(copy) {
     if (this.copy === copy) return
     this.clear()
@@ -101,7 +107,18 @@ export class Reading {
       size: this.size,
     })
     this.text.onpicture = () => (this.version += 1)
-    this.fetchMore()
+    const { text } = this
+    this.texts.leave(volume).then((leave) => {
+      if (this.text !== text) return
+      this.leave = leave
+      this.version++
+      this.fetchMore()
+    })
+  }
+
+  /** Whether Claude is asking the reader if the words may be fetched. */
+  get asking() {
+    return this.leave === "prompt" && !this.heard
   }
 
   /** The book lies open from now on. Returns what its pages hold, or null for the overview. */
@@ -150,16 +167,19 @@ export class Reading {
   /** Send for what is wanted next: what is read now, what comes after it, then the rest. */
   fetchMore() {
     const { text, copy } = this
-    if (!text) return
+    if (!text || !(this.opened || this.leave === "granted")) return
     const { parts } = copy.volume
     const here = this.partWanted
-    const order = [here, here + 1, here - 1]
+    const order = [here]
+    // After a no, nothing is asked for but what the reader comes to.
+    if (!this.refused) order.push(here + 1, here - 1)
     // The whole book is brought in only once it is being read.
-    if (this.opened && this.failures < 3) order.push(...parts.keys())
+    if (!this.refused && this.opened && this.failures < 3) order.push(...parts.keys())
     for (const part of order) {
       if (part < 0 || part >= parts.length || this.asked.has(part)) continue
       const urgent = part === here
-      if (!urgent && (this.busy >= TOGETHER || !this.opened)) return
+      // While Claude is asking the reader, or may be about to, one question is enough.
+      if (!urgent && (this.busy >= TOGETHER || !this.opened || !this.leave || this.asking)) return
       // What failed is asked for once more when the reader comes to it, and then only by hand.
       if (this.trouble.has(part) && (!urgent || this.tried.has(part))) continue
       this.ask(part, urgent)
@@ -177,12 +197,16 @@ export class Reading {
       .then(
         (chapters) => {
           if (this.text !== text) return
+          this.heard = true
           this.failures = 0
+          this.pardon()
           this.arrived.push({ part, chapters })
         },
         (error) => {
           if (this.text !== text) return
+          this.heard = true
           this.failures++
+          if (error.refused) this.refused = true
           this.asked.delete(part)
           this.trouble.set(part, error)
           if (part !== this.partWanted) return
@@ -196,6 +220,17 @@ export class Reading {
         this.busy--
         this.version++
       })
+  }
+
+  /** It is allowed after all, or may be: what was refused can be asked for again. */
+  pardon() {
+    if (!this.refused) return
+    this.refused = false
+    for (const [part, error] of this.trouble) {
+      if (!error.refused) continue
+      this.trouble.delete(part)
+      this.tried.delete(part)
+    }
   }
 
   /** What has gone wrong with the part the reader is at, if anything has. */
@@ -212,14 +247,20 @@ export class Reading {
     return Boolean(section) && !section.sheets
   }
 
-  /** Ask again for the part that did not come. */
-  retry() {
+  /** Ask again for the part that did not come, and first for leave to have it if need be. */
+  async retry() {
+    const { text, asking } = this
     const part = this.partWanted
-    if (!this.trouble.has(part)) return
+    const trouble = this.trouble.get(part)
+    if (!asking && !trouble) return
+    await this.texts.askLeave()
+    // What Claude still asks about is on its way already, and comes as soon as it may.
+    if (asking || this.text !== text || this.trouble.get(part) !== trouble) return
     this.failures = 0
     this.tried.delete(part)
     this.after = () => {
-      this.keep((text) => text.await(part))
+      this.pardon()
+      this.keep((into) => into.await(part))
       this.ask(part, true)
     }
   }
@@ -446,6 +487,7 @@ export class Reading {
       section: main?.section ?? "",
       share: text ? text.share(page) : count > 1 ? page / (count - 1) : 0,
       waiting: this.waiting,
+      asking: this.asking,
       problem: this.problem,
     }
     return this.seen

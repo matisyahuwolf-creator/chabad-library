@@ -12,8 +12,12 @@ import { readManuscript } from "./manuscript.js"
 import { polish } from "./pages.js"
 
 const DRIVE = "Google Drive"
+const LEAVE = `mcp:${DRIVE}` // Claude's name for the reader's permission to use it
 const HOUR = 3600 * 1000
 const KEPT = 40 // parts kept in memory once read
+
+// What Claude answers when the reader has said no to Google Drive, here or before.
+const REFUSED = new Set(["not_in_manifest", "consent_denied"])
 
 /** A text that could not be had: `say` is for the reader, `link` opens the file itself. */
 export class TextError extends Error {
@@ -23,6 +27,7 @@ export class TextError extends Error {
     this.say = say
     this.link = link
     this.retry = retry
+    this.refused = REFUSED.has(code)
   }
 }
 
@@ -35,6 +40,8 @@ const SAY = {
     "Google Drive is not connected to Claude yet. It can be connected in Claude\u2019s settings, under Connectors.",
   approval_required:
     "This book is read from your Google Drive, and that needs your permission. Try again, and allow it when Claude asks.",
+  not_in_manifest:
+    "This book is read live from your Google Drive, which is switched off for this page.",
   selection_required:
     "More than one Google Drive is connected. Try again, and choose the one with the books when Claude asks.",
   blocked_by_policy: "Reading from Google Drive is not allowed for this account.",
@@ -47,8 +54,16 @@ const SAY = {
   unknown: "The text could not be fetched. Try again in a moment.",
 }
 SAY.upstream_error = SAY.server_unavailable
-SAY.not_in_manifest = SAY.not_granted = SAY.capability_disabled = SAY.unavailable
+SAY.not_granted = SAY.capability_disabled = SAY.capability_removed = SAY.unavailable
+SAY.held_export = SAY.unavailable
+SAY.server_not_found = SAY.server_not_connected
 SAY.consent_required = SAY.approval_required
+SAY.consent_denied = SAY.not_in_manifest
+
+// After Claude's own list of what this page may use has been shown. What is switched on there
+// after a first no counts only once the page is opened anew, and the page cannot see that.
+const STILL_OFF =
+  "Google Drive is still off for this visit. If you have just switched it on, reload the page: the book opens here again."
 
 const bytesOf = (base64) => {
   const raw = atob(base64.replace(/\s+/g, ""))
@@ -59,6 +74,9 @@ const bytesOf = (base64) => {
 const plainOf = (bytes) => new TextDecoder("utf-8").decode(bytes)
 const BASE64 = /^[A-Za-z0-9+/\s]+=*\s*$/
 const pause = (ms) => new Promise((done) => setTimeout(done, ms))
+
+/** One of the services the Claude app offers a page, or null outside it. */
+const service = (name) => Promise.resolve(globalThis.claude?.use?.(name)).catch(() => null)
 
 /** The file in a connector's answer, however it was packed: { bytes } or { text }. */
 function unpack(result) {
@@ -132,6 +150,7 @@ export class Texts {
     this.zips = new Map()
     this.busy = 0
     this.waiting = []
+    this.begged = false // whether the reader has been shown where to switch Google Drive on
   }
 
   /** Read the list of volumes. Resolves to whether there is one. */
@@ -253,8 +272,35 @@ export class Texts {
 
   /** The Claude app's way to the reader's own connections, or null outside it. */
   connection() {
-    this.reach ??= Promise.resolve(globalThis.claude?.use?.("mcp")).catch(() => null)
+    this.reach ??= service("mcp")
     return this.reach
+  }
+
+  /**
+   * Whether the words of a volume may be sent for: "granted", "denied", or "prompt" where
+   * Claude will ask the reader at the first call.
+   */
+  async leave(volume) {
+    if (volume?.parts.every((part) => part.file)) return "granted"
+    const permissions = await service("permissions")
+    return (await permissions?.state(LEAVE).catch(() => null)) ?? "unavailable"
+  }
+
+  /**
+   * Have Claude ask the reader. After a no it does not ask a second time; it shows its own
+   * list of what this page may use, to switch Google Drive on there. Resolves once that is
+   * closed.
+   */
+  async askLeave() {
+    const permissions = await service("permissions")
+    const leave = permissions && (await this.leave())
+    if (leave === "prompt") await permissions.request([LEAVE]).catch(() => {})
+    if (leave !== "denied") return
+    await permissions
+      .manage()
+      .catch(() => permissions.request([LEAVE]))
+      .catch(() => {})
+    this.begged = true
   }
 
   async fromDrive(part) {
@@ -290,15 +336,14 @@ export class Texts {
         const words = file?.text?.match(/\S+/g)?.length ?? 0
         if (words > part.words * 0.94) return file
       }
+      let say = SAY[code] ?? SAY.unknown
+      if (REFUSED.has(code) && this.begged) say = STILL_OFF
+      // Where nothing may be read for this reader at all, Claude says why in its own words.
+      if (code === "held_export" && error.message) say = error.message
+      const retry = !["blocked_by_policy", "response_too_large", "held_export"].includes(code)
       const offline = globalThis.navigator?.onLine === false
-      throw new TextError(
-        offline ? "offline" : code,
-        (offline && SAY.offline) || SAY[code] || SAY.unknown,
-        {
-          link,
-          retry: !["blocked_by_policy", "response_too_large"].includes(code),
-        },
-      )
+      if (offline) throw new TextError("offline", SAY.offline, { link })
+      throw new TextError(code, say, { link, retry })
     }
   }
 }
