@@ -354,7 +354,7 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
   /** How large words can stand over the table, how they fall into lines, and where. */
   function setWords(text) {
     const { frame, wide, high } = walk.words(chamber.room(TABLE))
-    const [most, tall] = [wide * 0.86, high * 0.84]
+    const [most, tall] = [wide * 0.88, high * 0.86]
     let size = SIZES.from
     let lines = null
     do {
@@ -541,6 +541,7 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     chamber.setWay(says ? lineOf(before) : null)
 
     /* ---- the room ---- */
+    if (world.open) world.open.beside = within && want?.spot ? want.spot - 1 : -1
     gather()
     const thinking = Boolean(want?.spot) && within && side === want.side && !app.copy
     if (thinking) chamber.setThought(want, { focus: !app.sheet })
@@ -700,6 +701,8 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     get heading() {
       return want ? title(want.side) : ""
     },
+    /** What lies behind a case that has just been opened. */
+    behind: (side) => (ajar === side ? title(side) : ""),
     /** One step back out of it. Returns whether there was one. */
     escape() {
       if (demo) demo = null

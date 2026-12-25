@@ -5,6 +5,9 @@
 // away from the hall. `vWorld` is a place in that frame, and `cameraPosition` the visitor's eye.
 import * as THREE from "./three.js"
 import { BODIES, FINISH, HELPERS, LIGHT } from "./hallmaterials.js"
+import { LECTERN, LECTERNS } from "./walk.js"
+
+const four = (of) => `vec4(${LECTERNS.map((turn) => (of(turn) * LECTERN).toFixed(4)).join(", ")})`
 
 export const ROOM_LIGHT = /* glsl */ `
 uniform vec3 eyeAt;
@@ -119,7 +122,20 @@ centroid varying vec2 vLight;
 varying vec4 vTint;
 uniform vec4 realm; // the line between the two lights over the small city: its way (x, z), its place, how strong they are
 ${HELPERS}
-vec3 fallen(vec3 n) { return lit(vLight); }
+uniform vec4 desks; // how brightly the books shine that lie open on the four desks
+uniform vec3 deskLight;
+/** The light over an open book: it falls on the book, and on the top of the desk under it. */
+vec3 overBook(vec3 n) {
+  if (vWorld.y < 0.98 || vWorld.y > 1.4) return vec3(0.0);
+  vec4 x = ${four(Math.sin)} - vWorld.x;
+  vec4 z = ${four(Math.cos)} - vWorld.z;
+  float y = 1.52 - vWorld.y;
+  vec4 far = x * x + z * z + y * y;
+  vec4 falls = max(x * n.x + z * n.z + y * n.y, 0.0) / (far * sqrt(far));
+  falls *= 1.0 - smoothstep(0.25, 0.75, far);
+  return deskLight * dot(desks, falls) * smoothstep(0.98, 1.04, vWorld.y);
+}
+vec3 fallen(vec3 n) { return lit(vLight) + overBook(n); }
 ${HEAVEN}
 // What is borrowed from the hall mirrors the room too as it is seen from its own place. A lamp
 // would otherwise run down the narrow edge of a board as a white line.
@@ -189,7 +205,22 @@ const BODY = {
 
   paper: /* glsl */ `
     vec3 light = fallen(n);
-    vec3 colour = vec3(0.80, 0.74, 0.60) * light * min(1.0, vTint.a * 2.0 + 0.2);`,
+    vec3 own = vec3(0.80, 0.74, 0.60) * min(1.0, vTint.a * 2.0 + 0.2);
+    if (vTint.a > 0.6) {
+      // A page: lines of print, too small to be read from where one stands.
+      vec2 q = (vUv2 - vec2(0.13, 0.11)) / vec2(0.73, 0.78);
+      float row = q.y * 23.0;
+      float key = floor(row) + 40.0 * step(vWorld.x, 0.0) + 90.0 * step(vWorld.z, 0.0);
+      float ends = dice1(key) > 0.78 ? 0.35 + 0.5 * dice1(key + 7.0) : 1.0;
+      float word = q.x * 8.0 + 0.9 * sin(q.x * 21.0 + key * 5.0) * 0.4;
+      float in_ = step(0.0, q.x) * step(q.x, ends) * step(0.0, q.y) * step(q.y, 1.0);
+      float small = clamp(fwidth(row) * 1.5 - 0.35, 0.0, 1.0);
+      vec2 soften = vec2(fwidth(word), fwidth(row)) + 1e-4;
+      float ink = smoothstep(0.0, soften.y, 0.24 - abs(fract(row) - 0.5));
+      ink *= smoothstep(0.0, soften.x, 0.42 - abs(fract(word) - 0.5));
+      own *= 1.0 - in_ * mix(ink * 0.62, 0.25, small);
+    }
+    vec3 colour = own * light;`,
 
   sky: /* glsl */ `
     vec3 colour = heaven(-eye) * skyLight;`,

@@ -715,6 +715,7 @@ async function start() {
         before: Boolean(chosen && neighbour(chosen, -1, 0)),
         after: Boolean(chosen && neighbour(chosen, 1, 0)),
         touch: matchMedia("(hover: none)").matches,
+        behind: secrets?.behind(side),
       })
     }
   }

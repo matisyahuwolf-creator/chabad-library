@@ -12,6 +12,7 @@ import { damp } from "./util.js"
 import { AWAY } from "./walk.js"
 
 const VIEW = 1.7 // the height from which a room is seen in what shines in it
+const DESKS = [0.6, 1.1] // how brightly an open book shines, and the one the visitor stands at
 
 /**
  * How each room looks. In `sees`, `light` is how it is exposed, `sky` how bright its sky is,
@@ -139,7 +140,8 @@ export class Room {
     this.group.updateMatrixWorld(true)
     const { shared } = hall
     const value = (v) => ({ value: v })
-    const { sees, air } = this.look
+    const { sees, air, door } = this.look
+    this.beside = -1 // the desk the visitor stands at, 0 to 3
     this.shared = {
       dayMap: value(null),
       dayBroad: value(null),
@@ -161,6 +163,8 @@ export class Room {
       air: value(new THREE.Vector3(...air.colour).divideScalar(sees.light)),
       skyLight: value(new THREE.Vector3().setScalar(sees.sky)),
       realm: value(new THREE.Vector4()),
+      desks: value(new THREE.Vector4().setScalar(DESKS[0])),
+      deskLight: value(new THREE.Vector3(...door.spill).multiplyScalar(sees.well * 0.36)),
       door: { value: shared.doors.value[side] },
       glow: value(new THREE.Vector3().setScalar(sees.glow * 3)),
     }
@@ -294,6 +298,11 @@ export class Room {
     shared.skyLight.value.setScalar(sees.sky * dim)
     shared.glow.value.setScalar(sees.glow * 3 * dim)
     shared.roomLight.value.x = dim
+    const desks = shared.desks.value
+    for (let k = 0; k < 4; k++) {
+      const goal = DESKS[Number(k === this.beside)]
+      desks.setComponent(k, damp(desks.getComponent(k), goal, 2, dt))
+    }
     const line = shared.realm.value
     line.w = realm ? realm.power : damp(line.w, 0, 4, dt)
     if (realm) line.set(Math.cos(frame.turn), -Math.sin(frame.turn), realm.at, line.w)

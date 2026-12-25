@@ -2996,10 +2996,12 @@ export function words({ pen, tones, ink }, lines, scale) {
   const { placed, high } = lines
   const many = Math.min(placed.length, count - 1)
   const wide = (lines.wide * scale) / 2
+  // What is behind his table is neither light nor dark in any of the rooms. Where the shapes
+  // stand like ink the room is dimmed for the words, and they are written in white.
   return {
     level: 0.75,
-    colour: tones.main,
-    dim: ink ? 1 : 0.8,
+    colour: ink ? tones.second : tones.main,
+    dim: ink ? 0.5 : 0.8,
     update() {},
     place() {
       const t = pen.time
@@ -3012,11 +3014,11 @@ export function words({ pen, tones, ink }, lines, scale) {
           y * scale + lift,
           0,
           scale,
-          ink ? tones.main : tones.pale,
+          ink ? WHITE : tones.pale,
           1,
           glyph,
           0,
-          Math.max(ink, 0.45),
+          ink ? 1 : 0.45,
         )
       }
       const foot = -(high * scale) / 2 - 0.5

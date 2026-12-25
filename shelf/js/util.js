@@ -56,6 +56,10 @@ export const escapeHtml = (text) =>
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   )
 
+/** The Name is not divided where a line ends. For markup: what stands in a tag is left alone. */
+export const keepWhole = (html) =>
+  html.replace(/\bG-d\w*(?![^<]*>)/g, '<span class="nowrap">$&</span>')
+
 /** A Rebbe's name as it runs on in a sentence. */
 export const theRebbe = ({ name }) => (name === "The Rebbe" ? "the Rebbe" : `the ${name}`)
 

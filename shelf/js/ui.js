@@ -4,7 +4,7 @@
 // is in bars.js.
 
 import { refine } from "./pages.js"
-import { COMPACT, LOW, escapeHtml as esc, mixRgb, theRebbe as the } from "./util.js"
+import { COMPACT, LOW, escapeHtml as esc, keepWhole, mixRgb, theRebbe as the } from "./util.js"
 
 const LETTERS = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז"]
 const PACE = 200 // words read in a minute, in a text like these
@@ -85,7 +85,7 @@ function clean(html, catalogBase) {
       nodes[i].nodeValue = text
     })
   }
-  return template.innerHTML
+  return keepWhole(template.innerHTML)
 }
 
 function linkOut(anchor, catalogBase) {
@@ -142,7 +142,7 @@ export function whichOf({ book, volume, of, number }) {
       .join("<i>\u00B7</i>")
   }
   const says = book.gloss && fold(book.gloss) !== fold(book.title)
-  return says ? `\u201C${esc(book.gloss)}\u201D` : ""
+  return says ? `\u201C${keepWhole(esc(book.gloss))}\u201D` : ""
 }
 
 /** Move the keyboard to an element, which may only now be coming into view. */
@@ -203,7 +203,10 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
   const card = $("card")
   let cardNow = ""
 
-  /** The bay before the visitor, or the book they are pointing at. */
+  /**
+   * The bay before the visitor, or the book they are pointing at. `behind` is what lies behind
+   * a case that has opened: its books are out of the way then.
+   */
   function setCard({
     side,
     at = false,
@@ -211,8 +214,9 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
     before = false,
     after = false,
     touch = false,
+    behind = "",
   }) {
-    const signature = [side, at, copy?.id, before, after, touch].join("|")
+    const signature = [side, at, copy?.id, before, after, touch, behind].join("|")
     if (signature === cardNow) return
     const wasBook = cardNow !== "" && card.querySelector(".card__face--book")
     const held = card.contains(document.activeElement) ? document.activeElement.dataset.do : ""
@@ -221,7 +225,7 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
     if (side < 0) return
     card.innerHTML = copy
       ? faceOfBook(copy, before, after, Boolean(wasBook))
-      : faceOfBay(rebbes[side], at, touch)
+      : faceOfBay(rebbes[side], at, touch, behind)
     // The keyboard stays where it was, on the button that does the same as before.
     if (held) {
       const same = card.querySelector(`[data-do="${held}"]:not([disabled])`)
@@ -229,20 +233,22 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
     }
   }
 
-  function faceOfBay(rebbe, at, touch) {
+  function faceOfBay(rebbe, at, touch, behind) {
     const works = worksOf(rebbe)
     const here = works.filter(readable)
     const volumes = here.reduce((sum, book) => sum + own.get(book.slug).length, 0)
     const dot = "<i>\u00B7</i>"
-    const line = at
-      ? touch
-        ? "Run a finger along the books"
-        : "Point at a book to see what it is"
-      : `<span class="nowrap">${esc(rebbe.life)}${dot}${plural(works.length, "work")}</span>${
-          volumes
-            ? `<span class="card__more">${dot}${plural(volumes, "volume")} to read</span>`
-            : ""
-        }`
+    const line = behind
+      ? `Behind it: ${esc(behind)}`
+      : at
+        ? touch
+          ? "Run a finger along the books"
+          : "Point at a book to see what it is"
+        : `<span class="nowrap">${esc(rebbe.life)}${dot}${plural(works.length, "work")}</span>${
+            volumes
+              ? `<span class="card__more">${dot}${plural(volumes, "volume")} to read</span>`
+              : ""
+          }`
     return `<div class="card__face">
         <div class="card__text">
           <p class="card__title"><b>${esc(rebbe.name)}</b> ${
@@ -360,7 +366,7 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
     const also = []
     if (work.fullTitle && fold(work.fullTitle) !== fold(work.title)) also.push(esc(work.fullTitle))
     if (work.gloss && fold(work.gloss) !== fold(work.title)) {
-      also.push(`\u201C${esc(work.gloss)}\u201D`)
+      also.push(`\u201C${keepWhole(esc(work.gloss))}\u201D`)
     }
     const hebrew = work.hebrewFull || work.hebrew
     const facts = [
@@ -485,6 +491,20 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
     if (!holding && focus) focusOn(card.querySelector(".plate"))
   }
 
+  // On a phone a page is drawn up over the whole screen, and the top line makes room for it.
+  for (const page of [book, $("thought")]) {
+    const clear = page.querySelector(".book__window")
+    page.addEventListener(
+      "scroll",
+      () => {
+        const high = clear.offsetHeight
+        const over = high > 0 && page.scrollTop > high - $("top").offsetHeight
+        body.classList.toggle(`is-over-${page.id}`, over)
+      },
+      { passive: true },
+    )
+  }
+
   /** The part of the window a book in the hand has to itself, in pixels. */
   function room() {
     const top = $("top").offsetHeight
@@ -547,7 +567,7 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
               : "<span></span>"
       html += `<div class="entry" data-index="${index}"><p><a class="entry__title" href="#${esc(work.slug)}">${esc(work.title)}</a>${
         work.gloss && fold(work.gloss) !== fold(work.title)
-          ? `<span class="entry__gloss">${esc(work.gloss)}</span>`
+          ? `<span class="entry__gloss">${keepWhole(esc(work.gloss))}</span>`
           : ""
       }</p><p class="entry__hebrew" lang="he" dir="rtl">${esc(work.hebrew || "")}</p>${pill}${
         volumes > 1

@@ -2,7 +2,7 @@
 // clues to its three books, the way from idea to idea, what is said of each, and what the Rebbe
 // answered whoever asked him. Ordinary DOM, as in ui.js. What happens when is in secrets.js.
 import { KEYHOLE, focusOn } from "./ui.js"
-import { COMPACT, LOW, escapeHtml as esc, theRebbe as the } from "./util.js"
+import { COMPACT, LOW, escapeHtml as esc, keepWhole, theRebbe as the } from "./util.js"
 
 const $ = (id) => document.getElementById(id)
 const LIBRARY = "https://chabadlibrary.org/books/"
@@ -11,8 +11,16 @@ const TABLE = 5 // the last place in a room: before his table
 const ORDINAL = ["first", "second", "third"]
 
 /** Our own texts, with *words in italics*. */
-const rich = (text) => esc(text).replace(/\*([^*]+)\*/g, "<i>$1</i>")
+const rich = (text) => keepWhole(esc(text).replace(/\*([^*]+)\*/g, "<i>$1</i>"))
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** "ch. 3", "p. 129" and "10 Shevat 5711" are not divided where a line ends. */
+const together = (source) =>
+  source
+    .replace(/\b(ch\.|vol\.|pp?\.|letter|maamar) (?=\d)/g, "$1\u00A0")
+    .replace(/\b(\d{1,2}) ((?:Menachem )?[A-Z]\w+)(?: (?=5\d{3}|I))?/g, (all) =>
+      all.replace(/ /g, "\u00A0"),
+    )
 
 /** Where a text was printed, with a link to its page. A few run over two. */
 function sourceOf({ source, page }) {
@@ -23,7 +31,7 @@ function sourceOf({ source, page }) {
     pages.length > 1
       ? pages.map((id, i) => link(id, `the ${ORDINAL[i]} page`)).join(" and ")
       : link(pages[0], "See it in the original")
-  return `<span>${esc(source)}</span> <span class="nowrap">${pages.length > 1 ? "In the original: " : ""}${links}</span>`
+  return `<span class="source"><span>${esc(together(source))}</span><span class="nowrap">${pages.length > 1 ? "In the original: " : ""}${links}</span></span>`
 }
 
 export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
@@ -49,6 +57,7 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
     if (key === wayNow) return
     wayNow = key
     way.classList.toggle("is-shown", Boolean(next))
+    body.classList.toggle("is-before", Boolean(next))
     way.inert = !next
     if (!next) return
     way.classList.toggle("way--strong", Boolean(next.strong))
@@ -95,7 +104,7 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
     const clue = `${next.clue.clue}|${next.help}`
     if (clue !== clueNow) {
       clueNow = clue
-      clueLine.innerHTML = `<span>${esc(next.clue.clue)}${
+      clueLine.innerHTML = `<span>${rich(next.clue.clue)}${
         next.help ? ` <i>${esc(next.help)}</i>` : ""
       }</span>`
     }
@@ -207,7 +216,7 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
       <p class="caps">${esc(title)} \u00B7 ${k + 1} of ${ideas.length}</p>
       <p class="book__hebrew thought__hebrew" lang="he" dir="rtl">${esc(idea.hebrew)}</p>
       <p class="thought__said">${esc(idea.said)}</p>
-      <h2 class="book__title" id="thought-title" tabindex="-1">${esc(idea.title)}</h2>
+      <h2 class="book__title" id="thought-title" tabindex="-1">${rich(idea.title)}</h2>
       <div class="prose prose--lead"><p>${rich(idea.text)}</p></div>
       ${quoteOf(idea.quote)}
       ${
@@ -226,7 +235,7 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
     const { meeting, closing } = rooms[side]
     return closing ? [...meeting, closing] : meeting
   }
-  const headOf = (answer) => (answer.ask ? `\u201C${esc(answer.ask)}\u201D` : esc(answer.topic))
+  const headOf = (answer) => (answer.ask ? `\u201C${rich(answer.ask)}\u201D` : rich(answer.topic))
 
   function meetingOf(side) {
     const rebbe = rebbes[side]
@@ -241,8 +250,8 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
       <p class="caps">${esc(rooms[side].title)}</p>
       <h2 class="book__title" id="thought-title" tabindex="-1">Meet ${esc(who)}</h2>
       <p class="book__hebrew" lang="he" dir="rtl">${esc(rebbe.hebrewName)}</p>
-      <p class="book__by">${esc(rebbe.fullName)}, ${esc(rebbe.life)}</p>
-      <div class="prose prose--lead"><p>${esc(capital(who))} received people one at a time, each alone with him in his room. It is called <i>yechidus</i>. Chassidim of old explained the word as three things: made clear, set in place, made one. One came to see where one stood, settled how to serve G-d from then on, and gave oneself over to it whole.</p></div>
+      <p class="book__by">${esc(rebbe.fullName)}, <span class="nowrap">${esc(rebbe.life)}</span></p>
+      <div class="prose prose--lead"><p>${esc(capital(who))} received people one at a time, each alone with him in his room. It is called <i>yechidus</i>. Chassidim of old explained the word as three things: made clear, set in place, made one. One came to see where one stood, settled how to serve <span class="nowrap">G-d</span> from then on, and gave oneself over to it whole.</p></div>
       <p class="thought__also">${sourceOf({ source: "HaYom Yom, 10 Elul", page: 3701350151 })}</p>
       <section><h3 class="caps">Hear his answer</h3><ul class="rows">${questions}</ul></section>
       <section>${quoteOf(saying)}
@@ -299,7 +308,7 @@ export function createChamber({ rooms, saying, rebbes, titleOf, on }) {
     after.hidden = meets && ask < 0
     after.disabled = meets && ask === count - 1
     after.textContent = meets ? "Another" : spot < ideas.length ? "Next idea" : "Meet him"
-    back.textContent = meets && ask >= 0 ? "All his answers" : "Step back"
+    back.textContent = meets && ask >= 0 ? "All answers" : "Step back"
     thought.scrollTop = 0
     if (focus) focusOn($("thought-title"))
   }

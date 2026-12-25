@@ -16,7 +16,11 @@
     "4": { "id": "maharash", "hebrewShort": "אדמו״ר מוהר״ש" },
     "5": { "id": "rashab", "hebrewShort": "אדמו״ר מוהרש״ב" },
     "6": { "id": "rayatz", "hebrewShort": "אדמו״ר מוהריי״צ" },
-    "7": { "id": "rebbe", "hebrewShort": "אדמו״ר מליובאוויטש" }
+    "7": {
+      "id": "rebbe",
+      "hebrewShort": "אדמו״ר מליובאוויטש",
+      "hebrewName": "רבי מנחם מענדל שניאורסאהן"
+    }
   },
   "books": {
     "1:shulchan-aruch-harav": { "volumes": 6, "format": "folio", "year": 1814, "place": "Kopust" },

@@ -416,27 +416,54 @@ export class Walk {
   }
 
   /**
-   * Before the real books of a side, so far off that all three rows are seen in the part of the
-   * window that is free for them: from `left` to `right` and from `top` to `bottom`, as
-   * shares of it.
+   * How to look at something so wide and high that all of it is seen in the part of the window
+   * that is free for it: from `left` to `right` and from `top` to `bottom`, as shares of it.
+   * Tells how `far` off to be, how far aside and up to look past its middle, and how much of the
+   * window's height it takes. Off to one side one sees it at a slant, and must stand further back.
    */
-  before(side, { left = 0, right = 1, top = 0, bottom = 1 } = {}) {
+  fit({ left = 0, right = 1, top = 0, bottom = 1 }, wide, high, least, most) {
     const half = Math.tan((this.roomFov * DEG) / 2)
-    const free = clamp(bottom - top, 0.3, 1)
-    const wide = clamp(right - left, 0.3, 1) * this.aspect
-    const far = clamp(
-      Math.max(ROWS_HIGH / (2 * half * free), ROWS_WIDE / (2 * half * wide)),
-      0.92,
-      2.3,
-    )
+    const across = half * this.aspect
+    const aside = (share) => Math.atan((2 * share - 1) * across)
+    const yaw = (aside(left) + aside(right)) / 2
+    const pitch = Math.atan((top + bottom - 1) * half)
+    const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)]
+    let far = least
+    let tall = 1
+    for (; far < most; far *= 1.02) {
+      let inside = true
+      const [ups, downs] = [[], []]
+      for (const x of [-wide / 2, wide / 2]) {
+        for (const [y, list] of [
+          [high / 2, ups],
+          [-high / 2, downs],
+        ]) {
+          const ahead = far * cy - x * sy
+          const deep = ahead * cp + y * sp
+          const u = 0.5 + (x * cy + far * sy) / (2 * across * deep)
+          const v = 0.5 - (y * cp - ahead * sp) / (2 * half * deep)
+          inside &&= u > left - 0.004 && u < right + 0.004 && v > top - 0.004 && v < bottom + 0.004
+          list.push(v)
+        }
+      }
+      tall = Math.max(...downs) - Math.min(...ups)
+      if (inside) break
+    }
+    return { far: Math.min(far, most), yaw, pitch, tall, half }
+  }
+
+  /** Before the real books of a side, with all three rows in the free part of the window. */
+  before(side, room = {}) {
+    const { far, yaw, tall, half } = this.fit(room, ROWS_WIDE, ROWS_HIGH, 0.92, 2.3)
+    const { top = 0, bottom = 1 } = room
     const [x, z] = outTo(side, FACES - far)
-    const high = Math.min(ROWS_HIGH / (2 * half * far), free)
-    const above = Math.min(PLATE / (2 * half * far), free - high)
+    const free = bottom - top
+    const above = clamp(free - tall, 0, PLATE / (2 * half * far))
     const lower = top + above + (free - above) / 2 - 0.5
     return {
       x,
       z,
-      yaw: side * TURN + Math.atan((left + right - 1) * half * this.aspect),
+      yaw: side * TURN + yaw,
       pitch: Math.atan2(ROWS_AT - EYE_CASE, far) + Math.atan(lower * 2 * half),
       eye: EYE_CASE,
       side,
@@ -474,13 +501,13 @@ export class Walk {
    * be seen lies in the middle of the part of the window that is free, from `left` to `right`
    * and from `top` to `bottom`, as shares of it.
    */
-  inRoom(side, spot, { left = 0, right = 1, top = 0, bottom = 1 } = {}) {
-    const half = Math.tan((this.roomFov * DEG) / 2)
-    const wide = clamp(right - left, 0.3, 1) * this.aspect
-    const high = clamp(bottom - top, 0.3, 1)
-    const far = clamp(Math.max(FORM / (2 * half * high), FORM / (2 * half * wide)), 2.75, 4.1)
+  inRoom(side, spot, room = {}) {
+    const { left = 0, right = 1 } = room
+    const { far, yaw, pitch, half } = this.fit(room, FORM, FORM, 2.75, 4.1)
     const table = spot === 5
     const turn = spot && !table ? LECTERNS[spot - 1] + BESIDE : 0
+    // Words stand square to the visitor, so that no slant is to be reckoned with.
+    const aside = table ? Math.atan((left + right - 1) * half * this.aspect) : yaw
     const at = table ? [0, AT_TABLE] : [Math.sin(turn) * far, Math.cos(turn) * far]
     if (!spot) at[1] = Math.max(at[1], 3.9)
     const goal = table ? [0, WORDS.z] : [0, 0]
@@ -490,10 +517,8 @@ export class Walk {
     return {
       x,
       z,
-      yaw: Math.atan2(x - gx, z - gz) + Math.atan((left + right - 1) * half * this.aspect),
-      pitch:
-        Math.atan2((table ? WORDS.y : HEART - 0.05) - EYE, long) +
-        Math.atan((top + bottom - 1) * half),
+      yaw: Math.atan2(x - gx, z - gz) + aside,
+      pitch: Math.atan2((table ? WORDS.y : HEART - 0.05) - EYE, long) + pitch,
       eye: EYE,
       side: -1,
       spot,
@@ -507,9 +532,19 @@ export class Walk {
   words({ left = 0, right = 1, top = 0, bottom = 1 } = {}) {
     const half = Math.tan((this.roomFov * DEG) / 2)
     const turn = Math.atan((left + right - 1) * half * this.aspect)
-    const tall = 2 * half * (AT_TABLE - WORDS.z) * Math.cos(turn)
-    const [wide, high] = [tall * this.aspect * (right - left), tall * (bottom - top)]
-    return { frame: { ...WORDS, turn }, wide, high }
+    const ahead = (AT_TABLE - WORDS.z) * Math.cos(turn)
+    const pitch = Math.atan2(WORDS.y - EYE, AT_TABLE - WORDS.z)
+    const looks = pitch + Math.atan((top + bottom - 1) * half)
+    // The highest and the lowest place on them that is seen, from the level of the eye.
+    const [high, low] = [top, bottom].map(
+      (share) => ahead * Math.tan(looks + Math.atan((1 - 2 * share) * half)),
+    )
+    const deep = ahead * Math.cos(looks) + Math.min(high * Math.sin(looks), low * Math.sin(looks))
+    return {
+      frame: { ...WORDS, y: EYE + (high + low) / 2, turn },
+      wide: 2 * half * this.aspect * (right - left) * deep,
+      high: high - low,
+    }
   }
 
   /* ---------------------------------------------------------------------- walking */
