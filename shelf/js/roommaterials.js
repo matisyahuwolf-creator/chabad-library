@@ -73,8 +73,8 @@ vec3 heaven(vec3 way) {
   return mix(c, vec3(0.030, 0.040, 0.075), cloud * 0.7);
 #elif ROOM == 6
   float cloud = smoothstep(0.45, 0.8, drift(way.xz / (0.4 + up) * 0.17 + time * 0.0011));
-  vec3 c = mix(vec3(0.62, 0.78, 0.90), vec3(0.20, 0.42, 0.74), smoothstep(0.15, 0.95, up));
-  return mix(c, vec3(1.0, 0.98, 0.92), cloud * 0.8);
+  vec3 c = mix(vec3(0.36, 0.60, 0.88), vec3(0.11, 0.30, 0.66), smoothstep(0.1, 0.9, up));
+  return mix(c, vec3(1.0, 0.98, 0.92), cloud * 0.62);
 #else
   float cloud = smoothstep(0.38, 0.8, drift(way.xz / (0.5 + up) * 0.15 + time * 0.0010));
   float east = 0.5 - 0.5 * way.z;

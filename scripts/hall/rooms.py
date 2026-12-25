@@ -534,7 +534,8 @@ def bowl(room, x, y, z, glow, tint, hang=None):
 
 def lid(room, z0, z1, d=0.42):
     """The sky over a room without a roof. What is seen there depends only on where one looks."""
-    room.ring("sky", [(d, z0), (d, z1)])
+    room.strip("sky", 0, [(d, max(z0, HEAD + 0.06)), (d, z1)])  # above the way in
+    room.ring("sky", [(d, z0), (d, z1)], range(1, room.sides))
     room.cover("sky", z1, d)
 
 
