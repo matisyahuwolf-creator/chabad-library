@@ -717,10 +717,17 @@ export class Hand {
     return clamp((this.time - LIFT_AT) / LIFT, 0, 1)
   }
 
-  /** Take a book from its case. Whatever is in the hand must be back first. */
-  take(copy) {
+  /**
+   * Take a book from its case, or `from` somewhere else: { matrix, light }. Whatever is in the
+   * hand must be back first.
+   */
+  take(copy, from = null) {
     if (this.item && this.item.copy !== copy) return false
-    if (!this.item) this.item = this.makeItem(copy)
+    if (!this.item) {
+      this.item = this.makeItem(copy)
+      this.item.from = from
+      this.item.light = from?.light ?? null
+    }
     this.wanted = true
     this.hurry = 1
     return true
@@ -791,8 +798,10 @@ export class Hand {
   release() {
     const { item } = this
     this.closeReader()
-    this.volumes.setAway(item.copy.index, false)
-    this.volumes.draw(item.copy.index, null)
+    if (!item.from) {
+      this.volumes.setAway(item.copy.index, false)
+      this.volumes.draw(item.copy.index, null)
+    }
     this.scene.remove(item.mesh)
     item.mesh.geometry.dispose()
     this.discard(item.spine)
@@ -937,10 +946,10 @@ export class Hand {
     }
     const { volumes } = this
     const index = item.copy.index
-    volumes.draw(index, DRAWN * ease(clamp(this.time / DRAW, 0, 1)))
+    if (!item.from) volumes.draw(index, DRAWN * ease(clamp(this.time / DRAW, 0, 1)))
     const inHand = this.time > LIFT_AT
     if (inHand !== item.mesh.visible && !this.reader) item.mesh.visible = inHand
-    volumes.setAway(index, inHand)
+    if (!item.from) volumes.setAway(index, inHand)
     const e = glide(this.lifted)
 
     // Painting: what is about to be seen before it is seen, and the rest when it is quiet.
@@ -1065,7 +1074,9 @@ export class Hand {
       pose.turn.copy(to.turn)
     } else {
       // In its row, as the eye in the hall sees it, in centimetres.
-      this.volumes.matrixOf(copy.index, matrix).premultiply(eye.matrixWorldInverse)
+      if (item.from) matrix.copy(item.from.matrix)
+      else this.volumes.matrixOf(copy.index, matrix)
+      matrix.premultiply(eye.matrixWorldInverse)
       matrix.decompose(from.at, from.turn, scale)
       from.at.multiplyScalar(100)
       from.at.add(point.set(0, middle, 0).applyQuaternion(from.turn))

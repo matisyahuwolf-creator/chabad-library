@@ -64,6 +64,7 @@ export class World {
       matrix: new THREE.Matrix4(),
       point: new THREE.Vector2(),
       ball: new THREE.Sphere(),
+      spot: new THREE.Vector3(),
     }
     this.rooms = [] // the secret rooms, as they are asked for
     this.waiting = [] // work on them that goes on after the next picture
@@ -204,11 +205,43 @@ export class World {
     const ray = this.aim(x, y)
     const { origin: o, direction: d } = ray
     const seen = sight(o.x, o.y, o.z, d.x, d.y, d.z, this.doorway)
-    if (seen.deep) {
+    // Of a case that has moved into the wall, nothing can be taken.
+    if (seen.deep && !this.doors.how(seen.side)) {
       const hit = this.volumes.pick(ray, seen.side, slack)
       if (hit && hit.distance < REACH) seen.copy = this.volumes.copies[hit.index]
     }
     return seen
+  }
+
+  /**
+   * Where a point of the window lies in the upright plane in which the letters stand: how far to
+   * the right of their middle and how far above it, or null if one looks away from it.
+   */
+  onStage(x, y) {
+    const { origin: o, direction: d } = this.aim(x, y)
+    const { side } = this.letters.room
+    const { frame } = this.letters
+    const [c, s] = [Math.cos(frame.turn), Math.sin(frame.turn)]
+    const into = (px, pz) => {
+      const [a, b] = intoRoom(side, px, pz)
+      return [(a - frame.x) * c - (b - frame.z) * s, (a - frame.x) * s + (b - frame.z) * c]
+    }
+    const [ax, az] = into(o.x, o.z)
+    const [bx, bz] = into(o.x + d.x, o.z + d.z)
+    const t = az / (az - bz)
+    if (!(t > 0) || t > 40) return null
+    return [ax + (bx - ax) * t, o.y + d.y * t - frame.y]
+  }
+
+  /** And back: where in the window a place in that plane is seen. */
+  fromStage(x, y) {
+    const { side } = this.letters.room
+    const { frame } = this.letters
+    const { spot } = this.scratch
+    const [px, pz] = [frame.x + x * Math.cos(frame.turn), frame.z - x * Math.sin(frame.turn)]
+    const [ox, oz] = outOfRoom(side, px, pz)
+    spot.set(ox, frame.y + y, oz).project(this.camera)
+    return [((spot.x + 1) / 2) * this.width, ((1 - spot.y) / 2) * this.height]
   }
 
   /** Whether books can be pointed at from here. */

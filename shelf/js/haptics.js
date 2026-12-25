@@ -1,7 +1,8 @@
 // A small tap under the finger: light for a press, crisper for a choice, firmer when a book is
-// taken, opened or put back. A device that cannot do it does nothing.
+// taken, opened or put back, and a slow roll for a case that moves. A device that cannot do it
+// does nothing.
 
-const TAPS = { light: 5, choice: 9, firm: 16 }
+const TAPS = { light: 5, choice: 9, firm: 16, door: [12, 46, 8, 38, 8, 38, 8, 38, 8, 300, 22] }
 
 // An iPhone does not vibrate for a page, but a switch that flips gives its own tick.
 const APPLE =

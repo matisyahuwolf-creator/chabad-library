@@ -17,6 +17,7 @@ import { clamp, damp } from "./util.js"
 const CM = 0.01
 const LEAN = 0.105 // how far a book that shows its cover leans back
 const HOVER = 0.032 // how far a book comes forward when it is pointed at
+const PULL = { out: 0.03, tip: 0.21, tries: 0.42 } // and tips toward one when it is pulled
 const PAD = 4 // texels round each picture, so that none runs into the next
 const FADE = 5.5 // how fast a picture comes in once it is painted
 
@@ -171,12 +172,13 @@ void main() {
   p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
   n = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s);
   float deep = abs(s) * iSize.x + abs(c) * iSize.z;
-  if (iPose.z > 0.0) {
-    // It leans back on the lower edge farther from the reader.
+  if (iPose.z != 0.0) {
+    // It leans back on the lower edge farther from the reader, or tips over the nearer one.
     float cl = cos(iPose.z);
     float sl = sin(iPose.z);
-    float z = p.z + deep * 0.5;
-    p = vec3(p.x, p.y * cl + z * sl, z * cl - p.y * sl - deep * 0.5);
+    float edge = deep * (iPose.z > 0.0 ? -0.5 : 0.5);
+    float z = p.z - edge;
+    p = vec3(p.x, p.y * cl + z * sl, z * cl - p.y * sl + edge);
     n = vec3(n.x, n.y * cl + n.z * sl, n.z * cl - n.y * sl);
   }
   p.z += iPose.w;
@@ -467,6 +469,10 @@ export class Volumes {
       out: 0,
       goal: 0,
       lean: copy.face ? LEAN : 0,
+      rest: copy.face ? LEAN : 0, // how it leans when it is not pulled
+      pull: 0, // how far it is pulled, as the handle of a door, and how far it is to be
+      pulled: 0,
+      stay: 0, // seconds until one that opens nothing goes back
       far: 0,
       near: 0,
       hasFar: false,
@@ -621,6 +627,22 @@ export class Volumes {
   }
 
   /**
+   * Pull a book by its head, as one tries what may be the handle of a door. One that is right
+   * stays as it is; any other comes a little way, and goes back.
+   */
+  pull(index, right) {
+    const state = this.state[index]
+    state.pulled = right ? 1 : PULL.tries
+    state.stay = right ? Infinity : 0.24
+  }
+  /** Let the books that were pulled go back, on one side or everywhere. */
+  settle(side = -1) {
+    this.state.forEach((state, i) => {
+      if (side < 0 || this.copies[i].side === side) state.pulled = 0
+    })
+  }
+
+  /**
    * A book on its way out of the row or back: 0 in its place, 1 clear of its neighbours.
    * It keeps to this until it is let go of with null.
    */
@@ -631,7 +653,9 @@ export class Volumes {
     if (share === null) return
     const clear = (copy.face ? copy.dims.t + 4 : copy.dims.w + 1.2) * CM
     state.out = clear * share
-    state.lean = copy.face ? LEAN * Math.max(0, 1 - share) : 0
+    state.pulled = 0
+    state.rest = copy.face ? LEAN * Math.max(0, 1 - share) : 0
+    state.lean = state.rest - (PULL.tip + state.rest) * state.pull
     this.write(index)
   }
 
@@ -645,14 +669,21 @@ export class Volumes {
   update(dt) {
     let moved = false
     this.state.forEach((state, i) => {
-      const { out, far, near } = state
+      const { out, far, near, pull } = state
+      if (state.pulled && (state.stay -= dt) < 0) state.pulled = 0
+      if (pull !== state.pulled) {
+        state.pull = damp(pull, state.pulled, state.pulled ? 11 : 6, dt)
+        if (Math.abs(state.pull - state.pulled) < 0.002) state.pull = state.pulled
+      }
       if (!state.held) {
-        state.out = damp(out, state.goal, 13, dt)
-        if (Math.abs(state.out - state.goal) < 0.0001) state.out = state.goal
+        const goal = Math.max(state.goal, PULL.out * state.pulled)
+        state.out = damp(out, goal, 13, dt)
+        if (Math.abs(state.out - goal) < 0.0001) state.out = goal
+        if (state.pull !== pull) state.lean = state.rest - (PULL.tip + state.rest) * state.pull
       }
       if (state.hasFar && far < 1) state.far = far > 0.985 ? 1 : damp(far, 1, FADE, dt)
       if (state.hasNear && near < 1) state.near = near > 0.985 ? 1 : damp(near, 1, FADE, dt)
-      if (state.out !== out || state.far !== far || state.near !== near) {
+      if (state.out !== out || state.far !== far || state.near !== near || state.pull !== pull) {
         this.write(i)
         moved = true
       }
@@ -669,16 +700,17 @@ export class Volumes {
     const state = this.state[index]
     const at = this.attributes.iAt
     const deep = (copy.face ? copy.dims.t : copy.dims.w) * CM
+    const edge = state.lean < 0 ? deep / 2 : -deep / 2
     const door = this.hall.shared.doors.value[copy.side]
     out.makeRotationY(copy.side * TURN)
     turned.makeTranslation(
       at.getX(index) - door.y,
       at.getY(index),
-      at.getZ(index) + state.out - deep / 2 - door.x,
+      at.getZ(index) + state.out + edge - door.x,
     )
     out.multiply(turned)
     out.multiply(turned.makeRotationX(-state.lean))
-    out.multiply(turned.makeTranslation(0, 0, deep / 2))
+    out.multiply(turned.makeTranslation(0, 0, -edge))
     return out.multiply(turned.makeRotationY(copy.face ? (copy.turn * Math.PI) / 2 : 0))
   }
 

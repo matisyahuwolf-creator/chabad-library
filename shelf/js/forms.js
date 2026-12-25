@@ -2513,6 +2513,7 @@ function switch_({ pen, tones, ink, feel }) {
   let searching = 0
   const form = { level: 0.02, colour: [1, 0.86, 0.6], dim: 0.05 }
   return Object.assign(form, {
+    at: () => PLACES[place],
     update(dt, hand, t) {
       searching += goal ? 0 : dt
       if (hand.on || hand.over || hand.tap) hand_ = [hand.x, hand.y]
