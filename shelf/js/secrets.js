@@ -151,6 +151,7 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     if (count >= rooms[side].books.length) {
       chamber.say("The case is moving.")
       haptic("door")
+      app.choose(null)
       ajar = side
       ajarFor = 0
       remember(side)
@@ -423,7 +424,7 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
   /** What the letters are to be told of the visitor's hand, or of the hand that shows it. */
   function touch(dt) {
     if (demo) {
-      if (finger.on || !grasps()) demo = null
+      if (finger.on || finger.tap || !grasps()) demo = null
       else {
         const shown = demo(dt)
         if (shown) {
@@ -701,12 +702,15 @@ export function createSecrets({ rooms, rebbes, copies, byId, app, ui, chamber, t
     get heading() {
       return want ? title(want.side) : ""
     },
-    /** What lies behind a case that has just been opened. */
+    /** Whether a case has just been opened, and what lies behind it. */
+    moved: (side) => ajar === side,
     behind: (side) => (ajar === side ? title(side) : ""),
     /** One step back out of it. Returns whether there was one. */
     escape() {
-      if (demo) demo = null
-      else if (want?.spot) back()
+      if (demo) {
+        demo = null
+        chamber.setGhost(null)
+      } else if (want?.spot) back()
       else if (want) out()
       else if (seek) does.leaveOff()
       else return false

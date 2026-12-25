@@ -179,7 +179,8 @@ button {
   cursor: pointer;
 }
 
-.no-webgl .hall {
+.no-webgl .hall,
+.no-webgl .shade {
   display: none;
 }
 
@@ -1320,7 +1321,7 @@ button {
   color: var(--cream);
 }
 
-.seek__clue span {
+.seek__clue > span {
   display: block;
   animation: card-in 0.55s var(--ease);
 }
@@ -3071,6 +3072,12 @@ button.pill[aria-expanded="true"]::after {
     letter-spacing: 0;
   }
 
+  .thought .book__bar .plate {
+    padding-inline: 6px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
   .tool--word {
     padding-inline: 5px;
     font-size: 11.5px;
@@ -3411,7 +3418,7 @@ button.pill[aria-expanded="true"]::after {
 .no-webgl .book__page::before {
   display: block;
   margin-left: 0;
-  background: linear-gradient(180deg, rgb(22 14 8) 66%, transparent);
+  background: linear-gradient(180deg, var(--ink) 66%, transparent);
 }
 
 .no-webgl .book__body,

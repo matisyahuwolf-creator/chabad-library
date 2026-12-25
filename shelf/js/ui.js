@@ -654,6 +654,7 @@ export function createUI({ books, rebbes, copies, catalogBase, on }) {
 
   /** Where the case of each Rebbe leads: [{ name, title, known }], for the index. */
   function setRooms(rooms) {
+    $("about-rooms").hidden = false
     const groups = [...list.querySelectorAll(".group")]
     rooms.forEach(({ name, title, known }, side) => {
       const group = groups[side]

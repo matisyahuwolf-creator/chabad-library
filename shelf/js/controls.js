@@ -279,7 +279,7 @@ export function createControls(canvas, app) {
       const { copy, floor, deep, side, door, spot } = world.under(...hover)
       if (copy) {
         pointing = true
-        if (app.near) app.choose(copy)
+        if (app.near && !app.secrets?.moved(copy.side)) app.choose(copy)
       } else if (door || spot) pointing = true
       else if (floor) place = standing(...floor, walk.door)
       else pointing = deep && !app.standsAt(side)
@@ -433,6 +433,8 @@ export function createControls(canvas, app) {
     const arrow = ARROWS.has(event.key)
     if (arrow && app.near) {
       event.preventDefault()
+      // Enter is then for the book, and no longer for a button that was pressed before.
+      onControl?.blur()
       const [across, down] = {
         ArrowLeft: [-1, 0],
         ArrowRight: [1, 0],
