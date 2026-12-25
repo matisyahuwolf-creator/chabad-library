@@ -207,9 +207,22 @@ export function soften(renderer, picture, size) {
 
 // -------------------------------------------------------------------- shading
 
-/** Used by everything that stands in the hall: the sides, the light and the reflections. */
-export const COMMON = /* glsl */ `
-#define TURN ${TURN.toFixed(9)}
+/**
+ * The Rebbe's own case on every side is a door. It sinks back into the wall and slides away to
+ * the left; what stands in it goes with it.
+ */
+export const DOORS = /* glsl */ `
+uniform vec3 doors[${SIDES}]; // of each door: how far it has sunk, how far it has slid, what light leaks round it
+vec3 withDoor(vec3 p, float which) {
+  vec3 door = doors[int(which + 0.5)];
+  return vec3(p.x - door.y, p.y, p.z - door.x);
+}
+/** It is darker back in the wall than where its light was worked out. */
+float sunk(float which) { return 1.0 - 0.72 * smoothstep(0.0, 0.46, doors[int(which + 0.5)].x); }
+`
+
+/** How light is read and mirrored, in the hall and in the rooms behind it. */
+export const LIGHT = /* glsl */ `
 uniform sampler2D dayMap;
 uniform sampler2D dayBroad;
 uniform sampler2D lampMap;
@@ -220,7 +233,7 @@ uniform vec3 lampLight;
 uniform vec4 sun; // the way to the sun, and how strongly it shines in
 uniform samplerCube dayRoom;
 uniform samplerCube lampRoom;
-uniform vec4 roomLight; // how strong each reflection is, then what is thought of as well lit
+uniform vec4 roomLight; // how strong each reflection is (the second one under lampLight), then what is well lit
 uniform float time;
 const vec3 GOLD = vec3(0.92, 0.66, 0.31);
 
@@ -241,9 +254,21 @@ float open(vec3 light) { return clamp(bright(light) / roomLight.z, 0.0, 1.0); }
 vec3 mirrored(vec3 ray, float blur) {
   vec3 seen = vec3(0.0);
   if (roomLight.x > 0.0) seen += textureLod(dayRoom, ray, blur).rgb * roomLight.x;
-  if (roomLight.y > 0.0) seen += textureLod(lampRoom, ray, blur).rgb * roomLight.y;
+  if (roomLight.y > 0.0) seen += textureLod(lampRoom, ray, blur).rgb * lampLight * roomLight.y;
   return seen;
 }
+/** How much a surface mirrors: the least, seen straight on, and the most, along it. */
+float fresnel(float facing, float least, float most) {
+  float f = 1.0 - clamp(facing, 0.0, 1.0);
+  float g = f * f;
+  return least + (most - least) * g * g * f;
+}
+`
+
+/** Used by everything that stands in the hall: the sides, the light and the reflections. */
+export const COMMON = /* glsl */ `
+#define TURN ${TURN.toFixed(9)}
+${LIGHT}
 /** Whether a look from out in the bays or the galleries goes back into the hall: 0 to 1. */
 float inward(vec3 from, vec3 ray) {
   float out_ = length(from.xz);
@@ -262,12 +287,6 @@ vec3 mirroredFrom(vec3 from, vec3 ray, float blur) {
   vec3 seen = mirrored(normalize(hit - vec3(0.0, 2.4, 0.0)), blur);
   // A lamp glows in the stone; it does not dazzle there.
   return seen / (1.0 + 0.4 * max(bright(seen) - 0.5, 0.0));
-}
-/** How much a surface mirrors: the least, seen straight on, and the most, along it. */
-float fresnel(float facing, float least, float most) {
-  float f = 1.0 - clamp(facing, 0.0, 1.0);
-  float g = f * f;
-  return least + (most - least) * g * g * f;
 }
 `
 
@@ -329,6 +348,9 @@ const VERTEX = /* glsl */ `
 attribute float side;
 attribute vec2 light;
 attribute vec4 tint;
+#ifdef LEAF
+attribute float leaf; // 1 for what belongs to the door
+#endif
 varying vec3 vWorld;
 varying vec3 vPlace;
 varying vec3 vNormal2;
@@ -336,13 +358,22 @@ varying vec2 vUv2;
 centroid varying vec2 vLight;
 varying vec4 vTint;
 varying float vSide;
+varying float vSunk;
 void main() {
   float c = cos(side * TURN);
   float s = sin(side * TURN);
   mat3 turn = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
   vPlace = position;
   // A hair wider than it is, so that no gap shows where two sides meet.
-  vWorld = turn * vec3(position.x * 1.0004, position.yz);
+  vec3 p = vec3(position.x * 1.0004, position.yz);
+  vSunk = 1.0;
+#ifdef LEAF
+  if (leaf > 0.5) {
+    p = withDoor(p, side);
+    vSunk = sunk(side);
+  }
+#endif
+  vWorld = turn * p;
   vNormal2 = turn * normal;
   vUv2 = uv;
   vLight = light;
@@ -352,21 +383,11 @@ void main() {
 }
 `
 
-const FRAGMENT_HEAD = /* glsl */ `
+/** Lines that stay sharp at any distance, dice, and the figure of walnut. */
+export const HELPERS = /* glsl */ `
 uniform sampler2D stoneMap;
 uniform sampler2D woodMap;
 uniform sampler2D clothMap;
-uniform vec3 sides[${SIDES}];
-uniform vec4 dusk; // the colour of the sky at night, and how much of it is day
-varying vec3 vWorld;
-varying vec3 vPlace;
-varying vec3 vNormal2;
-varying vec2 vUv2;
-centroid varying vec2 vLight;
-varying vec4 vTint;
-varying float vSide;
-const float TAN = ${Math.tan(Math.PI / SIDES).toFixed(9)};
-
 /** One across a line of half-width w at d = 0, and never thinner than a pixel. */
 float line(float d, float w) {
   float soften = fwidth(d);
@@ -386,19 +407,58 @@ vec3 walnut(vec2 at, vec3 tint) {
 }
 `
 
-const BODIES = {
+const FRAGMENT_HEAD = /* glsl */ `
+uniform vec3 sides[${SIDES}];
+uniform vec4 dusk; // the colour of the sky at night, and how much of it is day
+varying vec3 vWorld;
+varying vec3 vPlace;
+varying vec3 vNormal2;
+varying vec2 vUv2;
+centroid varying vec2 vLight;
+varying vec4 vTint;
+varying float vSide;
+varying float vSunk;
+uniform vec4 doorway; // the side whose door is open, its opening from and to, and how open it is
+uniform vec3 doorLight; // what shines out of it
+const float TAN = ${Math.tan(Math.PI / SIDES).toFixed(9)};
+
+${HELPERS}
+/** The light that falls out of an open door on a place in its bay: that of a bright rectangle. */
+vec3 spilled(vec3 n) {
+  if (doorway.w <= 0.0 || abs(vSide - doorway.x) > 0.5) return vec3(0.0);
+  float c = cos(vSide * TURN);
+  float s = sin(vSide * TURN);
+  vec3 p = vec3(c * vWorld.x - s * vWorld.z, vWorld.y, s * vWorld.x + c * vWorld.z);
+  vec3 up = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z);
+  if (p.z < -11.36) return vec3(0.0);
+  vec3 a = normalize(vec3(doorway.y, 0.0, -11.45) - p);
+  vec3 b = normalize(vec3(doorway.z, 0.0, -11.45) - p);
+  vec3 d = normalize(vec3(doorway.z, 2.235, -11.45) - p);
+  vec3 e = normalize(vec3(doorway.y, 2.235, -11.45) - p);
+  float sum = 0.0;
+  sum += acos(clamp(dot(a, b), -1.0, 1.0)) * dot(normalize(cross(a, b) + 1e-6), up);
+  sum += acos(clamp(dot(b, d), -1.0, 1.0)) * dot(normalize(cross(b, d) + 1e-6), up);
+  sum += acos(clamp(dot(d, e), -1.0, 1.0)) * dot(normalize(cross(d, e) + 1e-6), up);
+  sum += acos(clamp(dot(e, a), -1.0, 1.0)) * dot(normalize(cross(e, a) + 1e-6), up);
+  return doorLight * (abs(sum) * 0.159 * doorway.w);
+}
+vec3 fallen(vec3 n) { return lit(vLight) * vSunk + spilled(n); }
+`
+
+/** What each kind of surface looks like, given `n` and `eye`: every one of them sets `colour`. */
+export const BODIES = {
   stone: /* glsl */ `
     vec4 t = texture2D(stoneMap, vUv2 * 0.31);
     vec3 own = mix(vec3(0.70, 0.60, 0.465), vec3(0.60, 0.505, 0.385), t.r) * vTint.rgb;
     own *= 1.0 - 0.13 * t.a - 0.10 * t.g;
     own *= 0.95 + 0.10 * t.b;
-    vec3 light = lit(vLight);
+    vec3 light = fallen(n);
     vec3 colour = own * light;
     float shine = fresnel(dot(n, eye), 0.02, 0.10);
     colour += mirrored(reflect(-eye, n), 4.0) * shine * open(light);`,
 
   wood: /* glsl */ `
-    vec3 light = lit(vLight) * vTint.a * 2.0;
+    vec3 light = fallen(n) * vTint.a * 2.0;
     vec3 own = walnut(vUv2, vTint.rgb);
     vec3 colour = own * light;
     float shine = fresnel(dot(n, eye), 0.04, 0.34);
@@ -407,12 +467,12 @@ const BODIES = {
     colour += mirrored(ray, 3.0) * shine * open(light) * vTint.a * 2.0 * inward(vWorld, ray);`,
 
   brass: /* glsl */ `
-    vec3 light = lit(vLight);
+    vec3 light = fallen(n);
     vec3 colour = GOLD * light * 0.22;
     colour += mirrored(reflect(-eye, n), 2.0) * GOLD * (0.2 + 0.8 * open(light)) * 1.15;`,
 
   paper: /* glsl */ `
-    vec3 light = lit(vLight);
+    vec3 light = fallen(n);
     vec3 colour = vec3(0.80, 0.74, 0.60) * (light + lampLight * 0.25);`,
 
   sky: /* glsl */ `
@@ -440,7 +500,7 @@ const BODIES = {
   leather: /* glsl */ `
     vec4 t = texture2D(clothMap, vUv2 * 1.6);
     vec3 own = mix(vec3(0.030, 0.082, 0.060), vec3(0.058, 0.128, 0.092), t.b) * (0.8 + 0.35 * t.r);
-    vec3 light = lit(vLight);
+    vec3 light = fallen(n);
     float gilt = 0.0;
     if (vWorld.y > 0.7) gilt = max(line(vUv2.y - 1.075, 0.0035), line(vUv2.y - 1.05, 0.0014));
     vec3 colour = own * light;
@@ -450,7 +510,7 @@ const BODIES = {
 
   coffer: /* glsl */ `
     vec4 t = texture2D(stoneMap, vUv2 * 0.7 + vSide * 0.31 + floor(vWorld.y) * 0.17);
-    vec3 light = lit(vLight);
+    vec3 light = fallen(n);
     vec2 p = vUv2 - 0.5;
     float r = length(p);
     float a = atan(p.y, p.x);
@@ -502,11 +562,11 @@ const BODIES = {
     own = mix(own, vec3(0.36, 0.29, 0.19), 1.0 - past(edge - 0.018));
     vec4 t = texture2D(clothMap, vUv2 * vec2(2.3, 2.85) * 1.3);
     own *= 0.74 + 0.4 * t.w * (0.6 + 0.8 * t.g);
-    vec3 colour = own * (lit(vLight) + SUNSHINE * (sun.w * sunned(vWorld)));`,
+    vec3 colour = own * (fallen(n) + SUNSHINE * (sun.w * sunned(vWorld)));`,
 
   floor: /* glsl */ `
     vec2 p = vUv2;
-    vec3 light = lit(vLight);
+    vec3 light = fallen(n);
     float y = p.y;
     vec3 cream = vec3(0.60, 0.52, 0.41);
     vec3 green = vec3(0.036, 0.070, 0.055);
@@ -592,22 +652,39 @@ const BODIES = {
     colour = mix(colour, GOLD * (light * 0.4 + shaft * 0.5 + seen * 0.75 * open(light)), gilt);`,
 }
 
-/** The material for one kind of surface. `shared` holds the uniforms all of them read. */
-export function surface(kind, shared) {
+/** The light that leaks round a door that has begun to give way. */
+const SEAM = /* glsl */ `
+    vec3 door = doors[int(vSide + 0.5)];
+    if (door.z > 0.0 && vPlace.z < -11.3 && abs(vPlace.x) < 1.1 && vPlace.y < 2.7) {
+      vec2 q = vec2(abs(vPlace.x) - 0.56, vPlace.y - 2.235);
+      float far = abs(max(q.x, q.y));
+      float thin = max(0.0016, fwidth(far) * 0.7);
+      float seam = exp(-far / thin) * min(1.0, 0.0016 / thin * 1.6) * 9.0 + exp(-far * 34.0) * 0.55 + exp(-far * 9.0) * 0.07;
+      colour += vec3(1.0, 0.66, 0.30) * seam * door.z * (1.0 - smoothstep(0.0, 0.12, door.x));
+    }`
+
+/**
+ * The material for one kind of surface. `shared` holds the uniforms all of them read; `leaf`
+ * says whether some of it belongs to the doors.
+ */
+export function surface(kind, shared, leaf = false) {
   return new THREE.ShaderMaterial({
     name: `hall ${kind}`,
     uniforms: shared,
+    defines: leaf ? { LEAF: 1 } : {},
     vertexShader: `${COMMON.split("\n")
       .filter((l) => l.startsWith("#define"))
-      .join("\n")}\n${VERTEX}`,
+      .join("\n")}\n${DOORS}\n${VERTEX}`,
     fragmentShader: /* glsl */ `
       ${COMMON}
+      ${DOORS}
       ${HAZE}
       ${FRAGMENT_HEAD}
       void main() {
         vec3 n = normalize(vNormal2);
         vec3 eye = normalize(cameraPosition - vWorld);
         ${BODIES[kind]}
+        ${leaf && kind === "wood" ? SEAM : ""}
         ${FINISH}
       }`,
   })

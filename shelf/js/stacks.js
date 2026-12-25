@@ -173,7 +173,7 @@ void main() {
   vSize = iSize;
   vLook = iLook;
   vLit = lit(iLight.xy + iLight.zw * position.y);
-  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(vWorld, 1.0);
 }
 `
 
@@ -265,6 +265,54 @@ void main() {
 }
 `
 
+/** The books of some rows, as one book drawn many times over. */
+export function sceneryOf(rows, { high = false, cuts = 4, from = 0 } = {}) {
+  const at = []
+  const size = []
+  const way = []
+  const look = []
+  const light = []
+  rows.forEach((row, i) => {
+    for (const b of fill(row, i + from, high)) {
+      at.push(row.at[0] + row.across[0] * b.x, row.at[1], row.at[2] + row.across[1] * b.x)
+      size.push(b.t, b.h, b.d)
+      way.push(row.across[0], row.across[1], b.lean)
+      look.push(b.set, b.cloth, b.style, b.one)
+      const s = clamp((b.x + b.t / 2) / row.width, 0, 1)
+      const foot = rowLight(row, s, 0.02)
+      const head = rowLight(row, s, clamp(b.h / row.height, 0, 1))
+      light.push(foot[0], foot[1], head[0] - foot[0], head[1] - foot[1])
+    }
+  })
+  const geometry = shape(cuts)
+  const put = (name, list, n) =>
+    geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(list), n))
+  put("iAt", at, 3)
+  put("iSize", size, 3)
+  put("iWay", way, 3)
+  put("iLook", look, 4)
+  put("iLight", light, 4)
+  geometry.instanceCount = at.length / 3
+  // One ball round them all, so that a case behind the visitor is not drawn.
+  const box = new THREE.Box3()
+  const p = new THREE.Vector3()
+  for (let i = 0; i < at.length; i += 3) box.expandByPoint(p.set(at[i], at[i + 1], at[i + 2]))
+  geometry.userData.ball = box.getBoundingSphere(new THREE.Sphere())
+  return geometry
+}
+
+/**
+ * What scenery books are bound in: `cloths` are six colours for the side `side`. `light` and
+ * `haze` are how light is read where they stand (hallmaterials.js, roommaterials.js).
+ */
+export const bound = (shared, side, cloths, light = COMMON, haze = HAZE) =>
+  new THREE.ShaderMaterial({
+    name: "stacks",
+    uniforms: { ...shared, side: { value: side }, cloths: { value: cloths } },
+    vertexShader: `${light}\n${VERTEX}`,
+    fragmentShader: `${light}\n${haze}\n${FRAGMENT}`,
+  })
+
 export class Stacks {
   constructor(hall) {
     this.group = new THREE.Group()
@@ -276,56 +324,19 @@ export class Stacks {
     this.rows = rows
     const first = hall.data.floors[0]
     const parts = [
-      { rows: rows.filter((r) => !r.real && r.at[1] < first), high: false, cuts: 4 },
-      { rows: rows.filter((r) => !r.real && r.at[1] >= first), high: true, cuts: 1 },
+      sceneryOf(rows.filter((r) => !r.real && r.at[1] < first)),
+      sceneryOf(
+        rows.filter((r) => !r.real && r.at[1] >= first),
+        { high: true, cuts: 1, from: 1000 },
+      ),
     ]
     this.meshes = []
     this.count = 0
-    for (const part of parts) {
-      const at = []
-      const size = []
-      const way = []
-      const look = []
-      const light = []
-      part.rows.forEach((row, i) => {
-        for (const b of fill(row, i + (part.high ? 1000 : 0), part.high)) {
-          at.push(row.at[0] + row.across[0] * b.x, row.at[1], row.at[2] + row.across[1] * b.x)
-          size.push(b.t, b.h, b.d)
-          way.push(row.across[0], row.across[1], b.lean)
-          look.push(b.set, b.cloth, b.style, b.one)
-          const s = clamp((b.x + b.t / 2) / row.width, 0, 1)
-          const low = rowLight(row, s, 0.02)
-          const high = rowLight(row, s, clamp(b.h / row.height, 0, 1))
-          light.push(low[0], low[1], high[0] - low[0], high[1] - low[1])
-        }
-      })
-      const geometry = shape(part.cuts)
-      const put = (name, list, n) =>
-        geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(list), n))
-      put("iAt", at, 3)
-      put("iSize", size, 3)
-      put("iWay", way, 3)
-      put("iLook", look, 4)
-      put("iLight", light, 4)
-      geometry.instanceCount = at.length / 3
+    for (const geometry of parts) {
       this.count += geometry.instanceCount * SIDES
-      // One ball round this side's books, so that a side behind the visitor is not drawn.
-      const box = new THREE.Box3()
-      const p = new THREE.Vector3()
-      for (let i = 0; i < at.length; i += 3) box.expandByPoint(p.set(at[i], at[i + 1], at[i + 2]))
-      const ball = box.getBoundingSphere(new THREE.Sphere())
+      const { ball } = geometry.userData
       for (let side = 0; side < SIDES; side++) {
-        const material = new THREE.ShaderMaterial({
-          name: "stacks",
-          uniforms: {
-            ...hall.shared,
-            side: { value: side },
-            cloths: { value: this.palettes[side] },
-          },
-          vertexShader: `${COMMON}\n${VERTEX}`,
-          fragmentShader: `${COMMON}\n${HAZE}\n${FRAGMENT}`,
-        })
-        const mesh = new THREE.Mesh(geometry, material)
+        const mesh = new THREE.Mesh(geometry, bound(hall.shared, side, this.palettes[side]))
         mesh.name = "stacks"
         mesh.matrixAutoUpdate = false
         mesh.frustumCulled = false

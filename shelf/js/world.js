@@ -1,23 +1,34 @@
-// Everything that is drawn: the hall, the books in it, and the one in the visitor's hands.
+// Everything that is drawn: the hall, the books in it, the rooms behind its cases, and the book
+// in the visitor's hands.
 import * as THREE from "./three.js"
 import { Marker, Motes } from "./air.js"
 import { ART_FONTS, bookBinding } from "./bookart.js"
+import { Doors } from "./doors.js"
 import { Hall } from "./hall.js"
 import { Hand } from "./hand.js"
+import { Letters } from "./letters.js"
 import { Names } from "./names.js"
+import { Room } from "./room.js"
 import { Stacks } from "./stacks.js"
-import { clamp } from "./util.js"
+import { COMPACT, clamp } from "./util.js"
 import { Volumes } from "./volumes.js"
-import { sight } from "./walk.js"
+import { AWAY, intoRoom, outOfRoom, sideOf, sight } from "./walk.js"
 
 const REACH = 4.6 // from how far a book can be pointed at, in metres
 const FLOAT = 24 // seconds the dust goes on floating after the last movement
+const LETTERS = [3600, 2600] // how many of them gather in a room, on a large screen and a small
 const STEPS = [1, 0.8, 0.64, 0.5] // how much of the full sharpness, on the move
 const FACES = [
   ...ART_FONTS,
   ['600 40px "EB Garamond"', "Alter"],
   ['500 40px "EB Garamond"', "1745"],
 ]
+
+/** What a shape in a room is told when nobody touches it (forms.js). */
+export const IDLE = {
+  ...{ on: false, tap: false, over: false, held: 0 },
+  ...{ x: 0, y: 0, dx: 0, dy: 0 },
+}
 
 /** The colour each bay is furnished in: rug, leather and the scenery's own bindings. */
 const BAYS = [
@@ -49,7 +60,14 @@ export class World {
     this.hall = new Hall(renderer)
     this.ray = new THREE.Raycaster()
     this.frustum = new THREE.Frustum()
-    this.scratch = { matrix: new THREE.Matrix4(), point: new THREE.Vector2() }
+    this.scratch = {
+      matrix: new THREE.Matrix4(),
+      point: new THREE.Vector2(),
+      ball: new THREE.Sphere(),
+    }
+    this.rooms = [] // the secret rooms, as they are asked for
+    this.waiting = [] // work on them that goes on after the next picture
+    this.hurry = false
     this.width = this.height = 1
     this.ratio = 1
     this.step = 0
@@ -62,7 +80,9 @@ export class World {
   /** Fetch and build everything. `progress` is told how far along it is, from 0 to 1. */
   async load({ books, rebbes, copies, base }, progress = () => {}) {
     const { hall, renderer, camera } = this
-    await hall.load(base, (share) => progress(share * 0.7))
+    await hall.load(`${base}hall/`, (share) => progress(share * 0.7))
+    this.base = base
+    this.doors = new Doors(hall)
     hall.setSideColours(BAYS)
     this.stacks = new Stacks(hall)
     rebbes.forEach((rebbe, side) => {
@@ -74,9 +94,9 @@ export class World {
       const own = [...new Map(cloths.map((cloth) => [cloth.join(), cloth])).values()]
       if (own.length) this.stacks.setCloths(side, own)
     })
-    hall.scene.add(this.stacks.group)
+    hall.house.add(this.stacks.group)
     this.volumes = new Volumes(hall, copies)
-    hall.scene.add(this.volumes.mesh)
+    hall.house.add(this.volumes.mesh)
     this.names = new Names(hall, rebbes)
     this.marker = new Marker(hall)
     this.motes = new Motes(hall)
@@ -89,6 +109,38 @@ export class World {
     this.motes.points.visible = false
     hall.takeReflections()
     this.motes.points.visible = true
+  }
+
+  /**
+   * The room behind a side's case, fetched when it is first asked for. It is built a little at a
+   * time between one picture and the next, or as fast as it can be if somebody is waiting.
+   */
+  async room(side, hurry = false) {
+    if (hurry) {
+      this.hurry = true
+      for (const go of this.waiting.splice(0)) go()
+    }
+    const { hall, renderer, camera, rooms } = this
+    const rest = () => (this.hurry ? null : new Promise((go) => this.waiting.push(go)))
+    if (!this.letters) {
+      this.letters = new Letters(LETTERS[Number(matchMedia(COMPACT).matches)])
+      await renderer.compileAsync?.(this.letters.group, camera)
+    }
+    rooms[side] ??= new Room(hall, side, this.stacks.palettes[side])
+    const room = rooms[side]
+    room.coming ??= room.load(`${this.base}rooms/`, renderer, camera, rest).then(() => {
+      room.group.visible = false
+      hall.scene.add(room.group)
+    })
+    try {
+      await room.coming
+    } catch (error) {
+      if (rooms[side] === room) rooms[side] = null
+      throw error
+    } finally {
+      this.hurry = false
+    }
+    return room
   }
 
   /** The lettering, once its faces have come. Calls `late` if some came after all. */
@@ -113,6 +165,7 @@ export class World {
   write() {
     this.names.carve()
     this.volumes.stamp()
+    this.letters?.sheet.again()
     this.stale = true
   }
 
@@ -150,7 +203,7 @@ export class World {
   under(x, y, slack = 0) {
     const ray = this.aim(x, y)
     const { origin: o, direction: d } = ray
-    const seen = sight(o.x, o.y, o.z, d.x, d.y, d.z)
+    const seen = sight(o.x, o.y, o.z, d.x, d.y, d.z, this.doorway)
     if (seen.deep) {
       const hit = this.volumes.pick(ray, seen.side, slack)
       if (hit && hit.distance < REACH) seen.copy = this.volumes.copies[hit.index]
@@ -167,13 +220,22 @@ export class World {
    * Go on by `dt` seconds. `moving` is whether the visitor is, `view` is for the hand.
    * Returns whether there is something new to draw.
    */
-  update(dt, { moving, view, still }) {
-    const { hall, volumes, hand, marker, motes } = this
+  update(dt, { moving, view, still, touch }) {
+    const { hall, volumes, hand, marker, motes, doors, letters } = this
     const day = hall.day
     hall.update(dt)
+    this.waiting.shift()?.()
     let stirs = volumes.update(dt)
+    stirs = doors.update(dt) || stirs
     stirs = marker.update(dt) || stirs
     stirs = hand.update(dt, view) || stirs
+    this.leaveOut()
+    if (letters) {
+      const { open } = this
+      letters.enter(open)
+      // What is seen of a room is never still.
+      if (open?.group.visible) stirs = letters.update(dt, touch ?? IDLE) || stirs
+    }
     stirs = moving || stirs || day !== hall.day
     this.stirred = stirs ? 0 : this.stirred + dt
     // Behind an open book nothing of the hall is seen.
@@ -202,13 +264,45 @@ export class World {
     this.sharpen(stirs && !covered ? STEPS[this.step] : 1)
     this.coarse = this.sharpness < this.ratio
     if (!covered) {
-      const { matrix } = this.scratch
-      matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-      this.stacks.cull(this.frustum.setFromProjectionMatrix(matrix))
+      this.stacks.cull(this.frustum)
       renderer.render(hall.scene, camera)
     }
     hand.draw()
     return true
+  }
+
+  /** The side whose secret door can be walked and looked through, or -1. */
+  get doorway() {
+    const { doors } = this
+    const side = doors.current
+    return side >= 0 && this.rooms[side]?.ready && doors.isOpen(side) ? side : -1
+  }
+
+  /** The room one is in, or whose open door one sees, or null. */
+  get open() {
+    const side = this.doors.current
+    return (side >= 0 && this.rooms[side]?.ready && this.rooms[side]) || null
+  }
+
+  /** Leave out the hall where only a room is seen, and a room behind a door that is not. */
+  leaveOut() {
+    const { hall, camera, frustum } = this
+    const { ball, matrix } = this.scratch
+    matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(matrix)
+    for (const room of this.rooms) if (room) room.group.visible = false
+    const room = this.open
+    hall.house.visible = true
+    if (!room) return
+    const { x, z } = camera.position
+    const within = sideOf(x, z) === room.side && intoRoom(room.side, x, z)[1] < AWAY - 11.47
+    const [bx, bz] = outOfRoom(room.side, 0, AWAY - 12)
+    ball.center.set(bx, 1.12, bz)
+    ball.radius = 1.45
+    const framed = frustum.intersectsSphere(ball)
+    room.group.visible = within || framed
+    hall.house.visible = !within || framed
+    if (room.group.visible) room.update(camera)
   }
 
   /** Watch how long the pictures take, and settle on a sharpness. */

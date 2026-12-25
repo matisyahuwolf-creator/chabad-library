@@ -164,7 +164,7 @@ export class Motes {
     this.points.frustumCulled = false
     this.points.matrixAutoUpdate = false
     this.points.renderOrder = 9
-    hall.scene.add(this.points)
+    hall.house.add(this.points)
   }
 
   /** `high` is how many pixels high the picture is. `floating` lets the dust drift. */

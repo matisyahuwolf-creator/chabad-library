@@ -24,6 +24,23 @@ const NEAREST = 0.5 // how close one can come to them
 const LADDER = { from: 9.9, across: 1.2 } // it stands in the right-hand corner of the bay
 const TABLE = 2.3 // the table with its chairs, all round
 
+// And a secret room behind a case, as scripts/hall/rooms.py built it. In its own frame the
+// middle of its stage is the origin, x goes to the right as one comes in, and the hall lies
+// toward +z.
+export const AWAY = 17.6 // how far the middle of a room is from the middle of the hall
+export const HEART = 1.55 // how high over its stage the letters gather
+const BEYOND = FACES - NEAREST + 0.02 // from here on one is in the doorway
+const DOOR = { half: 0.56, high: 2.235 }
+const NARROW = 0.3 // how far aside one can go in the doorway and the passage
+const MOUTH = 4 // where the passage has opened into the room
+const RING = [2.6, 4.25] // how near to the stage, and to the walls, one can stand
+const DESK = { wide: 1.12, near: 2.98 } // the table at its far end: half its width, its front
+const LECTERNS = [-50, -115, 115, 50].map((v) => (v * Math.PI) / 180) // turned from the way in
+const LECTERN = 2.1 // how far they stand from the middle
+const BESIDE = 0.3 // radians one stands to the right of one, to see past it
+const FORM = 2.3 // metres of the air over the stage one wants to see
+const WORDS = [1.5, -3.62] // where words stand over the table: how high, and its z
+
 const SPEED = 2.5 // metres a second, on foot
 const PUSHED = 4.6 // and at most, when pushed on by the wheel
 const TURNING = 2.6 // radians a second, at most, on the way somewhere
@@ -47,11 +64,18 @@ const outFrom = (side, x, z) => {
 /** The side a place belongs to. */
 export const sideOf = (x, z) => ((Math.round(Math.atan2(x, -z) / -TURN) % SIDES) + SIDES) % SIDES
 
-/** The nearest place to (x, z) where one can stand. */
-export function standing(x, z) {
+/** From the floor of the hall to the frame of the room behind a side's case, and back. */
+export const intoRoom = (side, x, z) => {
+  const [out, across] = outFrom(side, x, z)
+  return [across, AWAY - out]
+}
+export const outOfRoom = (side, x, z) => outTo(side, AWAY - z, x)
+
+/** The nearest place to (x, z) where one can stand. `door` is the side whose door is open. */
+export function standing(x, z, door = -1) {
   // Pushed off one side near a corner, one may be up against the next.
   for (let i = 0; i < 4; i++) {
-    const [a, b] = moved(x, z)
+    const [a, b] = moved(x, z, door)
     const far = Math.abs(a - x) + Math.abs(b - z)
     x = a
     z = b
@@ -60,7 +84,7 @@ export function standing(x, z) {
   return [x, z]
 }
 
-function moved(x, z) {
+function moved(x, z, door) {
   const middle = Math.hypot(x, z)
   if (middle < TABLE) {
     const k = middle > 1e-4 ? TABLE / middle : 0
@@ -69,6 +93,11 @@ function moved(x, z) {
   const side = sideOf(x, z)
   let [out, across] = outFrom(side, x, z)
   if (out <= HALL) return [x, z]
+  // Up against the case of an open door, one goes through or is held back beside it.
+  if (side === door && out > BEYOND && Math.abs(across) - NARROW < out - BEYOND) {
+    const [a, b] = inside(across, AWAY - out)
+    return outOfRoom(side, a, b)
+  }
   // Out of anything solid by the shorter way, so that one slides along it.
   const wide = lerp(ARCH, BAY, clamp((out - HALL) / (BAY_FROM - HALL), 0, 1))
   if (Math.abs(across) - wide > out - HALL) return outTo(side, HALL, across)
@@ -80,6 +109,21 @@ function moved(x, z) {
     else out = LADDER.from
   }
   return outTo(side, out, across)
+}
+
+/** The nearest place in a room where one can stand: in the passage, or round the stage. */
+function inside(x, z) {
+  const far = Math.hypot(x, z)
+  const k = clamp(far, ...RING) / Math.max(far, 1e-4)
+  let round = far > 1e-3 ? [x * k, z * k] : [0, RING[0]]
+  if (round[1] < -DESK.near && Math.abs(round[0]) < DESK.wide) {
+    const [before, beside] = [-round[1] - DESK.near, DESK.wide - Math.abs(round[0])]
+    if (before < beside) round = [round[0], -DESK.near]
+    else round = [Math.sign(round[0]) * DESK.wide, round[1]]
+  }
+  const passage = [clamp(x, -NARROW, NARROW), Math.max(z, MOUTH)]
+  const off = ([a, b]) => Math.hypot(a - x, b - z)
+  return off(passage) < off(round) ? passage : round
 }
 
 /* ------------------------------------------------------------------- what one looks at */
@@ -94,9 +138,86 @@ const CASES = 11.42
 /**
  * What a look from (x, y, z) along (dx, dy, dz) meets first: `side` is the side it ends on,
  * `floor` the place [x, z] if it is the floor, and `deep` says whether it went through to the
- * cases at the back of the bay.
+ * cases at the back of the bay. `door` is the side whose door is open, if one is: a look that
+ * goes through it has `door` set, and one inside its room `room`, and `spot` if it ends on one
+ * of the desks (1 to 4) or on the table (5).
  */
-export function sight(x, y, z, dx, dy, dz) {
+export function sight(x, y, z, dx, dy, dz, door = -1) {
+  const side = sideOf(x, z)
+  const [out] = outFrom(side, x, z)
+  if (side === door && out > BEYOND) return glance(side, x, y, z, dx, dy, dz)
+  const seen = gaze(x, y, z, dx, dy, dz)
+  if (seen.deep && seen.side === door) {
+    const [from, across] = outFrom(door, x, z)
+    const [to, next] = outFrom(door, x + dx, z + dz)
+    const t = (CASES - from) / (to - from)
+    if (Math.abs(across + (next - across) * t) < DOOR.half && y + dy * t < DOOR.high) {
+      return { side: door, floor: null, deep: false, door: true }
+    }
+  }
+  return seen
+}
+
+/** The same from inside a room. */
+function glance(side, x, y, z, dx, dy, dz) {
+  const [a, b] = intoRoom(side, x, z)
+  const [toA, toB] = intoRoom(side, x + dx, z + dz)
+  const [da, db] = [toA - a, toB - b]
+  const at = (t) => [a + da * t, y + dy * t, b + db * t]
+  const seen = { side, floor: null, deep: false, room: true, spot: 0, door: false }
+  let first = Infinity
+  LECTERNS.forEach((turn, i) => {
+    const [ox, oz] = [a - Math.sin(turn) * LECTERN, b - Math.cos(turn) * LECTERN]
+    const A = da * da + db * db
+    const B = ox * da + oz * db
+    const C = ox * ox + oz * oz - 0.36 * 0.36
+    const inner = B * B - A * C
+    if (inner < 0 || A < 1e-9) return
+    const t = (-B - Math.sqrt(inner)) / A
+    const [, high] = at(t)
+    if (t > 0 && t < first && high > 0 && high < 1.42) {
+      first = t
+      seen.spot = i + 1
+    }
+  })
+  // The table with its lamp, and the chair behind it, as one box.
+  let [enter, leave] = [0, Infinity]
+  for (const [from, by, low, high] of [
+    [a, da, -0.86, 0.86],
+    [y, dy, 0, 1.32],
+    [b, db, -4.8, -3.2],
+  ]) {
+    if (Math.abs(by) < 1e-9) {
+      if (from < low || from > high) enter = Infinity
+      continue
+    }
+    const [one, two] = [(low - from) / by, (high - from) / by]
+    enter = Math.max(enter, Math.min(one, two))
+    leave = Math.min(leave, Math.max(one, two))
+  }
+  if (enter < leave && enter < first) {
+    first = enter
+    seen.spot = 5
+  }
+  const down = dy < -1e-4 ? -y / dy : Infinity
+  if (down < first) {
+    const [u, , w] = at(down)
+    // Out through the doorway one sees the floor of the bay.
+    if (w > AWAY - CASES) seen.door = true
+    else if (Math.hypot(u, w) < 5.2 || Math.abs(u) < DOOR.half) {
+      seen.spot = 0
+      seen.floor = outOfRoom(side, u, w)
+      return seen
+    }
+  }
+  if (!seen.spot && db > 1e-6) {
+    const [u, high] = at((4.85 - b) / db)
+    if (b >= 4.85 || (Math.abs(u) < DOOR.half && high < DOOR.high)) seen.door = true
+  }
+  return seen
+}
+
+function gaze(x, y, z, dx, dy, dz) {
   const down = dy < -1e-4 ? -y / dy : Infinity
   const at = (t) => [x + dx * t, z + dz * t]
   const floor = () => {
@@ -169,7 +290,7 @@ function pace(t, up, down) {
 }
 
 /** A smooth way through a list of places: many points, and how far along each of them lies. */
-function smoothWay(points) {
+function smoothWay(points, door) {
   const way = []
   const put = (x, z) => {
     const last = way[way.length - 1]
@@ -178,15 +299,16 @@ function smoothWay(points) {
   }
   const add = (x, z) => {
     const last = way[way.length - 1]
-    const [sx, sz] = standing(x, z)
+    const [sx, sz] = standing(x, z, door)
     if (last) {
       // Round the corner of a pier or the foot of the ladder, not through it.
       const [mx, mz] = [(last[0] + sx) / 2, (last[1] + sz) / 2]
-      const [ax, az] = standing(mx, mz)
+      const [ax, az] = standing(mx, mz, door)
       if (Math.hypot(ax - mx, az - mz) > 0.01 && Math.hypot(mx, mz) > TABLE + 1) {
         const side = sideOf(mx, mz)
         const [out, across] = outFrom(side, mx, mz)
-        if (out > (HALL + LADDER.from) / 2) put(...outTo(side, LADDER.from, LADDER.across))
+        if (out > BEYOND) put(ax, az)
+        else if (out > (HALL + LADDER.from) / 2) put(...outTo(side, LADDER.from, LADDER.across))
         else put(...outTo(side, HALL, Math.sign(across) * ARCH))
       }
     }
@@ -233,6 +355,24 @@ function along(way, far) {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]
 }
 
+/** The way round the stage of a room, from one place in it to another, in its own frame. */
+function roundStage([ax, az], [bx, bz]) {
+  const from = Math.atan2(ax, az)
+  const turn = wrap(Math.atan2(bx, bz) - from)
+  const [ra, rb] = [Math.hypot(ax, az), Math.hypot(bx, bz)]
+  const steps = Math.floor(Math.abs(turn) / 0.45)
+  const points = []
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps
+    const a = from + turn * t
+    // Between the stage and the table there is less room than elsewhere.
+    const slim = smoothstep(0.75, 0.4, Math.PI - Math.abs(wrap(a)))
+    const r = lerp(lerp(clamp(lerp(ra, rb, t), 2.9, 3.5), 3.2, 0.5), 2.78, slim)
+    points.push([Math.sin(a) * r, Math.cos(a) * r])
+  }
+  return [...points, [bx, bz]]
+}
+
 export class Walk {
   constructor() {
     this.x = 0
@@ -248,6 +388,8 @@ export class Walk {
     this.coast = 0 // metres still to go from a push of the wheel
     this.trip = null
     this.at = -1 // the side before whose case the visitor has stopped, or is about to
+    this.spot = -1 // the same in a room: its entrance (0), a desk (1 to 4), the table (5)
+    this.door = -1 // the side whose secret door one can walk through
     this.placed = false
     this.resize(1.6)
   }
@@ -298,6 +440,37 @@ export class Walk {
     return { x, z, yaw: side * TURN, pitch: 0.1, eye: EYE, side: -1 }
   }
 
+  /**
+   * In a room: come in (0), beside one of its desks (1 to 4), or before the table (5). What is to
+   * be seen lies in the middle of the part of the window that is free, from `left` to `right`
+   * and from `top` to `bottom`, as shares of it.
+   */
+  inRoom(side, spot, { left = 0, right = 1, top = 0, bottom = 1 } = {}) {
+    const half = Math.tan((this.roomFov * DEG) / 2)
+    const wide = clamp(right - left, 0.3, 1) * this.aspect
+    const high = clamp(bottom - top, 0.3, 1)
+    const far = clamp(Math.max(FORM / (2 * half * high), FORM / (2 * half * wide)), 2.75, 4.1)
+    const table = spot === 5
+    const turn = spot && !table ? LECTERNS[spot - 1] + BESIDE : 0
+    const at = table ? [0, -2.62] : [Math.sin(turn) * far, Math.cos(turn) * far]
+    if (!spot) at[1] = Math.max(at[1], 3.9)
+    const goal = table ? [0, WORDS[1]] : [0, 0]
+    const long = Math.hypot(goal[0] - at[0], goal[1] - at[1])
+    const [x, z] = outOfRoom(side, ...at)
+    const [gx, gz] = outOfRoom(side, ...goal)
+    return {
+      x,
+      z,
+      yaw: Math.atan2(x - gx, z - gz) + Math.atan((left + right - 1) * half * this.aspect),
+      pitch:
+        Math.atan2((table ? WORDS[0] : HEART - 0.05) - EYE, long) +
+        Math.atan((top + bottom - 1) * half),
+      eye: EYE,
+      side: -1,
+      spot,
+    }
+  }
+
   /* ---------------------------------------------------------------------- walking */
 
   /** Be somewhere at once. */
@@ -311,6 +484,7 @@ export class Walk {
       eye: station.eye ?? EYE,
       fov: this.roomFov,
       at: station.side ?? -1,
+      spot: station.spot ?? -1,
       coast: 0,
     })
     this.wanted.yaw = this.yaw
@@ -320,13 +494,51 @@ export class Walk {
     this.placed = true
   }
 
-  /** The way to a place, round the table and through the arches. */
+  /** The way to a place: through the hall, or through its secret door. */
   route(x, z) {
-    const from = sideOf(this.x, this.z)
+    const { door } = this
+    const here = [this.x, this.z]
+    const beyond = (place) => {
+      const side = sideOf(...place)
+      return side === door && outFrom(side, ...place)[0] > BEYOND
+    }
+    const [from, to] = [beyond(here), beyond([x, z])]
+    if (!from && !to) return smoothWay(this.across(here, [x, z]), door)
+    // In and out by way of the doorway, and in the room round its stage.
+    const way = (list) => list.map((place) => outOfRoom(door, ...place))
+    const step = [
+      [0, 7.3],
+      [0, 5.6],
+      [0, 4.1],
+    ]
+    const place = intoRoom(door, x, z)
+    const own = intoRoom(door, ...here)
+    let points
+    if (from && to) {
+      const passage = own[1] > MOUTH + 0.3 && place[1] < MOUTH ? [step[2]] : []
+      points = [here, ...way([...passage, ...roundStage(passage[0] ?? own, place)])]
+    } else if (to) {
+      const goal = place[1] > MOUTH ? [place] : [step[2], ...roundStage(step[2], place)]
+      const before = outOfRoom(door, ...step[0])
+      points = [...this.across(here, before), ...way([step[1], ...goal])]
+    } else {
+      const start = own[1] > MOUTH ? [] : roundStage(own, step[2])
+      const before = outOfRoom(door, ...step[0])
+      points = [here, ...way([...start, step[1]]), ...this.across(before, [x, z])]
+    }
+    const spaced = points.filter(
+      (p, i) => !i || Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) > 0.05,
+    )
+    return smoothWay(spaced.length > 1 ? spaced : [here, [x, z]], door)
+  }
+
+  /** The way from place to place in the hall, round the table and through the arches. */
+  across([ax, az], [x, z]) {
+    const from = sideOf(ax, az)
     const to = sideOf(x, z)
-    const [outA, acrossA] = outFrom(from, this.x, this.z)
+    const [outA, acrossA] = outFrom(from, ax, az)
     const [outB, acrossB] = outFrom(to, x, z)
-    const points = [[this.x, this.z]]
+    const points = [[ax, az]]
     const inside = (out) => out > HALL
     if (!(from === to && inside(outA) === inside(outB) && inside(outA))) {
       if (inside(outA)) {
@@ -370,15 +582,16 @@ export class Walk {
       }
       round.push(b)
     }
-    return smoothWay(round)
+    return round
   }
 
   /** Walk to a place and end up looking the way it says, or the way one was going. */
   goTo(station) {
-    const [x, z] = standing(station.x, station.z)
+    const [x, z] = standing(station.x, station.z, this.door)
     const way = this.route(x, z)
     const long = way[way.length - 1][2]
     this.at = station.side ?? -1
+    this.spot = station.spot ?? -1
     this.coast = 0
     const heading = long > 0.6 ? this.headingAt(way, Math.min(long, 1.4), long) : this.yaw
     const turn = Math.abs(wrap(heading - this.yaw)) / Math.PI
@@ -444,7 +657,7 @@ export class Walk {
       this.wanted.pitch = this.pitch
       this.trip = null
     }
-    this.at = -1
+    this.at = this.spot = -1
   }
 
   farAt(trip, gone) {
@@ -460,6 +673,9 @@ export class Walk {
   where() {
     const side = sideOf(this.x, this.z)
     const [out, across] = outFrom(side, this.x, this.z)
+    if (out > BEYOND) {
+      return { side, inside: true, out, across, faced: side, far: Infinity, off: 0, room: true }
+    }
     const inside = out > HALL
     // Out in the hall, it is the side that is looked at.
     let faced = side
@@ -500,6 +716,7 @@ export class Walk {
         pitch: trip.free ? this.pitch : trip.pitch,
         eye: trip.eye,
         side: this.at,
+        spot: this.spot,
       })
       this.placed = false
       return true
@@ -561,7 +778,7 @@ export class Walk {
       if (ahead || across) {
         const x = this.x - s * ahead + c * across
         const z = this.z - c * ahead - s * across
-        ;[this.x, this.z] = standing(x, z)
+        ;[this.x, this.z] = standing(x, z, this.door)
       }
     }
     if (!trip || trip.free) {
@@ -586,6 +803,7 @@ export class Walk {
   eyeHere() {
     const side = sideOf(this.x, this.z)
     const [out, across] = outFrom(side, this.x, this.z)
+    if (side === this.door) return EYE
     const near =
       (1 - smoothstep(1.2, 2.3, FACES - out)) * (1 - smoothstep(0.8, 1.4, Math.abs(across)))
     return lerp(EYE, EYE_CASE, near)

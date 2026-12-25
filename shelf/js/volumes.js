@@ -9,7 +9,7 @@
 import * as THREE from "./three.js"
 import { paintFront, paintSpine } from "./bookart.js"
 import { ROWS } from "./copies.js"
-import { COMMON, FINISH, HAZE, TURN } from "./hallmaterials.js"
+import { COMMON, DOORS, FINISH, HAZE, TURN } from "./hallmaterials.js"
 import { bookParts } from "./openbook.js"
 import { readRow, rowLight } from "./stacks.js"
 import { clamp, damp } from "./util.js"
@@ -181,7 +181,7 @@ void main() {
   }
   p.z += iPose.w;
   vPlace = vec3(p.x, p.y, p.z - deep * 0.5);
-  p += iAt;
+  p = withDoor(p + iAt, iPose.x);
   c = cos(iPose.x * TURN);
   s = sin(iPose.x * TURN);
   mat3 turn = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
@@ -192,7 +192,7 @@ void main() {
   float pictured = step(abs(face.z - iForm.w), 0.25);
   vShow = vec4(iShow.xy * pictured, step(0.5, iForm.w), iSize.x);
   vAt = vec4(iFar.xy + iFar.zw * face.xy, iNear.xy + iNear.zw * face.xy);
-  vLit = lit(iLight.xy + iLight.zw * position.y);
+  vLit = lit(iLight.xy + iLight.zw * position.y) * sunk(iPose.x);
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
   if (iShow.z > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
@@ -507,7 +507,7 @@ export class Volumes {
           nearSheet: { value: this.near.target.texture },
           gain: { value: 1 },
         },
-        vertexShader: `${COMMON}\n${VERTEX}`,
+        vertexShader: `${COMMON}\n${DOORS}\n${VERTEX}`,
         fragmentShader: `${COMMON}\n${HAZE}\n${FRAGMENT}`,
       }),
     )
@@ -669,8 +669,13 @@ export class Volumes {
     const state = this.state[index]
     const at = this.attributes.iAt
     const deep = (copy.face ? copy.dims.t : copy.dims.w) * CM
+    const door = this.hall.shared.doors.value[copy.side]
     out.makeRotationY(copy.side * TURN)
-    turned.makeTranslation(at.getX(index), at.getY(index), at.getZ(index) + state.out - deep / 2)
+    turned.makeTranslation(
+      at.getX(index) - door.y,
+      at.getY(index),
+      at.getZ(index) + state.out - deep / 2 - door.x,
+    )
     out.multiply(turned)
     out.multiply(turned.makeRotationX(-state.lean))
     out.multiply(turned.makeTranslation(0, 0, deep / 2))

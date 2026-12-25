@@ -63,6 +63,10 @@ MATERIALS = [
 
 GLOWING = ("sky", "lamp")
 
+# The Rebbe's own case is a door. What stands inside this box moves with it: half its width, its
+# front and its back, and the line above the brass plate where it parts from the head of the case.
+LEAF = (0.561, BACK - DEEP - 0.13, BACK + 0.01, 2.235)
+
 MAP = 2048  # the light map's side, in texels
 REPEAT = 1 / 0.31  # after how many metres the stone's pattern comes round (hallmaterials.js)
 
@@ -848,6 +852,27 @@ def surface(patch):
     return laid + patch["start"]
 
 
+def parted(cell):
+    """Cut a cell where the door parts from its frame: pieces of it, and whether each is the door's.
+
+    A piece is ((a0, a1), (b0, b1)), the stretch of the cell it covers along its two edges.
+    """
+    whole = ((0, 1), (0, 1))
+    half, near, far, head = LEAF
+    middle = np.mean(cell, axis=0)
+    if not (abs(middle[0]) <= half and near < middle[1] < far and np.abs(cell[:, 0]).max() <= half + 1e-6):
+        return [(whole, 0)]
+    foot, top = cell[:, 2].min(), cell[:, 2].max()
+    if top <= head + 1e-6 or foot >= head - 1e-6:
+        return [(whole, int(top <= head + 1e-6))]
+    p00, p10, p11, p01 = cell[:, 2]
+    along = abs(p10 - p00) > abs(p01 - p00)  # which of its two edges climbs
+    first, last = (p00, p10) if along else (p00, p01)
+    t = (head - first) / (last - first)
+    pieces = [((0, t), last > first), ((t, 1), last < first)]
+    return [((stretch, (0, 1)) if along else ((0, 1), stretch), int(below)) for stretch, below in pieces]
+
+
 def export(hall, out):
     rows = {}
     chance = np.random.default_rng(7)
@@ -885,7 +910,7 @@ def export(hall, out):
             continue
         uv = surface(patch)
         n = normals(patch)
-        group = groups.setdefault(patch["material"], dict(p=[], n=[], uv=[], lm=[], c=[], i=[], count=0))
+        group = groups.setdefault(patch["material"], dict(p=[], n=[], uv=[], lm=[], c=[], leaf=[], i=[], count=0))
         tint = np.array(patch["tint"], dtype=float)
         for i in range(nu):
             for j in range(nv):
@@ -893,23 +918,31 @@ def export(hall, out):
                 quad = [p[i + a, j + b] for a, b in corners]
                 if np.linalg.norm(np.cross(quad[2] - quad[0], quad[3] - quad[1])) < 1e-10:
                     continue
-                base = group["count"]
-                for a, b in corners:
-                    group["p"].append(p[i + a, j + b])
-                    group["n"].append(n[i, j, a, b])
-                    group["uv"].append(uv[i + a, j + b])
-                    group["lm"].append(lm[i + a, j + b] if lm is not None else (-1, -1))
-                    group["c"].append([*np.clip(tint * 0.5, 0, 1), min(1, patch["shade"] * 0.5) if MATERIALS[patch["material"]] not in ("lamp", "sky") else min(1, patch["glow"] / 80)])
-                group["i"] += [base, base + 1, base + 2, base, base + 2, base + 3]
-                group["count"] += 4
+                light = np.array([lm[i + a, j + b] if lm is not None else (-1, -1) for a, b in corners], dtype=float)
+                laid = np.array([uv[i + a, j + b] for a, b in corners])
+                facing = np.array([n[i, j, a, b] for a, b in corners])
+                for ((a0, a1), (b0, b1)), leaf in parted(np.array(quad)):
+                    base = group["count"]
+                    for a, b in ((a0, b0), (a1, b0), (a1, b1), (a0, b1)):
+                        share = np.array([(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b])
+                        group["p"].append(share @ np.array(quad))
+                        group["n"].append(share @ facing)
+                        group["uv"].append(share @ laid)
+                        group["lm"].append(share @ light)
+                        group["leaf"].append(leaf)
+                        group["c"].append([*np.clip(tint * 0.5, 0, 1), min(1, patch["shade"] * 0.5) if MATERIALS[patch["material"]] not in ("lamp", "sky") else min(1, patch["glow"] / 80)])
+                    group["i"] += [base, base + 1, base + 2, base, base + 2, base + 3]
+                    group["count"] += 4
     data = dict(sides=SIDES, map=MAP, materials=[], rows=[], apothem=A, back=BACK, bay=BAY, arch=ARCH, deep=DEEP, eye=[EYE, CROWN],
-                floors=FLOORS, spring=SPRING, wall=WALL, drum=DRUM, frieze=[FRIEZE, FLOORS[0] - SLAB], halos=[[round(v, 3) for v in h] for h in hall.halos])
+                floors=FLOORS, spring=SPRING, wall=WALL, drum=DRUM, frieze=[FRIEZE, FLOORS[0] - SLAB], halos=[[round(v, 3) for v in h] for h in hall.halos],
+                leaf=[round(v, 4) for v in LEAF])
     packed = lambda array: base64.b64encode(array.tobytes()).decode()
     total = 0
     for number, group in sorted(groups.items()):
         p = np.array(group["p"])
         key = np.concatenate([np.round(p * 2000), np.round(np.array(group["n"]) * 127), np.round(np.array(group["uv"]) * 1000),
-                              np.round(np.array(group["lm"]) * 32767), np.round(np.array(group["c"]) * 255)], 1).astype(np.int32)
+                              np.round(np.array(group["lm"]) * 32767), np.round(np.array(group["c"]) * 255),
+                              np.array(group["leaf"])[:, None]], 1).astype(np.int32)
         unique, inverse = np.unique(key, axis=0, return_inverse=True)
         index = inverse.reshape(-1)[np.array(group["i"])]
         total += len(index) // 3
@@ -919,6 +952,7 @@ def export(hall, out):
             position=packed(unique[:, :3].astype(np.float32) / 2000), normal=packed(unique[:, 3:6].astype(np.int8)),
             uv=packed((unique[:, 6:8] / 1000).astype(np.float32)), light=packed(unique[:, 8:10].astype(np.int16)),
             tint=packed(unique[:, 10:14].astype(np.uint8)),
+            **(dict(leaf=packed(unique[:, 14].astype(np.uint8))) if unique[:, 14].any() else {}),
             index=packed(index.astype(np.uint32 if len(unique) > 65535 else np.uint16)), wide=len(unique) > 65535))
     for number, row in enumerate(hall.rows):
         q, lm = rows[number]["points"], rows[number]["lm"]

@@ -634,7 +634,7 @@ async function start() {
     world = new World(canvas)
     world.resize(innerWidth, innerHeight, devicePixelRatio)
     const lettered = loadPageFonts()
-    await world.load({ books, rebbes, copies, base: "hall/" }, ui.progress)
+    await world.load({ books, rebbes, copies, base: "" }, ui.progress)
     await world.letter(lateFonts)
     world.hand.warm(copies[0])
     ui.progress(1)

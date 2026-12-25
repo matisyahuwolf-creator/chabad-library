@@ -5,7 +5,7 @@
 // darkening it, with a line of light along their lower edges as carving has.
 import * as THREE from "./three.js"
 import { FONT_HEBREW } from "./bookart.js"
-import { TURN } from "./hallmaterials.js"
+import { DOORS, TURN } from "./hallmaterials.js"
 
 const LATIN = '"EB Garamond", Georgia, serif'
 const WIDE = 2048
@@ -125,12 +125,10 @@ export class Names {
     const { canvas, places } = draw(this.rebbes)
     const position = []
     const uv = []
-    const tone = []
+    const look = [] // the side it is on, whether it is on brass, and whether it is on the door
     const index = []
     for (const { kind, side, x, y, w, h } of places) {
       const { half, foot, head, out } = PLACES[kind]
-      const c = Math.cos(side * TURN)
-      const s = Math.sin(side * TURN)
       const base = position.length / 3
       for (const [px, py] of [
         [-half, foot],
@@ -138,12 +136,13 @@ export class Names {
         [half, head],
         [-half, head],
       ]) {
-        position.push(px * c - out * s, py, -px * s - out * c)
+        position.push(px, py, -out)
       }
       const [u0, u1] = [x / canvas.width, (x + w) / canvas.width]
       const [v0, v1] = [1 - (y + h) / canvas.height, 1 - y / canvas.height]
       uv.push(u0, v0, u1, v0, u1, v1, u0, v1)
-      for (let i = 0; i < 4; i++) tone.push(kind === "stone" ? 0 : 1)
+      for (let i = 0; i < 4; i++)
+        look.push(side, kind === "stone" ? 0 : 1, kind === "plate" ? 1 : 0)
       index.push(base, base + 1, base + 2, base, base + 2, base + 3)
     }
     if (this.mesh) {
@@ -161,7 +160,7 @@ export class Names {
       geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(list), size))
     put("position", position, 3)
     put("uv", uv, 2)
-    put("tone", tone, 1)
+    put("look", look, 3)
     geometry.setIndex(index)
     this.mesh = new THREE.Mesh(
       geometry,
@@ -170,15 +169,21 @@ export class Names {
         uniforms: {
           letters: { value: texture },
           texel: { value: 1 / canvas.height },
+          doors: this.hall.shared.doors,
         },
         vertexShader: /* glsl */ `
-          attribute float tone;
+          ${DOORS}
+          attribute vec3 look;
           varying vec2 vAt;
           varying float vTone;
           void main() {
             vAt = uv;
-            vTone = tone;
-            gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+            vTone = look.y;
+            vec3 p = look.z > 0.5 ? withDoor(position, look.x) : position;
+            float c = cos(look.x * ${TURN.toFixed(9)});
+            float s = sin(look.x * ${TURN.toFixed(9)});
+            p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
+            gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
           }`,
         // What is behind is multiplied by twice this: a half leaves it as it is.
         fragmentShader: /* glsl */ `
@@ -207,7 +212,7 @@ export class Names {
     this.mesh.frustumCulled = false
     this.mesh.matrixAutoUpdate = false
     this.mesh.renderOrder = 5
-    this.hall.scene.add(this.mesh)
+    this.hall.house.add(this.mesh)
     // Once it is on the graphics card, the drawing itself is not needed.
     texture.onUpdate = () => {
       texture.onUpdate = null

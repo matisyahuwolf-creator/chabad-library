@@ -7,14 +7,16 @@ import * as THREE from "./three.js"
 import { clamp, damp, lerp } from "./util.js"
 import { KINDS, SIDES, TURN, cook, soften, surface } from "./hallmaterials.js"
 
-const decode = (text, Type) => {
+/** Numbers packed into text by scripts/hall/. */
+export const decode = (text, Type) => {
   const raw = atob(text)
   const bytes = new Uint8Array(raw.length)
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
   return new Type(bytes.buffer)
 }
 
-async function picture(url, grey) {
+/** A picture of light, as scripts/hall/pack.py wrote it. */
+export async function picture(url, grey) {
   const reply = await fetch(url)
   if (!reply.ok) throw new Error(`${url}: ${reply.status}`)
   const bitmap = await createImageBitmap(await reply.blob(), {
@@ -38,6 +40,69 @@ function toRoom(side, x, y, z, out = new THREE.Vector3()) {
   return out.set(x * c + z * s, y, -x * s + z * c)
 }
 
+/**
+ * A soft glow in the air round every lamp: [x, y, z, size, strength] each. `glow` is how
+ * brightly the lamps burn.
+ */
+export function halos(list, glow) {
+  const geometry = new THREE.InstancedBufferGeometry()
+  geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
+  )
+  geometry.setIndex([0, 1, 2, 0, 2, 3])
+  const where = new Float32Array(list.flatMap((lamp) => lamp.slice(0, 3)))
+  const look = new Float32Array(list.flatMap((lamp) => lamp.slice(3, 5)))
+  geometry.instanceCount = list.length
+  geometry.setAttribute("at", new THREE.InstancedBufferAttribute(where, 3))
+  geometry.setAttribute("look", new THREE.InstancedBufferAttribute(look, 2))
+  const mesh = new THREE.Mesh(
+    geometry,
+    new THREE.ShaderMaterial({
+      name: "halos",
+      uniforms: { glow },
+      vertexShader: /* glsl */ `
+        attribute vec3 at;
+        attribute vec2 look;
+        varying vec2 vAt;
+        varying float vStrength;
+        void main() {
+          vAt = position.xy;
+          vec4 middle = modelViewMatrix * vec4(at, 1.0);
+          float far = -middle.z;
+          vStrength = look.y * smoothstep(0.25, 1.6, far);
+          // Lifted toward the eye, so that what holds the lamp does not cut the glow.
+          middle.xyz *= 1.0 - min(0.4, 0.12 / max(far, 0.1));
+          gl_Position = projectionMatrix * (middle + vec4(position.xy * look.x, 0.0, 0.0));
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 glow;
+        varying vec2 vAt;
+        varying float vStrength;
+        void main() {
+          float r = length(vAt);
+          float fade = max(0.0, 1.0 - r);
+          float round = fade * fade * (0.10 + 0.55 * exp(-r * 7.0));
+          vec3 colour = vec3(1.0, 0.62, 0.30) * glow * round * vStrength * 0.34;
+          gl_FragColor = vec4(colour, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          gl_FragColor.a = 1.0;
+        }`,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcColorFactor,
+      depthWrite: false,
+      transparent: true,
+    }),
+  )
+  mesh.name = "halos"
+  mesh.frustumCulled = false
+  mesh.matrixAutoUpdate = false
+  mesh.renderOrder = 10
+  return mesh
+}
+
 /** The way to the sun: high, and a little to the left as one comes in, clear of the galleries. */
 const SUN = new THREE.Vector3(0.62, 4.74, 0.78).normalize().toArray()
 
@@ -47,6 +112,10 @@ export class Hall {
     this.turn = TURN
     this.scene = new THREE.Scene()
     this.scene.matrixAutoUpdate = false
+    // The hall and all that stands in it. From inside a room it is mostly out of sight.
+    this.house = new THREE.Group()
+    this.house.matrixAutoUpdate = false
+    this.scene.add(this.house)
     this.day = 1 // how much of the light is day
     this.dayGoal = 1
     this.time = 0
@@ -69,6 +138,9 @@ export class Hall {
       clothMap: value(null),
       sides: value(Array.from({ length: SIDES }, () => new THREE.Vector3(0.2, 0.05, 0.05))),
       dusk: value(new THREE.Vector4()),
+      doors: value(Array.from({ length: SIDES }, () => new THREE.Vector3())),
+      doorway: value(new THREE.Vector4()),
+      doorLight: value(new THREE.Vector3()),
     }
   }
 
@@ -127,85 +199,30 @@ export class Hall {
         new THREE.BufferAttribute(decode(part.tint, Uint8Array), 4, true),
       )
       geometry.setAttribute("side", sideOf)
+      if (part.leaf) {
+        const leaf = new THREE.BufferAttribute(decode(part.leaf, Uint8Array), 1)
+        geometry.setAttribute("leaf", leaf)
+      }
       geometry.setIndex(
         new THREE.BufferAttribute(decode(part.index, part.wide ? Uint32Array : Uint16Array), 1),
       )
       const kind = KINDS.includes(part.name) ? part.name : "stone"
-      const mesh = new THREE.Mesh(geometry, surface(kind, this.shared))
+      const mesh = new THREE.Mesh(geometry, surface(kind, this.shared, Boolean(part.leaf)))
       mesh.name = kind
       mesh.frustumCulled = false
       mesh.matrixAutoUpdate = false
-      this.scene.add(mesh)
+      this.house.add(mesh)
     }
-    this.buildHalos(data.halos)
-  }
-
-  /** A soft glow in the air round every lamp. */
-  buildHalos(halos) {
-    const geometry = new THREE.InstancedBufferGeometry()
-    geometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
-    )
-    geometry.setIndex([0, 1, 2, 0, 2, 3])
-    const where = []
-    const look = []
+    const all = []
     const p = new THREE.Vector3()
     for (let side = 0; side < SIDES; side++) {
-      for (const [x, y, z, size, strength] of halos) {
+      for (const [x, y, z, size, strength] of data.halos) {
         toRoom(side, x, z, -y, p)
-        where.push(p.x, p.y, p.z)
-        look.push(size, strength)
+        all.push([p.x, p.y, p.z, size, strength])
       }
     }
-    geometry.instanceCount = where.length / 3
-    geometry.setAttribute("at", new THREE.InstancedBufferAttribute(new Float32Array(where), 3))
-    geometry.setAttribute("look", new THREE.InstancedBufferAttribute(new Float32Array(look), 2))
-    const mesh = new THREE.Mesh(
-      geometry,
-      new THREE.ShaderMaterial({
-        name: "hall halos",
-        uniforms: this.shared,
-        vertexShader: /* glsl */ `
-          attribute vec3 at;
-          attribute vec2 look;
-          varying vec2 vAt;
-          varying float vStrength;
-          void main() {
-            vAt = position.xy;
-            vec4 middle = viewMatrix * vec4(at, 1.0);
-            float far = -middle.z;
-            vStrength = look.y * smoothstep(0.25, 1.6, far);
-            // Lifted toward the eye, so that what holds the lamp does not cut the glow.
-            middle.xyz *= 1.0 - min(0.4, 0.12 / max(far, 0.1));
-            gl_Position = projectionMatrix * (middle + vec4(position.xy * look.x, 0.0, 0.0));
-          }`,
-        fragmentShader: /* glsl */ `
-          uniform vec3 lampLight;
-          varying vec2 vAt;
-          varying float vStrength;
-          void main() {
-            float r = length(vAt);
-            float fade = max(0.0, 1.0 - r);
-            float glow = fade * fade * (0.10 + 0.55 * exp(-r * 7.0));
-            vec3 colour = vec3(1.0, 0.62, 0.30) * lampLight * glow * vStrength * 0.34;
-            gl_FragColor = vec4(colour, 1.0);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-            gl_FragColor.a = 1.0;
-          }`,
-        blending: THREE.CustomBlending,
-        blendSrc: THREE.OneFactor,
-        blendDst: THREE.OneMinusSrcColorFactor,
-        depthWrite: false,
-        transparent: true,
-      }),
-    )
-    mesh.name = "halos"
-    mesh.frustumCulled = false
-    mesh.renderOrder = 10
-    this.halos = mesh
-    this.scene.add(mesh)
+    this.halos = halos(all, this.shared.lampLight)
+    this.house.add(this.halos)
   }
 
   /** The colour each bay is furnished in. */
@@ -235,7 +252,7 @@ export class Hall {
     s.dusk.value.set(0.012, 0.022, 0.055, day).multiplyScalar(1 - day)
     s.dusk.value.w = day
     // The reflections were taken with each light at full strength on its own.
-    s.roomLight.value.set(sun / 27, lamps / 5.4, lerp(0.34, 0.5, day), 0)
+    s.roomLight.value.set(sun / 27, 1 / 5.4, lerp(0.34, 0.5, day), 0)
   }
 
   /** How much light falls at a place on the light map just now: red, green and blue. */
