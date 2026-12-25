@@ -1,5 +1,10 @@
 // A book lying open: two boards and a spine piece, a pile of pages on each board,
-// and one leaf in the air while a page turns.
+// and a leaf in the air while a page turns, or a flight of them on the way to a page
+// far off.
+//
+// What is printed on the pages comes from a composition: { count, page(index),
+// paint(index, ppcm) } and, for a long text that is still being set, key(index), which
+// tells one drawn page from another when the pages move.
 //
 // Its own frame, in centimetres: X across the spread, Y up the page (0 at the foot of
 // the boards), Z out of the page toward the reader. The spine piece runs along Y at
@@ -26,6 +31,9 @@ const THIN = 0.035 // a single leaf lying on a board
 const TURN_TIME = 0.82 // seconds for one leaf to cross
 const LAG_ALONG = 0.34 // how far the root of a turning leaf trails its free edge
 const LAG_UP = 0.2 // how far the head of the leaf trails the foot: a corner leads
+const FLIGHT = 6 // leaves in the air at most
+const FLIGHT_TIME = 1.35 // seconds for a whole flight of them
+const FLIGHT_LAG = 1.15 // how long after the first leaf the last one rises, in turns
 
 const ease = (t) => t * t * (3 - 2 * t)
 
@@ -398,23 +406,39 @@ export class OpenBook {
    * @param options.caster      the unseen material that throws shadows
    * @param options.blob        the soft shadow texture
    * @param options.anisotropy  for the page textures
+   * @param options.composition what is on the pages; without it, the work's overview
    */
-  constructor({ book, rebbe, dims, binding, dir, cloth, edge, caster, blob, anisotropy }) {
+  constructor({
+    book,
+    rebbe,
+    dims,
+    binding,
+    dir,
+    cloth,
+    edge,
+    caster,
+    blob,
+    anisotropy,
+    composition,
+  }) {
     this.book = book
     this.binding = binding
     this.dir = dir
     this.parts = bookParts(dims, book.format)
     this.anisotropy = anisotropy
     this.rebbe = rebbe
-    this.composition = composeBook(book, rebbe, binding, this.parts.leaf)
+    this.own = !composition
+    this.composition = composition ?? composeBook(book, rebbe, binding, this.parts.leaf)
     this.count = this.composition.count
     this.leaves = this.count / 2
 
     this.spread = 0 // how many leaves lie turned, when none is in the air
-    this.turn = null // { base, tau }: the leaf between spread `base` and the next
+    // { base, far, tau, ahead }: what is in the air between spread `base`, where tau is
+    // 0, and spread `far`, where it is 1. A single leaf when far is the next spread.
+    this.turn = null
+    this.settling = 0 // how much more of the book shows as read than has been
     this.ppcm = 40
-    this.textures = new Map() // page index -> { texture, ppcm }
-    this.stale = [] // textures drawn at an older sharpness, shown until redrawn
+    this.textures = new Map() // a page's key -> { texture, old }
     this.signature = ""
     this.alpha = Math.PI / 2
     this.beta = Math.PI
@@ -526,12 +550,9 @@ export class OpenBook {
           }
         }
       }
-      const geometry = sheetGeometry(across * (ROWS + 1) * 2, indices, [
-        [0, cells * 6, 0],
-        [cells * 6, cells * 6, 1],
-      ])
-      this.leaf = { geometry, mesh: add(new THREE.Mesh(geometry, this.materials.leaf)) }
-      this.leaf.mesh.visible = false
+      this.leafIndices = indices
+      this.add = add
+      this.flight = [this.makeLeaf(this.materials.leaf)]
     }
 
     // What it lies on: a plane that only shows shadow, and a soft patch under the book.
@@ -546,7 +567,7 @@ export class OpenBook {
     group.add(ground, patch)
 
     // Wind the sheets from a pose in which nothing is flat or folded away.
-    this.shape(0, 0, 0.5, 0.5)
+    this.shape(0, 0, 0.5, [0.5])
     for (const pile of this.piles) {
       orient(pile.geometry, [
         [0, n * 6],
@@ -555,11 +576,36 @@ export class OpenBook {
         [n * 18, 6],
       ])
     }
-    orient(this.leaf.geometry, [
+    orient(this.flight[0].geometry, [
       [0, n * ROWS * 6],
       [n * ROWS * 6, n * ROWS * 6],
     ])
     this.signature = ""
+  }
+
+  /** A leaf for the air: the same sheet, seen from both sides. */
+  makeLeaf(materials) {
+    const across = SAMPLES + 1
+    const cells = SAMPLES * ROWS
+    const geometry = sheetGeometry(across * (ROWS + 1) * 2, this.leafIndices, [
+      [0, cells * 6, 0],
+      [cells * 6, cells * 6, 1],
+    ])
+    const mesh = this.add(new THREE.Mesh(geometry, materials))
+    mesh.visible = false
+    return { geometry, mesh, materials }
+  }
+
+  /** More leaves, the first time a flight of them is wanted. */
+  makeFlight() {
+    while (this.flight.length < FLIGHT) {
+      const materials = this.materials.leaf.map((material) => {
+        const own = printed(material.clone())
+        own.map = null
+        return own
+      })
+      this.flight.push(this.makeLeaf(materials))
+    }
   }
 
   /* -------------------------------------------------------------- textures */
@@ -596,13 +642,40 @@ export class OpenBook {
 
   /** Set the pages again from scratch: a typeface arrived after they were first set. */
   recompose() {
-    this.composition = composeBook(this.book, this.rebbe, this.binding, this.parts.leaf)
+    if (this.own) {
+      this.composition = composeBook(this.book, this.rebbe, this.binding, this.parts.leaf)
+    }
+    for (const entry of this.textures.values()) entry.old = true
+    this.adopt(this.spread)
+  }
+
+  /** The composition has changed under the book: take its length, and lie at `spread`. */
+  adopt(spread) {
+    const shown = this.readSoFar() + this.settling
     this.count = this.composition.count
     this.leaves = this.count / 2
-    this.spread = Math.min(this.spread, this.leaves)
+    this.spread = clamp(Math.round(spread), 0, this.leaves)
     this.turn = null
-    for (const entry of this.textures.values()) entry.old = true
+    this.settling = shown - this.readSoFar()
     this.signature = ""
+  }
+
+  /** How much of the book lies turned, from 0 to 1. */
+  readSoFar() {
+    const { turn } = this
+    if (!turn) return this.spread / this.leaves
+    const taus = this.taus(turn)
+    const gone = taus.reduce((sum, tau) => sum + ease(tau), 0) / taus.length
+    return lerp(turn.base, turn.far, gone) / this.leaves
+  }
+
+  /** How far over each leaf in the air is. The first of a flight leads the others. */
+  taus(turn) {
+    const count = Math.min(FLIGHT, turn.far - turn.base)
+    if (count === 1) return [turn.tau]
+    const at = turn.tau * (1 + FLIGHT_LAG)
+    const step = FLIGHT_LAG / (count - 1)
+    return Array.from({ length: count }, (_, i) => clamp(at - i * step, 0, 1))
   }
 
   /** A texture of something printed, for a material made by `printed`. */
@@ -623,13 +696,32 @@ export class OpenBook {
   /** The texture of a page, drawn if need be. Outside the book lies a blank leaf. */
   page(index) {
     if (index < 0 || index >= this.count) return this.blank
-    let entry = this.textures.get(index)
+    const key = this.key(index)
+    let entry = this.textures.get(key)
     if (!entry || entry.old) {
       if (entry) this.release(entry.texture)
       entry = { texture: this.texture(this.composition.paint(index, this.ppcm)) }
-      this.textures.set(index, entry)
+      this.textures.set(key, entry)
     }
     return entry.texture
+  }
+
+  key(index) {
+    return this.composition.key ? this.composition.key(index) : index
+  }
+
+  /** Whether a page has been drawn, as it should look now. */
+  drawn(index) {
+    if (index < 0 || index >= this.count) return true
+    const entry = this.textures.get(this.key(index))
+    return Boolean(entry && !entry.old)
+  }
+
+  /** The texture of a page if it is drawn, or else some other: it is only passing by. */
+  passing(index) {
+    if (this.drawn(index)) return this.page(index)
+    for (const entry of this.textures.values()) if (!entry.old) return entry.texture
+    return this.blank
   }
 
   /**
@@ -637,18 +729,22 @@ export class OpenBook {
    * Returns true if it drew anything.
    */
   prepare() {
-    const here = (this.turn ? this.turn.base : this.spread) * 2
+    const { turn } = this
+    const here = (turn ? turn.base : this.spread) * 2
     for (const index of [here, here - 1, here + 1, here + 2, here - 2, here - 3]) {
-      if (index < 0 || index >= this.count) continue
-      const entry = this.textures.get(index)
-      if (entry && !entry.old) continue
+      if (this.drawn(index)) continue
       this.page(index)
       return true
     }
-    for (const [index, entry] of this.textures) {
-      if (index >= here - 4 && index <= here + 4) continue
+    if (turn || this.textures.size < 12) return false
+    const near = new Set()
+    for (let index = here - 4; index <= here + 4; index++) {
+      if (index >= 0 && index < this.count) near.add(this.key(index))
+    }
+    for (const [key, entry] of this.textures) {
+      if (near.has(key)) continue
       this.release(entry.texture)
-      this.textures.delete(index)
+      this.textures.delete(key)
     }
     return false
   }
@@ -661,34 +757,56 @@ export class OpenBook {
    */
   advance(dt, want, still) {
     want = clamp(Math.round(want), 0, this.leaves)
+    const unsettled = this.settling !== 0
+    if (unsettled) {
+      this.settling *= still ? 0 : Math.exp(-5 * dt)
+      if (Math.abs(this.settling) < 1e-4) this.settling = 0
+    }
     if (still) {
-      const moved = this.turn || want !== this.spread ? 1 : 0
+      const moved = this.turn || want !== this.spread || unsettled ? 1 : 0
       this.turn = null
       this.spread = want
       return moved
     }
     if (!this.turn && want !== this.spread) {
-      this.turn =
-        want > this.spread ? { base: this.spread, tau: 0 } : { base: this.spread - 1, tau: 1 }
+      const ahead = want > this.spread
+      const way = Math.abs(want - this.spread)
+      // Two leaves go over one after the other; to a page farther off, a flight of them.
+      const far = way > 2 ? want : this.spread + (ahead ? 1 : -1)
+      // The pages it will come to are drawn first, one to a frame.
+      const missing = [far * 2, far * 2 - 1].find((index) => !this.drawn(index))
+      if (missing !== undefined) {
+        this.page(missing)
+        return 1
+      }
+      if (way > 2) this.makeFlight()
+      this.turn = ahead
+        ? { base: this.spread, far, tau: 0, ahead }
+        : { base: far, far: this.spread, tau: 1, ahead }
     }
     const turn = this.turn
-    if (!turn) return 0
-    const forward = want > turn.base
-    const end = forward ? turn.base + 1 : turn.base
+    if (!turn) return unsettled ? 1 : 0
+    if (want >= turn.far) turn.ahead = true
+    else if (want <= turn.base) turn.ahead = false
+    const end = turn.ahead ? turn.far : turn.base
     // With more leaves waiting behind this one, each goes over briskly.
     const hurry = want === end ? 1 : 2.6
-    turn.tau = clamp(turn.tau + ((forward ? 1 : -1) * dt * hurry) / TURN_TIME, 0, 1)
-    if (turn.tau === (forward ? 1 : 0)) {
+    const time = turn.far - turn.base > 1 ? FLIGHT_TIME : TURN_TIME
+    turn.tau = clamp(turn.tau + ((turn.ahead ? 1 : -1) * dt * hurry) / time, 0, 1)
+    if (turn.tau === (turn.ahead ? 1 : 0)) {
       this.spread = end
       this.turn = null
     }
     return 1
   }
 
-  /** Put a leaf in the air down at once, on whichever side it is heading for. */
+  /** Put what is in the air down at once, on whichever side it is heading for. */
   land(want) {
-    if (!this.turn) return
-    this.spread = want > this.turn.base ? this.turn.base + 1 : this.turn.base
+    const { turn } = this
+    if (!turn) return
+    if (want >= turn.far) turn.ahead = true
+    else if (want <= turn.base) turn.ahead = false
+    this.spread = turn.ahead ? turn.far : turn.base
     this.turn = null
   }
 
@@ -698,49 +816,63 @@ export class OpenBook {
    * @param beta   the front board: PI folded over the pages … 0 flat on the table
    */
   pose(alpha, beta) {
-    const turn = this.turn
+    const { turn } = this
     const base = turn ? turn.base : this.spread
-    const tau = turn ? turn.tau : 0
-    const read = (base + (turn ? ease(tau) : 0)) / this.leaves
+    const taus = turn ? this.taus(turn) : []
+    const read = clamp(this.readSoFar() + this.settling, 0, 1)
     this.alpha = alpha
     this.beta = beta
 
-    const signature = [alpha.toFixed(4), beta.toFixed(4), base, tau.toFixed(4)].join("|")
+    const air = taus.map((tau) => tau.toFixed(4)).join()
+    const signature = [alpha.toFixed(4), beta.toFixed(4), read.toFixed(5), air].join("|")
     const moved = signature !== this.signature
     if (moved) {
       this.signature = signature
-      this.shape(alpha, beta, read, turn ? tau : -1)
+      this.shape(alpha, beta, read, taus)
     }
 
     // Which page shows where. While a leaf is in the air, the pile it left already
     // shows the page beneath it, and the pile it is crossing to still shows the old one.
     const tops = this.materials.tops
+    let changed = false
     const set = (material, texture) => {
-      if (material.map === texture) return false
+      if (material.map === texture) return
       const fresh = !material.map !== !texture
       material.map = texture
       if (fresh) material.needsUpdate = true
-      return true
-    }
-    let changed = false
-    if (turn) {
-      changed = set(tops[0], this.page(base * 2 + 2)) || changed
-      changed = set(tops[1], this.page(base * 2 - 1)) || changed
-      changed = set(this.materials.leaf[0], this.page(base * 2)) || changed
-      changed = set(this.materials.leaf[1], this.page(base * 2 + 1)) || changed
-    } else {
-      changed = set(tops[0], this.page(base * 2)) || changed
-      changed = set(tops[1], this.page(base * 2 - 1)) || changed
-    }
-    if (this.leaf.mesh.visible !== Boolean(turn)) {
-      this.leaf.mesh.visible = Boolean(turn)
       changed = true
     }
+    const count = taus.length
+    const last = count - 1
+    // The pages between the first leaf of a flight and the last only pass by.
+    const front = (i) =>
+      i === 0 ? this.page(base * 2) : this.passing(i === last ? turn.far * 2 - 2 : base * 2 + 2)
+    const back = (i) => (i === last ? this.page(turn.far * 2 - 1) : this.passing(base * 2 + 1))
+    if (turn) {
+      const risen = taus.filter((tau) => tau > 0).length
+      const landed = taus.filter((tau) => tau >= 1).length
+      set(tops[0], risen === count ? this.page(turn.far * 2) : front(Math.max(risen, 0)))
+      set(tops[1], landed ? back(landed - 1) : this.page(base * 2 - 1))
+    } else {
+      set(tops[0], this.page(base * 2))
+      set(tops[1], this.page(base * 2 - 1))
+    }
+    this.flight.forEach(({ mesh, materials }, i) => {
+      // A single leaf shows as long as it is turning; one of many only in the air.
+      const flying = i < count && (count === 1 || (taus[i] > 0 && taus[i] < 1))
+      if (mesh.visible !== flying) {
+        mesh.visible = flying
+        changed = true
+      }
+      if (!flying) return
+      set(materials[0], front(i))
+      set(materials[1], back(i))
+    })
     return moved || changed
   }
 
-  /** Work out every moving part. `tau` < 0 means no leaf is in the air. */
-  shape(alpha, beta, read, tau) {
+  /** Work out every moving part. `taus` has how far over each leaf in the air is. */
+  shape(alpha, beta, read, taus) {
     const { parts, dir, arcs } = this
     const n = SAMPLES
     const b = parts.board
@@ -878,11 +1010,21 @@ export class OpenBook {
       return { theta, reach, angles }
     })
 
-    if (tau < 0) return
-    // The leaf in the air. Each point of it is somewhere between lying on the pile it
-    // left and lying on the pile it is crossing to; its free edge leads and its root
-    // trails, and the corner nearest the reader leads the rest, so it bows as it goes.
-    const geometry = this.leaf.geometry
+    taus.forEach((tau, i) => {
+      if (taus.length > 1 && (tau <= 0 || tau >= 1)) return
+      this.shapeLeaf(this.flight[i].geometry, tau, { profiles, beta, gx, gz, y0, y1 })
+    })
+  }
+
+  /**
+   * The leaf in the air. Each point of it is somewhere between lying on the pile it
+   * left and lying on the pile it is crossing to; its free edge leads and its root
+   * trails, and the corner nearest the reader leads the rest, so it bows as it goes.
+   */
+  shapeLeaf(geometry, tau, { profiles, beta, gx, gz, y0, y1 }) {
+    const { arcs, dir } = this
+    const n = SAMPLES
+    const leafWidth = this.parts.leaf.w
     const position = geometry.attributes.position.array
     const normal = geometry.attributes.normal.array
     const uv = geometry.attributes.uv.array
@@ -956,7 +1098,7 @@ export class OpenBook {
     for (const material of [
       this.pileCaster,
       ...materials.tops,
-      ...materials.leaf,
+      ...this.flight.flatMap((leaf) => leaf.materials),
       materials.edge,
       materials.endpaper,
       materials.ground,

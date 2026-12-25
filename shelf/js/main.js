@@ -1,30 +1,48 @@
-// Start-up, the reader's place on the shelf, and every way of moving along it.
+// Start-up, and what the visitor is doing: walking about the hall, standing before a case
+// with a book in the hand, or reading. The address after the # says which:
 //
-// A place on the shelf is a number: whole numbers are books, and the shelf is a
-// ring, so place 0 and place `count` are the same book. `position` is where the
-// reader is now, `target` where the shelf is heading.
+//   (nothing)     the hall
+//   bay-3         before the books of the third Rebbe
+//   tanya         a book in the hand: the slug of a work, or the id of one of its volumes
+//   open-tanya    the same book, lying open
+//   index, about  a sheet over whatever was there
+//
+// Going from one of these to another takes time: a book has to be put back before one can
+// walk on, and a case walked up to before a book can be taken. What is wanted is written
+// down at once, and `direct` does the next thing toward it whenever the hands are free.
 
-import { PAGE_FONTS } from "./pages.js"
-import { Shelf } from "./scene.js"
+import { createBars } from "./bars.js"
+import { createControls } from "./controls.js"
+import { makeCopies } from "./copies.js"
+import { TURN } from "./hallmaterials.js"
+import { haptic } from "./haptics.js"
+import { loadHyphens } from "./hyphens.js"
+import { PAGE_FONTS, polish } from "./pages.js"
+import { Reading, SIZES } from "./reading.js"
+import { Texts } from "./texts.js"
 import { createUI } from "./ui.js"
-import { clamp, lerp, prefersReducedMotion } from "./util.js"
+import { LOW, clamp, damp, prefersReducedMotion, smoothstep } from "./util.js"
+import { Walk, outTo, standing } from "./walk.js"
+import { World } from "./world.js"
 
-const mod = (value, n) => ((value % n) + n) % n
-const around = (value, n) => mod(value + n / 2, n) - n / 2
+const NAME = "Chabad Library"
+const NEAR = 2.75 // metres from the books at which one stands before them
+const STEADY = 0.16 // seconds a bay is faced before the card speaks of it
+const LEAP = 170 // milliseconds the picture is dark for, for whoever would rather not be moved
 
-/** One step of a critically damped spring: quick, and it never overshoots. */
-function spring(value, velocity, target, omega, dt) {
-  const offset = value - target
-  const decay = Math.exp(-omega * dt)
-  const carry = velocity + omega * offset
-  return [target + (offset + carry * dt) * decay, (velocity - omega * carry * dt) * decay]
-}
+const around = (value, n) => value - n * Math.round(value / n)
 
 async function loadCatalog() {
   const response = await fetch("data/books.json")
   if (!response.ok) throw new Error(`The catalog did not load (${response.status}).`)
   const data = await response.json()
   if (!data.books?.length || !data.rebbes?.length) throw new Error("The catalog is empty.")
+  // The catalog is typed with straight quotation marks; the library shows printer's ones.
+  const curl = (record, fields) => {
+    for (const field of fields) if (record[field]) record[field] = polish(record[field])
+  }
+  for (const book of data.books) curl(book, ["title", "fullTitle", "gloss", "section"])
+  for (const rebbe of data.rebbes) curl(rebbe, ["fullName", "relation", "headline"])
   return data
 }
 
@@ -33,111 +51,450 @@ function catalogBase() {
   return base.endsWith("/") ? base : base + "/"
 }
 
+/** How much of daylight there is at this hour where the visitor is, from 0 to 1. */
+function daylight(date = new Date()) {
+  const hour = date.getHours() + date.getMinutes() / 60
+  return smoothstep(6, 8, hour) * (1 - smoothstep(16.5, 19, hour))
+}
+
 async function start() {
-  const canvas = document.getElementById("shelf")
+  const canvas = document.getElementById("hall")
+  const { body } = document
+  const still = prefersReducedMotion()
+  const texts = new Texts()
   let data
   try {
-    data = await loadCatalog()
+    ;[data] = await Promise.all([loadCatalog(), texts.load(), loadHyphens("data/hyphens.json")])
   } catch (error) {
+    body.classList.remove("is-loading")
     const notice = document.getElementById("notice")
     notice.hidden = false
     notice.textContent = `${error.message} Reload the page to try again.`
     return
   }
   const { books, rebbes } = data
-  const count = books.length
-  const slugs = new Map(books.map((book, index) => [book.slug, index]))
-  const still = prefersReducedMotion()
+  const copies = makeCopies(books, rebbes, (slug) => texts.of(slug))
+  const byId = new Map(copies.map((copy) => [copy.id, copy]))
+  // A work is known by its slug as well, and is then its first volume.
+  for (const copy of copies) {
+    if (copy.number === 0 && !byId.has(copy.book.slug)) byId.set(copy.book.slug, copy)
+  }
 
-  const state = {
-    position: 0,
-    target: 0,
-    velocity: 0,
-    active: 0, // the book turned to face the reader, or -1 while the shelf is moved
-    hover: -1,
-    detail: false,
-    reading: false, // the chosen book lies open
-    page: 0, // the page it is open at, counted from 0
+  /* --------------------------------------------------- what the visitor is doing */
+
+  const walk = new Walk()
+  let world = null
+  let reading = null
+  let bars = null
+  let controls = null
+
+  const app = {
+    walk,
+    still,
+    copy: null, // the book that is wanted in the hand
+    read: false, // and whether it is to lie open
     sheet: null,
-    spin: 0,
-    spinVelocity: 0,
+    chosen: null, // the book pointed at
+    bound: null, // where to walk once the hands are free: { side, near }
+    leaping: false,
     pointerX: 0,
     pointerY: 0,
-    drag: null,
+    turned: 0, // how far the book in the hand has been turned round
+    turning: 0,
+
+    /** "hall", "held" or "reading". */
+    get mode() {
+      if (!this.copy) return world?.hand.copy ? "held" : "hall"
+      return this.read ? "reading" : "held"
+    },
+    /** Whether the visitor stands before a case, with its books within reach. */
+    get near() {
+      return near
+    },
+    /** 1 for a Hebrew binding, whose pages run from right to left; -1 for an English one. */
+    get dir() {
+      return this.copy?.turn ?? 1
+    },
+    get world() {
+      return world
+    },
+
+    standsAt: (side) => near && where.side === side,
+
+    /** Point at a book, so that it stands forward. */
+    choose(copy, { tick = false } = {}) {
+      if (copy === app.chosen) return
+      app.chosen = copy
+      world.volumes.point(copy ? copy.index : -1)
+      if (tick && copy) haptic("light")
+    },
+
+    /** The book `across` places along the row, or `down` rows further. */
+    stepTo(across, down) {
+      const next = app.chosen ? neighbour(app.chosen, across, down) : middleOf(where.side)
+      if (!next) return
+      app.choose(next, { tick: true })
+    },
+
+    take(copy) {
+      app.choose(copy)
+      haptic("firm")
+      navigate(copy.id)
+    },
+
+    /** Walk to a bay. One already stood before is stepped back from. */
+    visit(side, copy = null) {
+      app.strolled()
+      haptic("choice")
+      app.choose(copy)
+      if (current() === `bay-${side + 1}`) {
+        if (walk.at !== side) app.bound = { side, near: true }
+      } else navigate(`bay-${side + 1}`)
+    },
+    enter() {
+      app.visit(where.faced)
+    },
+    leave() {
+      haptic("light")
+      app.choose(null)
+      if (current().startsWith("bay-")) retreat("")
+      else app.bound = { side: where.side, near: false }
+    },
+
+    /** Walk to a place on the floor. */
+    walkTo(place) {
+      const [x, z] = standing(...place)
+      const long = Math.hypot(x - walk.x, z - walk.z)
+      if (long < 0.3) return
+      haptic("light")
+      app.choose(null)
+      app.strolled()
+      world.marker.go([x, z])
+      go({ x, z, yaw: null, pitch: long > 2 ? 0.03 : walk.pitch, side: -1 })
+    },
+
+    spin(pixels, speed) {
+      app.turned += pixels * 0.0082
+      app.turning = clamp(speed * 0.0082, -9, 9)
+    },
+    turn(by) {
+      const page = reading.page
+      reading.turn(by)
+      if (reading.page !== page) haptic("light")
+    },
+    toEnd(last) {
+      reading.jump(last ? reading.count - 1 : 0)
+    },
+    /** The bars round the open book: away, or back. */
+    hush() {
+      haptic("light")
+      bars.hush()
+    },
+    /** A page was turned by hand, and the bars are not what is wanted. */
+    giveWay: () => bars.giveWay(),
+    /** The type a size larger (1) or smaller (-1). */
+    resize(by) {
+      if (!reading.text) return
+      const at = clamp(SIZES.indexOf(reading.size) + by, 0, SIZES.length - 1)
+      if (SIZES[at] === reading.size) return
+      haptic("choice")
+      reading.setSize(SIZES[at])
+    },
+
+    openIndex: () => navigate("index"),
+    /** Out of whatever is open. Returns whether there was anything. */
+    escape() {
+      if (app.sheet) close()
+      else if (app.copy && app.read) {
+        if (!bars.fold()) close()
+      } else if (app.copy) close()
+      else if (near && app.chosen) app.choose(null)
+      else if (near) app.leave()
+      else return false
+      return true
+    },
+
+    /** The visitor has touched something. */
+    stirred() {
+      quietFor = 0
+    },
+    /** The visitor has begun to walk, and needs no telling how. */
+    strolled() {
+      if (hinting) {
+        hinting = false
+        ui.setHint("")
+      }
+      const now = current()
+      if (now.startsWith("bay-") && walk.at < 0 && !walk.travelling && !app.bound) replace("")
+    },
   }
+
+  let where = walk.where()
+  let near = false
+  let quietFor = 0
+  let hinting = false
+
+  /* ---- the rows of a case ---- */
+
+  const inRow = (side, row) =>
+    copies.filter((copy) => copy.side === side && copy.row === row).sort((a, b) => a.x - b.x)
+  const midOf = (copy) => copy.x + (copy.face ? copy.dims.w : copy.dims.t) / 2
+
+  function neighbour(copy, across, down) {
+    if (down) {
+      const row = inRow(copy.side, copy.row + down)
+      const at = midOf(copy)
+      return row.sort((a, b) => Math.abs(midOf(a) - at) - Math.abs(midOf(b) - at))[0] ?? null
+    }
+    const row = inRow(copy.side, copy.row)
+    const next = row[row.indexOf(copy) + across]
+    if (next) return next
+    // On from the end of a row to the start of the one below it, and back.
+    const other = inRow(copy.side, copy.row + across)
+    return other[across > 0 ? 0 : other.length - 1] ?? null
+  }
+
+  function middleOf(side) {
+    const row = [1, 0, 2].map((n) => inRow(side, n)).find((list) => list.length)
+    return row?.sort((a, b) => Math.abs(midOf(a) - 50) - Math.abs(midOf(b) - 50))[0] ?? null
+  }
+
+  /* --------------------------------------------------------------- the address */
+
+  const current = () => {
+    try {
+      return decodeURIComponent(location.hash.slice(1))
+    } catch {
+      return ""
+    }
+  }
+  const trail = [] // the addresses before this one, as far as this page made them
+  let lately = current()
+  let returning = 0 // waiting to see whether the way back leads where it should
+
+  function navigate(name) {
+    clearTimeout(returning)
+    if (name === current()) apply()
+    else location.hash = name
+  }
+
+  /** Change the address without another step in the browser's history. */
+  function replace(name) {
+    try {
+      history.replaceState(null, "", `#${name}`)
+      lately = name
+    } catch {
+      // Not allowed where this page is shown: then the address stays behind.
+    }
+  }
+
+  /** Close back to `name`, by the browser's own way back if that leads there. */
+  function retreat(name) {
+    if (trail[trail.length - 1] !== name) {
+      navigate(name)
+      return
+    }
+    history.back()
+    clearTimeout(returning)
+    returning = setTimeout(() => {
+      if (current() !== name) location.hash = name
+    }, 260)
+  }
+
+  addEventListener("hashchange", () => {
+    clearTimeout(returning)
+    const now = current()
+    if (now === lately) return
+    if (trail[trail.length - 1] === now) trail.pop()
+    else trail.push(lately)
+    lately = now
+    apply()
+  })
+
+  /** What the address would be for what lies under a sheet. */
+  const beneath = () =>
+    app.copy ? `${app.read ? "open-" : ""}${app.copy.id}` : walk.at >= 0 ? `bay-${walk.at + 1}` : ""
+
+  function close() {
+    haptic("light")
+    if (app.sheet) retreat(world ? beneath() : "")
+    else if (app.copy && app.read) retreat(app.copy.id)
+    else if (app.copy) {
+      // Back to the case it came from, however it was come to.
+      const last = trail[trail.length - 1]
+      retreat(last === "" || !world ? "" : `bay-${app.copy.side + 1}`)
+    }
+  }
+
+  function apply({ first = false } = {}) {
+    controls?.drop()
+    const name = current()
+    const cameFrom = app.sheet
+    if (name === "index" || name === "about") {
+      app.sheet = name
+      ui.setSheet(name, { focus: !first })
+      return
+    }
+    app.sheet = null
+    ui.setSheet(null, { focus: !first })
+    const opens = name.startsWith("open-")
+    const copy = byId.get(opens ? name.slice(5) : name) ?? null
+    const bay = /^bay-([1-7])$/.exec(name)
+    const had = app.copy
+    app.copy = copy
+    app.read = Boolean(copy) && opens
+    document.title = copy ? `${copy.book.title} \u00B7 ${NAME}` : NAME
+    if (!world) {
+      withoutHall(copy)
+      return
+    }
+    app.bound = null
+    if (copy) {
+      if (copy !== had) app.turned = around(app.turned, Math.PI * 2)
+      app.choose(copy)
+      const far = walk.at !== copy.side || first
+      // Behind the sheet that is just closing, the visitor is brought to the bay itself.
+      if (far && (first || cameFrom)) approach(copy.side)
+    } else if (bay) {
+      const side = Number(bay[1]) - 1
+      if (walk.at !== side) {
+        if (first || cameFrom) approach(side)
+        app.bound = { side, near: true }
+      }
+    } else if (first) {
+      // An address nothing answers to, as of a book that is not here, is the hall's.
+      if (name) replace("")
+      arrive()
+    } else if (!had && walk.at >= 0 && !cameFrom) {
+      app.bound = { side: walk.at, near: false }
+    }
+  }
+
+  /* -------------------------------------------------------------------- moving */
+
+  /** Where to stand before a case, so that its books lie in the free part of the window. */
+  const before = (side) => walk.before(side, ui.hallRoom())
+
+  /** Set out for a place, or for whoever would rather not be moved, be there. */
+  function go(station) {
+    if (!still) {
+      walk.goTo(station)
+      return
+    }
+    app.leaping = true
+    canvas.classList.add("is-jumping")
+    setTimeout(() => {
+      walk.place(station)
+      app.leaping = false
+      canvas.classList.remove("is-jumping")
+    }, LEAP)
+  }
+
+  /** Be a few steps from a bay, looking into it. */
+  function approach(side) {
+    const [x, z] = outTo(side, 5.6)
+    walk.place({ x, z, yaw: side * TURN, pitch: 0.04, side: -1 })
+  }
+
+  /** Come into the hall. */
+  function arrive() {
+    const station = walk.entrance()
+    walk.place(still ? station : { ...station, z: station.z + 1.1 })
+    if (!still) walk.goTo(station)
+  }
+
+  /** Do the next thing toward what is wanted, whenever the hands and feet are free. */
+  function direct() {
+    const { hand } = world
+    const { copy } = app
+    if (app.leaping) return
+    if (hand.copy && hand.copy !== copy) {
+      if (hand.holding) {
+        hand.putBack(copy || app.bound ? 1.5 : 1)
+        reading.shut()
+      }
+      return
+    }
+    if (!copy) {
+      if (reading.copy) reading.clear()
+      if (!app.bound) return
+      const { side, near: close } = app.bound
+      app.bound = null
+      go(close ? before(side) : walk.facing(side))
+      return
+    }
+    if (!hand.holding) {
+      if (!hand.copy) {
+        if (walk.at !== copy.side) {
+          go(before(copy.side))
+          return
+        }
+        if (walk.travelling) return
+      }
+      hand.take(copy)
+      reading.hold(copy)
+    }
+    if (app.read && !hand.wantRead) {
+      if (pagesReady) hand.open(reading.open(), 0)
+    } else if (!app.read && hand.wantRead) {
+      hand.shut()
+      reading.shut()
+    }
+  }
+
+  /* ------------------------------------------------------------- the page around */
 
   const ui = createUI({
     books,
     rebbes,
+    copies,
     catalogBase: catalogBase(),
     on: {
-      go: (index) => (index === state.active && !state.detail ? openBook(index) : goTo(index)),
-      step: (by) => step(by),
-      open: () => openBook(shownIndex()),
-      read: () => readBook(shownIndex()),
-      close: () => close(),
-      rebbe: (n) => {
-        const first = books.findIndex((book) => book.rebbe === n)
-        if (first < 0) return
-        if (state.sheet || state.detail || state.reading) {
-          goTo(first, { instant: true })
-          navigate("")
-        } else goTo(first)
+      bay(side) {
+        if (!world) navigate("")
+        else if (app.standsAt(side) && !app.copy && !app.sheet) app.leave()
+        else app.visit(side)
+      },
+      enter: () => app.enter(),
+      leave: () => app.leave(),
+      before: () => app.stepTo(-1, 0),
+      after: () => app.stepTo(1, 0),
+      take: () => app.chosen && app.take(app.chosen),
+      read() {
+        haptic("firm")
+        navigate(`open-${app.copy.id}`)
+      },
+      putBack() {
+        close()
+      },
+      close,
+      press: () => haptic("light"),
+      light() {
+        haptic("choice")
+        world.hall.dayGoal = world.hall.dayGoal > 0.5 ? 0 : 1
+        ui.setLight(world.hall.dayGoal > 0.5)
       },
     },
   })
 
-  let shelf = null
-  try {
-    shelf = new Shelf(canvas, books, rebbes)
-  } catch (error) {
-    console.error("The 3D shelf could not start:", error)
-    document.body.classList.add("no-webgl")
-    ui.notice(
-      'This browser could not draw the shelf in 3D. Every work is in the <a href="#index">index</a>.',
-    )
-  }
-
-  /* ------------------------------------------------------------- places */
-
-  const shownIndex = () =>
-    state.active >= 0 ? state.active : mod(Math.round(state.position), count)
-
-  /** Keep the numbers small: fold whole laps of the ring out of position and target. */
-  function fold() {
-    const lap = Math.floor(state.position / count) * count
-    state.position -= lap
-    state.target -= lap
-  }
-
-  function goTo(index, { instant = false } = {}) {
-    index = mod(index, count)
-    fold()
-    state.target = Math.round(state.position + around(index - state.position, count))
-    state.active = index
-    if (instant || still) {
-      state.position = state.target
-      state.velocity = 0
+  /** Where no picture can be drawn, the index is the library. */
+  function withoutHall(copy) {
+    if (copy) {
+      const { volume } = copy
+      const files = (volume?.parts ?? []).map((part) => ({
+        label: part.title || volume.name || copy.book.title,
+        url: texts.link(part),
+      }))
+      ui.renderBook(copy, null, files)
     }
+    ui.setHeld(Boolean(copy))
+    if (!copy) ui.setSheet("index", { focus: false })
   }
 
-  function step(by) {
-    // With a book open the arrows turn its pages, each pointing the way it goes.
-    if (state.reading) return pageStep(-by * bindingOf(state.active))
-    const from = state.active >= 0 ? state.active : Math.round(state.target)
-    if (state.detail) navigate(books[mod(from + by, count)].slug)
-    else goTo(from + by)
-  }
+  /* ------------------------------------------------------------------ typefaces */
 
-  /* ------------------------------------------------------------ reading */
-
-  // An open book shows two pages, or one where two would be too small to read.
-  // `page` counts single pages from 0; a spread is kept as the page on the side
-  // already read. A Hebrew binding runs right to left, an English one left to right.
-  const bindingOf = (index) => (books[index]?.binding === "ltr" ? -1 : 1)
-
-  // The pages are set in their own typefaces. A book is not opened until they have
-  // loaded, or have been waited for long enough.
+  // The pages are set in their own typefaces. A book is not opened until they have loaded, or
+  // have been waited for long enough.
   let pagesReady = false
   async function loadPageFonts() {
     if (document.fonts?.load) {
@@ -146,521 +503,221 @@ async function start() {
         PAGE_FONTS.map(([font, sample]) => document.fonts.load(font, sample)),
       ).then(() => true)
       const late = new Promise((done) => setTimeout(() => done(false), 4000))
-      if (!(await Promise.race([all, late]))) all.then(() => shelf?.refreshPages())
+      if (!(await Promise.race([all, late]))) all.then(lateFonts)
     }
     pagesReady = true
   }
 
-  /** Turn forward (1) or back (-1), by a spread or by a page. */
-  function pageStep(by) {
-    const book = shelf?.readerState()
-    if (!state.reading || !book) return
-    if (book.single) state.page = clamp(state.page + by, 0, book.count - 1)
-    else {
-      const spread = clamp(Math.floor((state.page + 1) / 2) + by, 0, book.count / 2)
-      state.page = spread ? spread * 2 - 1 : 0
-    }
+  function lateFonts() {
+    world?.hand.repaint()
+    reading?.refresh()
+    layOut()
   }
 
-  function pageEnd(last) {
-    const book = shelf?.readerState()
-    if (!state.reading || !book) return
-    state.page = last ? book.count - 1 : 0
+  /* --------------------------------------------------------------------- frames */
+
+  let rooms = null
+  function layOut() {
+    if (!world) return
+    rooms = { held: ui.room(), read: bars.room() }
   }
 
-  /* ------------------------------------------------------------- routes */
-
-  // The address after the # is the whole route: a book's slug for its page,
-  // "open-" and its slug for the book lying open, "index", "about", or nothing for
-  // the shelf.
-  let returnTo = ""
-  let readFrom = "" // where an open book was opened from, and closes back to
-
-  function navigate(name) {
-    if (decodeURIComponent(location.hash.slice(1)) === name) applyRoute()
-    else location.hash = name
-  }
-
-  function openBook(index) {
-    navigate(books[mod(index, count)].slug)
-  }
-
-  function readBook(index) {
-    navigate(`open-${books[mod(index, count)].slug}`)
-  }
-
-  function close() {
-    if (state.sheet) navigate(returnTo)
-    else if (state.reading) navigate(readFrom)
-    else navigate("")
-  }
-
-  function applyRoute({ first = false } = {}) {
-    dropDrag()
-    const name = decodeURIComponent(location.hash.slice(1))
-    const sheet = name === "index" || name === "about" ? name : null
-    const opened = name.startsWith("open-") ? slugs.get(name.slice(5)) : undefined
-    // Without the 3D shelf there is no book to open: its page is shown instead.
-    const reading = opened !== undefined && Boolean(shelf)
-    const book = opened ?? slugs.get(name)
-
-    if (sheet) {
-      // A sheet opens over whatever was there, and closes back to it.
-      if (!state.sheet) {
-        const slug = books[state.active]?.slug
-        returnTo = state.reading ? `open-${slug}` : state.detail ? slug : ""
-      }
-      state.sheet = sheet
-      ui.setSheet(sheet)
-      return
-    }
-    const cameFromSheet = Boolean(state.sheet)
-    state.sheet = null
-    ui.setSheet(null)
-
-    if (reading) {
-      const jump = first || cameFromSheet || Math.abs(around(book - state.position, count)) > 6
-      // Opened from its own page, a book closes back to it; otherwise to the shelf,
-      // as does a book reached straight from another open book.
-      if (!state.reading) readFrom = state.detail && state.active === book ? books[book].slug : ""
-      else if (state.active !== book) readFrom = ""
-      if (!state.reading || state.active !== book) state.page = 0
-      if (state.detail) {
-        state.spin = around(state.spin, Math.PI * 2)
-        state.spinVelocity = 0
-      }
-      goTo(book, { instant: jump })
-      state.detail = false
-      state.reading = true
-      state.hover = -1
-      canvas.classList.remove("is-pointing")
-      ui.setDetail(false, { focus: !first })
-      ui.setReading(true, { focus: !first })
-      document.title = `${books[book].title} \u00B7 Chabad Library`
-      return
-    }
-    state.reading = false
-    ui.setReading(false, { focus: !first })
-
-    if (book !== undefined) {
-      const jump = first || cameFromSheet || Math.abs(around(book - state.position, count)) > 6
-      goTo(book, { instant: jump })
-      if (!state.detail || state.active !== book || first) state.spin = 0
-      state.spinVelocity = 0
-      state.detail = true
-      state.hover = -1
-      ui.renderDetail(book)
-      ui.setDetail(true, { focus: !first })
-      document.title = `${books[book].title} \u00B7 Chabad Library`
-    } else {
-      if (state.detail) {
-        // Unwind by the short way round.
-        state.spin = around(state.spin, Math.PI * 2)
-        state.spinVelocity = 0
-      }
-      state.detail = false
-      ui.setDetail(false, { focus: !first })
-      if (state.active < 0) goTo(Math.round(state.target))
-      document.title = "Chabad Library"
-    }
-  }
-
-  window.addEventListener("hashchange", () => applyRoute())
-
-  /* ------------------------------------------------------------ pointer */
-
-  const cmPerPx = () => shelf?.cmPerPx ?? 0.05
-  const restFocus = (place) => (shelf ? shelf.restFocus(place) : place * 4)
-  const restPosition = (x) => (shelf ? shelf.restPosition(x) : x / 4)
-
-  /** Let go of whatever is held: a drag does not outlive the view it began in. */
-  function dropDrag() {
-    const drag = state.drag
-    if (!drag) return
-    state.drag = null
-    canvas.classList.remove("is-dragging")
-    try {
-      canvas.releasePointerCapture(drag.id)
-    } catch {
-      // The pointer had already gone.
-    }
-    if (drag.moved && drag.kind === "shelf" && state.active < 0) goTo(Math.round(state.position))
-  }
-
-  canvas.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return
-    if (!event.isPrimary) {
-      // A second finger. Whatever the two go on to do is not a click or a page turn.
-      if (state.drag) state.drag.crowded = true
-      return
-    }
-    canvas.setPointerCapture(event.pointerId)
-    state.drag = {
-      id: event.pointerId,
-      kind: state.reading ? "read" : state.detail ? "spin" : "shelf",
-      startX: event.clientX,
-      startY: event.clientY,
-      lastX: event.clientX,
-      lastTime: event.timeStamp,
-      speed: 0, // pixels per millisecond, smoothed
-      moved: false,
-      crowded: false,
-      from: 0,
-    }
-  })
-
-  canvas.addEventListener("pointermove", (event) => {
-    const drag = state.drag
-    if (!drag || drag.id !== event.pointerId) {
-      if (event.pointerType === "mouse") hoverAt(event)
-      return
-    }
-    const dx = event.clientX - drag.startX
-    if (drag.kind === "read") {
-      // Nothing follows the finger over an open book; it is read when it lifts.
-      if (Math.hypot(dx, event.clientY - drag.startY) >= 6) drag.moved = true
-      return
-    }
-    if (!drag.moved) {
-      if (Math.abs(dx) < 6) return
-      drag.moved = true
-      drag.startX = event.clientX
-      canvas.classList.add("is-dragging")
-      state.hover = -1
-      if (drag.kind === "shelf") {
-        state.active = -1
-        drag.from = restFocus(state.position)
-      } else if (drag.kind === "spin") drag.from = state.spin
-      return
-    }
-    const elapsed = Math.max(1, event.timeStamp - drag.lastTime)
-    drag.speed = lerp(drag.speed, (event.clientX - drag.lastX) / elapsed, 0.4)
-    drag.lastX = event.clientX
-    drag.lastTime = event.timeStamp
-    if (drag.kind === "shelf") {
-      state.position = state.target = restPosition(drag.from - dx * cmPerPx())
-      state.velocity = 0
-    } else if (drag.kind === "spin") {
-      state.spin = drag.from + dx * 0.0082
-      state.spinVelocity = 0
-    }
-  })
-
-  function release(event) {
-    const drag = state.drag
-    if (!drag || drag.id !== event.pointerId) return
-    state.drag = null
-    canvas.classList.remove("is-dragging")
-    if (event.type === "pointercancel") {
-      if (drag.moved && drag.kind === "shelf") goTo(Math.round(state.position))
-      return
-    }
-    if (drag.kind === "read") {
-      if (!state.reading || !shelf || drag.crowded) return
-      const dir = bindingOf(state.active)
-      if (drag.moved) {
-        // A swipe across carries the page with it, the way a leaf of this binding
-        // turns. A stroke up or down the page is not one.
-        const dx = event.clientX - drag.startX
-        const dy = event.clientY - drag.startY
-        if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-          pageStep(Math.sign(dx) === dir ? 1 : -1)
-        }
-        return
-      }
-      // A click on a page turns to it: the side still to be read goes forward. With
-      // one page showing, the two halves of the window stand for the two pages.
-      const box = canvas.getBoundingClientRect()
-      const side = shelf.readerSide(event.clientX - box.left, event.clientY - box.top)
-      if (!side) return
-      if (!shelf.readerState()?.single) pageStep(side)
-      else pageStep(event.clientX - box.left < box.width / 2 === dir > 0 ? 1 : -1)
-      return
-    }
-    if (!drag.moved) {
-      // A click: choose the book under the pointer, or open the chosen one.
-      if (state.detail || !shelf || drag.crowded) return
-      const box = canvas.getBoundingClientRect()
-      const hit = shelf.pick(event.clientX - box.left, event.clientY - box.top)
-      if (hit < 0) return
-      if (hit === state.active) readBook(hit)
-      else goTo(hit)
-      return
-    }
-    const speed = event.timeStamp - drag.lastTime > 90 ? 0 : drag.speed
-    if (drag.kind === "shelf") {
-      // Let go mid-swing and the shelf carries on a little, then a book turns out.
-      const thrown = restFocus(state.position) - speed * 190 * cmPerPx()
-      goTo(Math.round(restPosition(thrown)))
-    } else {
-      state.spinVelocity = clamp(speed * 1000 * 0.0082, -9, 9)
-    }
-  }
-  canvas.addEventListener("pointerup", release)
-  canvas.addEventListener("pointercancel", release)
-
-  let hoverQueued = null
-  function hoverAt(event) {
-    hoverQueued = event
-  }
-  function resolveHover() {
-    const event = hoverQueued
-    hoverQueued = null
-    if (!event || !shelf || state.detail || state.sheet || state.drag) return
-    const box = canvas.getBoundingClientRect()
-    if (state.reading) {
-      const side = shelf.readerSide(event.clientX - box.left, event.clientY - box.top)
-      canvas.classList.toggle("is-pointing", side !== 0)
-      return
-    }
-    const hit = shelf.pick(event.clientX - box.left, event.clientY - box.top)
-    state.hover = hit
-    canvas.classList.toggle("is-pointing", hit >= 0)
-  }
-  canvas.addEventListener("pointerleave", () => {
-    state.hover = -1
-    hoverQueued = null
-    canvas.classList.remove("is-pointing")
-  })
-
-  window.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse") return
-    state.pointerX = (event.clientX / window.innerWidth) * 2 - 1
-    state.pointerY = (event.clientY / window.innerHeight) * 2 - 1
-  })
-  document.documentElement.addEventListener("pointerleave", () => {
-    state.pointerX = state.pointerY = 0
-  })
-
-  // The wheel moves along the shelf. Books stay shut while it turns, and when it
-  // stops the nearest one turns out.
-  let wheelRest = 0
-  const swipe = { sum: 0, last: 0, done: false, rest: 0 }
-  window.addEventListener(
-    "wheel",
-    (event) => {
-      if (event.ctrlKey || state.sheet) return
-      if (state.reading) {
-        // Over an open book a sideways swipe on a trackpad turns one page, the way a
-        // finger on a screen does. Nothing is left for the browser to take as "back".
-        event.preventDefault()
-        clearTimeout(swipe.rest)
-        swipe.rest = setTimeout(() => {
-          swipe.sum = swipe.last = 0
-          swipe.done = false
-        }, 160)
-        const dx = event.deltaMode === 1 ? event.deltaX * 18 : event.deltaX
-        const size = Math.abs(dx)
-        if (size <= Math.abs(event.deltaY) * 1.2) return
-        // A swipe that has turned its page goes on gliding for a while. A new one
-        // shows as a push that is stronger than the glide had become.
-        if (swipe.done && size > swipe.last + 14 && size > 24) {
-          swipe.sum = 0
-          swipe.done = false
-        }
-        swipe.last = size
-        if (swipe.done) return
-        swipe.sum += dx
-        if (Math.abs(swipe.sum) > 56) {
-          swipe.done = true
-          pageStep(Math.sign(-swipe.sum) === bindingOf(state.active) ? 1 : -1)
-        }
-        return
-      }
-      if (state.detail) {
-        // Over the book, the wheel still reads its page.
-        if (event.target === canvas) document.getElementById("detail").scrollTop += event.deltaY
-        return
-      }
-      event.preventDefault()
-      let delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-      if (event.deltaMode === 1) delta *= 18
-      else if (event.deltaMode === 2) delta *= window.innerHeight
-      delta = clamp(delta, -260, 260)
-      state.active = -1
-      state.hover = -1
-      state.target = restPosition(restFocus(state.target) + delta * cmPerPx() * 0.9)
-      clearTimeout(wheelRest)
-      wheelRest = setTimeout(() => {
-        if (state.active < 0 && !state.drag) goTo(Math.round(state.target))
-      }, 170)
-    },
-    { passive: false },
-  )
-
-  /* ----------------------------------------------------------- keyboard */
-
-  window.addEventListener("keydown", (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return
-    const typing = event.target.matches?.("input, textarea, select")
-    if (event.key === "Escape") {
-      if (state.sheet || state.detail || state.reading) {
-        event.preventDefault()
-        close()
-      }
-      return
-    }
-    if (typing || state.sheet) return
-    const onControl = event.target.closest?.("a, button")
-    // A key held down opens a book once, and does not go on to act on it.
-    const held = event.repeat && (event.key === "Enter" || event.key === " ")
-    if (state.reading) {
-      // The arrows follow the page: left for the page on the left.
-      const dir = bindingOf(state.active)
-      const turn = {
-        ArrowLeft: () => pageStep(dir),
-        ArrowRight: () => pageStep(-dir),
-        ArrowDown: () => pageStep(1),
-        ArrowUp: () => pageStep(-1),
-        PageDown: () => pageStep(1),
-        PageUp: () => pageStep(-1),
-        " ": () => pageStep(event.shiftKey ? -1 : 1),
-        Home: () => pageEnd(false),
-        End: () => pageEnd(true),
-        "/": () => navigate("index"),
-      }[event.key]
-      if (turn && !(event.key === " " && onControl)) {
-        event.preventDefault()
-        if (!held) turn()
-      }
-      return
-    }
-    switch (event.key) {
-      case "ArrowRight":
-        event.preventDefault()
-        step(1)
-        break
-      case "ArrowLeft":
-        event.preventDefault()
-        step(-1)
-        break
-      case "Home":
-        if (!state.detail) {
-          event.preventDefault()
-          goTo(0)
-        }
-        break
-      case "End":
-        if (!state.detail) {
-          event.preventDefault()
-          goTo(count - 1)
-        }
-        break
-      case "Enter":
-      case " ":
-        if (!state.detail && !onControl) {
-          event.preventDefault()
-          if (held) break
-          if (shelf) readBook(shownIndex())
-          else openBook(shownIndex())
-        }
-        break
-      case "/":
-        event.preventDefault()
-        navigate("index")
-        break
-      default:
-        if (!state.detail && /^[1-9]$/.test(event.key)) {
-          const first = books.findIndex((book) => book.rebbe === Number(event.key))
-          if (first >= 0) goTo(first)
-        }
-    }
-  })
-
-  /* -------------------------------------------------------------- frame */
-
-  let room = { top: 64, bottom: 60 }
   function resize() {
-    shelf?.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio, ui.titleLine())
-    ui.measure()
-    room = ui.readingRoom()
+    if (!world) return
+    walk.resize(innerWidth / innerHeight)
+    world.resize(innerWidth, innerHeight, devicePixelRatio)
+    layOut()
+    if (walk.at >= 0 && !walk.travelling && !app.leaping) walk.place(before(walk.at))
+    walk.see(world.camera)
   }
-  window.addEventListener("resize", resize)
 
   const view = {}
-  let last = performance.now()
+  let last = 0
+  let facedFor = 0
+  let faced = -1
+  let covered = 0 // seconds a sheet has lain over the hall
+  let count = 0
+  let cost = 4 // milliseconds it takes to letter one book, about
+
   function frame(now) {
-    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
-    last = now
-    if (!state.drag?.moved || state.drag.kind !== "shelf") {
-      ;[state.position, state.velocity] = spring(
-        state.position,
-        state.velocity,
-        state.target,
-        9.5,
-        dt,
-      )
-      if (Math.abs(state.position - state.target) < 0.0004 && Math.abs(state.velocity) < 0.002) {
-        state.position = state.target
-        state.velocity = 0
-      }
-    }
-    if (state.drag?.kind !== "spin" || !state.drag.moved) {
-      state.spin += state.spinVelocity * dt
-      state.spinVelocity *= Math.exp(-2.8 * dt)
-      if (Math.abs(state.spinVelocity) < 0.002) state.spinVelocity = 0
-    }
-    if (hoverQueued) resolveHover()
-
-    view.position = state.position
-    view.active = state.active
-    view.hover = state.hover
-    view.detail = state.detail
-    view.reading = state.reading && pagesReady
-    view.page = state.page
-    view.readTop = room.top
-    view.readBottom = room.bottom
-    view.spin = state.spin
-    const level = state.detail || state.sheet || state.reading
-    view.pointerX = level ? 0 : state.pointerX
-    view.pointerY = level ? 0 : state.pointerY
-    view.still = still
-    shelf?.update(dt, view)
-
-    const held = state.detail || state.reading
-    ui.setCurrent(held ? state.active : mod(Math.round(state.position), count))
-    const lying = shelf?.readerState()
-    ui.setLying(Boolean(lying) && lying.open > 0.2)
-    const book = state.reading ? lying : null
-    if (book && book.index === state.active) {
-      state.page = Math.min(state.page, book.count - 1)
-      ui.setPages({
-        page: state.page,
-        count: book.count,
-        single: book.single,
-        dir: bindingOf(state.active),
-        pages: book.pages,
-        ready: book.open >= 1,
-      })
-    }
-    ui.frame(dt, state.position)
     requestAnimationFrame(frame)
+    const elapsed = (now - last) / 1000
+    last = now
+    step(clamp(elapsed, 0.001, 0.05), elapsed)
   }
 
-  /* -------------------------------------------------------------- begin */
+  function step(dt, elapsed = dt) {
+    count++
+    quietFor += dt
+    direct()
+    covered = app.sheet ? covered + dt : 0
+    const moving = !app.leaping && walk.update(dt, still)
+    if (moving) {
+      walk.see(world.camera)
+      where = walk.where()
+      near = where.inside && where.far < NEAR && Math.abs(where.across) < 1.7
+    }
+    if (!walk.travelling) world.marker.done()
+    if (app.chosen && !app.copy && !near && walk.at !== app.chosen.side) app.choose(null)
+    controls.update(dt, moving)
 
-  // Open at the Tanya, the first book of the library, unless the address names one.
-  const opening = slugs.get("tanya") ?? 0
-  goTo(opening, { instant: true })
-  resize()
-  applyRoute({ first: true })
-  ui.setCurrent(shownIndex())
-  ui.frame(0, state.position)
+    // A book that was turned round turns back by the short way.
+    const { hand, volumes } = world
+    app.turned += app.turning * dt
+    app.turning = Math.abs(app.turning) < 0.002 ? 0 : app.turning * Math.exp(-2.8 * dt)
+    if (app.mode !== "held" || !app.copy) {
+      app.turned = damp(around(app.turned, Math.PI * 2), 0, 5, dt)
+      app.turning = 0
+      if (Math.abs(app.turned) < 0.0005) app.turned = 0
+    }
 
-  // Whenever a typeface arrives, the ribbon is measured again and the pages of an
-  // open book are set again.
-  document.fonts?.addEventListener?.("loadingdone", () => {
-    ui.measure()
-    shelf?.refreshPages()
+    const side = walk.at >= 0 ? walk.at : where.faced
+    volumes.facing = side
+    if (walk.at >= 0 || where.inside) volumes.setNear(side)
+
+    const busy = reading.update(dt, hand.covering >= 1 ? 9 : 4)
+    view.room = rooms.held
+    view.readTop = rooms.read.top
+    view.readBottom = rooms.read.bottom
+    view.spin = app.turned
+    view.pointerX = app.sheet ? 0 : app.pointerX
+    view.pointerY = app.sheet ? 0 : app.pointerY
+    view.still = still
+    const stirs = world.update(dt, { moving, view, still })
+    // Under a sheet that has come up altogether nothing is seen of the hall.
+    const drew = covered < 0.8 && world.draw(stirs || world.missed, elapsed)
+    world.missed = covered >= 0.8 && (world.missed || stirs)
+
+    // The books are lettered a few at a time: whenever nothing else is going on, and on the
+    // way too where that costs little.
+    if (!busy && (!drew || (cost < 8 && count % 3 === 0))) {
+      const from = performance.now()
+      const left = volumes.work(drew ? 0 : 9)
+      const spent = performance.now() - from
+      if (left && drew) cost += (spent - cost) * 0.1
+    }
+
+    /* ---- and what the page says of it ---- */
+
+    const held = Boolean(app.copy) && hand.copy === app.copy && hand.holding
+    ui.setHolding(Boolean(app.copy))
+    const shows = held && !app.read && hand.lifted > 0
+    if (shows !== shown) {
+      shown = shows
+      if (shows) ui.renderBook(app.copy, reading.placeOf(app.copy))
+      ui.setHeld(shows, { focus: !app.sheet })
+      if (shows) layOut()
+    }
+    bars.setReading(held && app.read && hand.wantRead, { focus: !app.sheet })
+    if (app.read && held) bars.update(dt)
+
+    ui.setSide(side)
+    facedFor = side === faced ? facedFor + dt : 0
+    faced = side
+    if (!app.copy && (facedFor >= STEADY || near || walk.at >= 0)) {
+      const { chosen } = app
+      ui.setCard({
+        side,
+        at: near || walk.at >= 0,
+        copy: chosen,
+        before: Boolean(chosen && neighbour(chosen, -1, 0)),
+        after: Boolean(chosen && neighbour(chosen, 1, 0)),
+        touch: matchMedia("(hover: none)").matches,
+      })
+    }
+  }
+  let shown = false
+
+  /* ---------------------------------------------------------------------- begin */
+
+  try {
+    world = new World(canvas)
+    world.resize(innerWidth, innerHeight, devicePixelRatio)
+    const lettered = loadPageFonts()
+    await world.load({ books, rebbes, copies, base: "hall/" }, ui.progress)
+    await world.letter(lateFonts)
+    world.hand.warm(copies[0])
+    ui.progress(1)
+    lettered.catch(() => {})
+  } catch (error) {
+    console.error("The hall could not be drawn:", error)
+    world = null
+    body.classList.remove("is-loading")
+    body.classList.add("no-webgl")
+    apply({ first: true })
+    return
+  }
+
+  // In a low window the pages come out smaller, and the type is set the larger for it.
+  const size = matchMedia(LOW).matches ? 55 : world.hand.compact ? 46 : 39
+  reading = new Reading(texts, world.hand, size)
+  bars = createBars({
+    reading,
+    on: {
+      shut: () => close(),
+      turn: (by) => app.turn(by),
+      jump: (page) => reading.jump(page),
+      goTo(place) {
+        haptic("choice")
+        reading.goTo(place)
+      },
+      show(hit) {
+        haptic("choice")
+        reading.show(hit)
+      },
+      size(size) {
+        haptic("choice")
+        reading.setSize(size)
+      },
+      retry() {
+        haptic("choice")
+        reading.retry()
+      },
+      press: () => haptic("light"),
+    },
   })
-  loadPageFonts()
-  await shelf?.loadFonts()
-  ui.measure()
-  if (shelf && !still && !state.detail && !state.reading) shelf.startIntro(state.active)
+  controls = createControls(canvas, app)
+
+  const { hall } = world
+  hall.setDay(daylight())
+  hall.dayGoal = hall.day
+  ui.setLight(hall.day > 0.5)
+  resize()
+  apply({ first: true })
+  walk.see(world.camera)
+  where = walk.where()
+
+  addEventListener("resize", resize)
+  // A picture that was taken away, as from a tab long left alone, comes back with the page.
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault()
+    ui.notice("The picture was lost. Reload the page to go on.")
+  })
+  canvas.addEventListener("webglcontextrestored", () => location.reload())
+  document.fonts?.addEventListener?.("loadingdone", () => layOut())
+  // Whether the texts can be had takes a while to find out: ask before a book is opened.
+  if (texts.volumes.length) texts.connection()
+
   last = performance.now()
   requestAnimationFrame(frame)
-  requestAnimationFrame(() => document.body.classList.add("is-ready"))
-  window.__shelf = { state, shelf } // for checking the page from the console
+  requestAnimationFrame(() => body.classList.remove("is-loading"))
+  if (!current() && !app.sheet) {
+    hinting = true
+    const touch = matchMedia("(hover: none)").matches
+    setTimeout(() => {
+      if (hinting) {
+        ui.setHint(
+          touch
+            ? "Drag to look around. Tap the floor to walk there, or hold to keep walking."
+            : "Drag to look around. Click the floor to walk there, or use the arrow keys.",
+        )
+      }
+    }, 1500)
+    setTimeout(() => app.strolled(), 15000)
+  }
+
+  // For looking at the page from the console, and for checking it.
+  window.__library = { app, world, walk, reading, texts, copies, byId, step, navigate }
 }
 
 start()

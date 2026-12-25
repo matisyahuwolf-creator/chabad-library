@@ -5,7 +5,8 @@
     "Per work you can set: title (short title on the page), hebrew (title stamped on the spine), hebrewFull, gloss,",
     "volumes (how thick it stands), format (standard, folio, pocket or kuntres), genre (the colour of its cloth),",
     "binding (rtl for a Hebrew book, ltr for an English one), year and place (the imprint on its title page),",
-    "english (full, partial, none or original) and exclude (a reason for leaving the heading off the shelf).",
+    "english (full, partial, none or original), by (whose work it is, where it is not simply the Rebbe's own)",
+    "and exclude (a reason for leaving the heading off the shelf).",
     "Years and places are first printings as the catalog gives them; where it gives none, the imprint is left empty."
   ],
   "rebbes": {
@@ -42,7 +43,11 @@
       "year": 1803
     },
     "1:igrot-kodesh": { "year": null },
-    "1:boneh-yerushalayim": { "place": "Jerusalem" },
+    "1:meah-shearim": { "by": "Compiled by R. Chaim Eliezer Bichovsky" },
+    "1:boneh-yerushalayim": {
+      "place": "Jerusalem",
+      "by": "Compiled by R. Chaim Eliezer Bichovsky"
+    },
 
     "2:piskei-dinim": { "format": "folio", "year": null },
     "2:shaarei-teshuvah": { "year": 1816 },
@@ -90,7 +95,11 @@
       "genre": "reference",
       "year": null
     },
-    "3:sefer-hamafteichos": { "genre": "reference", "year": null },
+    "3:sefer-hamafteichos": {
+      "genre": "reference",
+      "year": null,
+      "by": "An index to the works of the Tzemach Tzedek"
+    },
     "3:igros-kodesh": { "hebrew": "אגרות קודש", "year": null },
 
     "4:likkutei-torah-toras-shmuel": {
@@ -132,7 +141,12 @@
       "year": null
     },
     "4:igros-kodesh-admur-maharash": { "title": "Igros Kodesh", "year": 1993 },
-    "4:sefer-hatoldos-admur-maharash": { "format": "pocket", "english": "full", "year": null },
+    "4:sefer-hatoldos-admur-maharash": {
+      "format": "pocket",
+      "english": "full",
+      "year": null,
+      "by": "Compiled by Rabbi Menachem Mendel Schneerson"
+    },
 
     "5:sefer-hamaamarim": { "volumes": 38, "year": null },
     "5:sefer-hamaamarim-likkutim": { "hebrew": "ספר המאמרים ליקוטים", "volumes": 2, "year": null },
@@ -277,14 +291,19 @@
     },
     "7:reshimos": { "volumes": 3, "year": null },
     "7:reshimas-hayoman": { "year": 2006 },
-    "7:hayom-yom": { "format": "pocket", "year": 1942 },
+    "7:hayom-yom": {
+      "format": "pocket",
+      "year": 1942,
+      "by": "Compiled by Rabbi Menachem Mendel Schneerson"
+    },
     "7:topical-translated-anthologies": {
       "title": "Translated Anthologies",
       "volumes": 8,
       "genre": "english",
       "binding": "ltr",
       "english": "",
-      "year": null
+      "year": null,
+      "by": "From the talks and letters of Rabbi Menachem Mendel Schneerson"
     }
   }
 }

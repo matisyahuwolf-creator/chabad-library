@@ -1,15 +1,24 @@
-// The page around the shelf: masthead, title ribbon, bottom bar, book pages, the
-// controls of an open book, the index and the about sheet. Everything here is
-// ordinary DOM.
+// The page around the hall: the card that says where the visitor is and what they are
+// pointing at, the seven letters that walk to a bay, the page about the book in hand, the
+// index and the about sheet. Everything here is ordinary DOM. What stands round an open book
+// is in bars.js.
 
-import { bookBinding } from "./bookart.js"
-import { escapeHtml as esc, lerp, mixRgb, smoothstep } from "./util.js"
+import { refine } from "./pages.js"
+import { COMPACT, LOW, escapeHtml as esc, mixRgb, theRebbe as the } from "./util.js"
 
-const ORDINALS = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז"]
+const LETTERS = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז"]
+const PACE = 200 // words read in a minute, in a text like these
 const ENGLISH = {
   full: "Full English translation",
   partial: "Partly in English",
   none: "No English translation yet",
+  original: "Written in English",
+}
+// Of a work that can be read here: what has been published elsewhere.
+const PUBLISHED = {
+  full: "Published in full",
+  partial: "Published in part",
+  none: "Not published in English yet",
   original: "Written in English",
 }
 const ENGLISH_SHORT = {
@@ -19,14 +28,14 @@ const ENGLISH_SHORT = {
   original: "In English",
 }
 
-const mod = (value, n) => ((value % n) + n) % n
-const around = (value, n) => mod(value + n / 2, n) - n / 2
 const $ = (id) => document.getElementById(id)
+const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`
 
 /* ------------------------------------------------------------ catalog text */
 
 const ALLOWED = new Set("A B BLOCKQUOTE BR CODE EM I LI OL P SPAN STRONG SUB SUP UL".split(" "))
 const DROPPED = new Set("SCRIPT STYLE IFRAME OBJECT EMBED TEMPLATE".split(" "))
+const BLOCK = "blockquote, li, p"
 
 /**
  * Catalog fields carry a little inline HTML (emphasis, links). Keep only that,
@@ -59,6 +68,20 @@ function clean(html, catalogBase) {
     }
   }
   walk(template.content)
+  // Quotation marks are curled by what stands on either side, through links and italics.
+  const texts = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT)
+  const blocks = new Map()
+  while (texts.nextNode()) {
+    const node = texts.currentNode
+    const block = node.parentElement?.closest(BLOCK) ?? null
+    if (!blocks.has(block)) blocks.set(block, [])
+    blocks.get(block).push(node)
+  }
+  for (const nodes of blocks.values()) {
+    refine(nodes.map((node) => ({ text: node.nodeValue }))).forEach(({ text }, i) => {
+      nodes[i].nodeValue = text
+    })
+  }
   return template.innerHTML
 }
 
@@ -80,9 +103,9 @@ function linkOut(anchor, catalogBase) {
 }
 
 const plain = (html) => {
-  const holder = document.createElement("div")
+  const holder = document.createElement("template")
   holder.innerHTML = String(html ?? "")
-  return holder.textContent || ""
+  return holder.content.textContent || ""
 }
 
 /** Lower case, no vowel points or punctuation: what the search compares. */
@@ -94,200 +117,246 @@ const fold = (text) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
 
+/** Words to the nearest useful number, and the time they take to read. */
+function lengthOf(words) {
+  const step = words > 20000 ? 1000 : 100
+  const about = Math.max(step, Math.round(words / step) * step).toLocaleString("en")
+  const hours = words / PACE / 60
+  const time =
+    hours >= 1.75
+      ? `about ${Math.round(hours)} hours`
+      : hours >= 0.75
+        ? "about an hour"
+        : `about ${Math.max(5, Math.round((hours * 60) / 5) * 5)} minutes`
+  return `${about} words, ${time} of reading`
+}
+
+/** Move the keyboard to an element, which may only now be coming into view. */
+export function focusOn(element, tries = 5) {
+  if (!element) return
+  element.focus({ preventScroll: true })
+  if (document.activeElement !== element && tries > 0) {
+    requestAnimationFrame(() => focusOn(element, tries - 1))
+  }
+}
+
 /* ------------------------------------------------------------------- the UI */
 
-export function createUI({ books, rebbes, catalogBase, on }) {
-  const count = books.length
-  const byNumber = new Map(rebbes.map((rebbe) => [rebbe.n, rebbe]))
-  const rebbeOf = (book) => byNumber.get(book.rebbe) ?? rebbes[0]
+export function createUI({ books, rebbes, copies, catalogBase, on }) {
   const root = document.documentElement
-  const ribbon = $("ribbon")
-  const detail = $("detail")
-  const detailBody = $("detail-body")
-  const sheets = { index: $("sheet-index"), about: $("sheet-about") }
-  const background = [document.querySelector(".mast"), document.querySelector("main"), $("bar")]
+  const { body } = document
+  const compact = matchMedia(COMPACT)
+  const low = matchMedia(LOW)
+  const own = new Map() // a work's slug -> its copies
+  for (const copy of copies) {
+    if (!own.has(copy.book.slug)) own.set(copy.book.slug, [])
+    own.get(copy.book.slug).push(copy)
+  }
+  const readable = (book) => Boolean(own.get(book.slug)?.[0]?.volume)
+  const worksOf = (rebbe) => books.filter((book) => book.rebbe === rebbe.n)
+  const anyTexts = books.some(readable)
 
-  /* ---- masthead and bar ---- */
+  /* ---- the letters of the seven bays ---- */
 
-  const gens = $("gens")
-  gens.innerHTML = rebbes
-    .map(
-      (rebbe) =>
-        `<li><button type="button" data-rebbe="${rebbe.n}" lang="he" title="${esc(rebbe.name)}" aria-label="Jump to the works of ${esc(rebbe.name === "The Rebbe" ? "the Rebbe" : "the " + rebbe.name)}">${ORDINALS[rebbe.n] ?? rebbe.n}</button></li>`,
-    )
-    .join("")
-  gens.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-rebbe]")
-    if (button) on.rebbe(Number(button.dataset.rebbe))
+  const bays = $("bays")
+  bays.innerHTML =
+    rebbes
+      .map(
+        (rebbe) =>
+          `<li><button type="button" data-side="${rebbe.n - 1}" lang="he" title="${esc(rebbe.name)}" aria-label="Walk to ${esc(the(rebbe))}">${LETTERS[rebbe.n] ?? rebbe.n}</button></li>`,
+      )
+      .join("") + '<li class="bays__line" id="bays-line" aria-hidden="true"></li>'
+  bays.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-side]")
+    if (button) on.bay(Number(button.dataset.side))
   })
+  const letters = [...bays.querySelectorAll("button")]
+  let sideNow = -1
 
-  // An arrow that is marked as stopped does nothing (it stays in the tab order, so
-  // that the keyboard does not lose its place when the last page is reached).
-  for (const [id, by] of [
-    ["prev", -1],
-    ["next", 1],
-  ]) {
-    $(id).addEventListener("click", (event) => {
-      if (event.currentTarget.getAttribute("aria-disabled") !== "true") on.step(by)
-    })
-  }
-  $("open").addEventListener("click", () => on.open())
-  $("bar-title").addEventListener("click", () => on.open())
-  $("back").addEventListener("click", () => on.close())
-  $("read").addEventListener("click", () => on.read())
-  $("shut").addEventListener("click", () => on.close())
-  for (const button of document.querySelectorAll("[data-close]")) {
-    button.addEventListener("click", () => on.close())
-  }
-
-  let current = -1
-  let reading = false
-  function setCurrent(index) {
-    if (index === current || !books[index]) return
-    current = index
-    const book = books[index]
-    const rebbe = rebbeOf(book)
-    $("bar-title").textContent = `[\u25B8] ${book.title}`
-    // While a book lies open, the middle of the bar counts its pages instead.
-    if (!reading) $("count").textContent = `${index + 1} / ${count}`
-    $("label").innerHTML =
-      `[ ${rebbe.n} \u00B7 ${esc(rebbe.name)}<span class="mast__years"> \u00B7 ${esc(rebbe.life)}</span> ]`
-    for (const button of gens.querySelectorAll("button")) {
-      if (Number(button.dataset.rebbe) === rebbe.n) button.setAttribute("aria-current", "true")
+  /** The bay that is before the visitor. */
+  function setSide(side) {
+    if (side === sideNow) return
+    sideNow = side
+    letters.forEach((button, i) => {
+      if (i === side) button.setAttribute("aria-current", "true")
       else button.removeAttribute("aria-current")
+    })
+    $("bays-line").style.transform = `translate3d(${side * 100}%, 0, 0)`
+  }
+
+  /* ---- the card ---- */
+
+  const card = $("card")
+  let cardNow = ""
+
+  /** The bay before the visitor, or the book they are pointing at. */
+  function setCard({
+    side,
+    at = false,
+    copy = null,
+    before = false,
+    after = false,
+    touch = false,
+  }) {
+    const signature = [side, at, copy?.id, before, after, touch].join("|")
+    if (signature === cardNow) return
+    const wasBook = cardNow !== "" && card.querySelector(".card__face--book")
+    const held = card.contains(document.activeElement) ? document.activeElement.dataset.do : ""
+    cardNow = signature
+    card.hidden = side < 0
+    if (side < 0) return
+    card.innerHTML = copy
+      ? faceOfBook(copy, before, after, Boolean(wasBook))
+      : faceOfBay(rebbes[side], at, touch)
+    // The keyboard stays where it was, on the button that does the same as before.
+    if (held) {
+      const same = card.querySelector(`[data-do="${held}"]:not([disabled])`)
+      focusOn(same ?? card.querySelector("[data-do]:not([disabled])"))
     }
   }
 
-  /* ---- title ribbon ---- */
-
-  ribbon.innerHTML = books
-    .map(
-      (book, index) =>
-        `<div class="ribbon__item" data-index="${index}"><span class="ribbon__title"><span class="ribbon__roman">${esc(book.title)}</span><span class="ribbon__italic">${esc(book.title)}</span></span>${
-          book.hebrew
-            ? `<span class="ribbon__hebrew" lang="he" dir="rtl">${esc(book.hebrew)}</span>`
+  function faceOfBay(rebbe, at, touch) {
+    const works = worksOf(rebbe)
+    const here = works.filter(readable)
+    const volumes = here.reduce((sum, book) => sum + own.get(book.slug).length, 0)
+    const dot = "<i>\u00B7</i>"
+    const line = at
+      ? touch
+        ? "Run a finger along the books"
+        : "Point at a book to see what it is"
+      : `<span class="nowrap">${esc(rebbe.life)}${dot}${plural(works.length, "work")}</span>${
+          volumes
+            ? `<span class="card__more">${dot}${plural(volumes, "volume")} to read</span>`
             : ""
-        }</div>`,
-    )
-    .join("")
-  const titles = [...ribbon.children]
-  ribbon.addEventListener("click", (event) => {
-    const item = event.target.closest(".ribbon__item")
-    if (item) on.go(Number(item.dataset.index))
+        }`
+    return `<div class="card__face">
+        <div class="card__text">
+          <p class="card__title"><b>${esc(rebbe.name)}</b> ${
+            rebbe.hebrewShort ? `<span lang="he" dir="rtl">${esc(rebbe.hebrewShort)}</span>` : ""
+          }</p>
+          <p class="card__line">${line}</p>
+        </div>
+        ${
+          at
+            ? '<button class="plate plate--quiet" type="button" data-do="leave">Step back</button>'
+            : '<button class="plate" type="button" data-do="enter">Walk in</button>'
+        }
+      </div>`
+  }
+
+  function faceOfBook(copy, before, after, same) {
+    const { book, volume, of, number } = copy
+    const which = volume
+      ? [volume.name && esc(volume.name), of > 1 && `${number + 1} of ${of}`].filter(Boolean)
+      : book.gloss && fold(book.gloss) !== fold(book.title)
+        ? [`\u201C${esc(book.gloss)}\u201D`]
+        : []
+    const arrow = (by, there, label, path) =>
+      `<button class="turn" type="button" data-do="${by < 0 ? "before" : "after"}" aria-label="${label}"${there ? "" : " disabled"}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg></button>`
+    return `<div class="card__face card__face--book${same ? " card__face--same" : ""}">
+        ${arrow(-1, before, "The book to the left", "M14.5 5l-7 7 7 7")}
+        <div class="card__text">
+          <p class="card__title">${esc(book.title)}</p>
+          ${which.length ? `<p class="card__line">${which.join("<i>\u00B7</i>")}</p>` : ""}
+          <p class="mark${volume ? " mark--here" : ""}">${
+            volume
+              ? `The whole ${of > 1 ? "volume" : "book"}, in English`
+              : "A short overview of the work"
+          }</p>
+        </div>
+        ${arrow(1, after, "The book to the right", "M9.5 5l7 7-7 7")}
+        <button class="plate" type="button" data-do="take">Take it down</button>
+      </div>`
+  }
+
+  card.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-do]")
+    if (button && !button.disabled) on[button.dataset.do]?.()
   })
 
-  const centres = new Float64Array(count) // centre of each title along the strip
-  const halves = new Float64Array(count)
-  const widths = new Float64Array(count)
-  const shown = new Array(count).fill(true)
-  const lit = new Array(count).fill(-1)
-  let stripLength = 1
-  let viewWidth = 1
-  let lastPlaced = NaN
+  /* ---- a word of help ---- */
 
-  function measure() {
-    viewWidth = root.clientWidth
-    for (let i = 0; i < count; i++) {
-      if (!shown[i]) titles[i].hidden = false
+  const hint = $("hint")
+  let hintGone = 0
+  function setHint(text) {
+    clearTimeout(hintGone)
+    if (text) {
+      hint.textContent = text
+      hint.hidden = false
+      requestAnimationFrame(() => requestAnimationFrame(() => hint.classList.add("is-shown")))
+      return
     }
-    let cursor = 0
-    for (let i = 0; i < count; i++) {
-      widths[i] = titles[i].offsetWidth
-      halves[i] = titles[i].firstElementChild.offsetWidth / 2
-      centres[i] = cursor + halves[i]
-      cursor += widths[i]
-    }
-    stripLength = Math.max(1, cursor)
-    for (let i = 0; i < count; i++) {
-      if (!shown[i]) titles[i].hidden = true
-    }
-    lastPlaced = NaN
+    hint.classList.remove("is-shown")
+    hintGone = setTimeout(() => (hint.hidden = true), 900)
   }
 
-  function placeRibbon(position) {
-    if (position === lastPlaced) return
-    lastPlaced = position
-    const whole = Math.floor(position)
-    const base = mod(whole, count)
-    const next = (base + 1) % count
-    const focus = lerp(
-      centres[base],
-      centres[next] + (next <= base ? stripLength : 0),
-      position - whole,
+  /* ---- the light ---- */
+
+  $("light").addEventListener("click", () => on.light())
+  function setLight(day) {
+    body.classList.toggle("is-day", day)
+    $("light").setAttribute(
+      "aria-label",
+      day ? "See the hall by evening" : "See the hall by daylight",
     )
-    for (let i = 0; i < count; i++) {
-      const left = viewWidth / 2 + around(centres[i] - focus, stripLength) - halves[i]
-      const visible = left < viewWidth + 60 && left + widths[i] > -60
-      if (visible !== shown[i]) {
-        shown[i] = visible
-        titles[i].hidden = !visible
-      }
-      if (!visible) continue
-      titles[i].style.transform = `translate3d(${left.toFixed(1)}px,0,0)`
-      const near = 1 - smoothstep(0.12, 0.92, Math.abs(around(position - i, count)))
-      const level = Math.round(near * 50) / 50
-      if (level !== lit[i]) {
-        lit[i] = level
-        titles[i].style.setProperty("--on", level)
-      }
-    }
   }
 
-  /* ---- page colours ---- */
+  /* ---- the page of the book in hand ---- */
 
-  const themes = books.map((book) => bookBinding(book).theme)
-  const KEYS = ["bg", "glow", "deep", "fg"]
-  let colours = null
-  let written = ""
-
-  function paintTheme(dt, position) {
-    const whole = Math.floor(position)
-    const a = themes[mod(whole, count)]
-    const b = themes[mod(whole + 1, count)]
-    const t = smoothstep(0.22, 0.78, position - whole)
-    const k = colours ? 1 - Math.exp(-5.5 * dt) : 1
-    colours ??= {}
-    for (const key of KEYS) {
-      const target = mixRgb(a[key], b[key], t)
-      colours[key] = colours[key] ? mixRgb(colours[key], target, k) : target
-    }
-    const css = KEYS.map((key) => colours[key].map(Math.round).join(","))
-    const signature = css.join("|")
-    if (signature === written) return
-    written = signature
-    KEYS.forEach((key, i) => root.style.setProperty(`--${key}`, `rgb(${css[i]})`))
-  }
-
-  /* ---- a book's page ---- */
+  const book = $("book")
+  const bookBody = $("book-body")
+  $("do-read").addEventListener("click", () => on.read())
+  $("do-return").addEventListener("click", () => on.putBack())
 
   function rows(links) {
     if (!links?.length) return ""
     return `<ul class="rows">${links
       .map(
         (link) =>
-          `<li><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(link.label)}</span><span class="key">${link.home ? "Library" : "Open"} [\u2197]</span></a></li>`,
+          `<li><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(link.label)}</span><span>${link.home ? "Library" : "Open"} \u2197</span></a></li>`,
       )
       .join("")}</ul>`
   }
 
-  function renderDetail(index) {
-    const book = books[index]
-    if (!book) return
-    const rebbe = rebbeOf(book)
-    const previous = books[mod(index - 1, count)]
-    const following = books[mod(index + 1, count)]
-    const status = book.english?.status
+  /** What is said of the words that are in this very book. `left` is where it was left. */
+  function hereOf(copy, left) {
+    const { volume, of } = copy
+    const { original, english } = copy.book
+    if (!volume) {
+      const links = original?.links?.length || english?.links?.length
+      return `<div class="book__here">
+          <strong>A short overview of the work</strong>
+          <p>The text itself is not held here.${links ? " Where to read it is set out below." : ""}</p>
+        </div>`
+    }
+    const share = Math.round((left?.share ?? 0) * 100)
+    return `<div class="book__here">
+        <strong>The whole ${of > 1 ? "volume" : "book"} in English${volume.explained ? ", translated and explained" : ""}</strong>
+        <p>${lengthOf(volume.words)}. A working translation, for private study.</p>
+        ${
+          left?.share > 0
+            ? `<p>You stopped${left.title ? ` at \u201C${esc(left.title)}\u201D` : ""}, ${share < 1 ? "near the beginning" : `${share}% of the way through`}.</p><div class="book__left"><i style="width:${Math.max(1, share)}%"></i></div>`
+            : ""
+        }
+      </div>`
+  }
+
+  /** `files`: where no book can be opened, the files its text is in: [{ label, url }]. */
+  function renderBook(copy, left, files = null) {
+    const { book: work, rebbe, volume, number, of } = copy
+    const status = work.english?.status
     const also = []
-    if (book.fullTitle && fold(book.fullTitle) !== fold(book.title)) also.push(esc(book.fullTitle))
-    if (book.gloss && fold(book.gloss) !== fold(book.title))
-      also.push(`\u201C${esc(book.gloss)}\u201D`)
-    const hebrew = book.hebrewFull || book.hebrew
+    if (work.fullTitle && fold(work.fullTitle) !== fold(work.title)) also.push(esc(work.fullTitle))
+    if (work.gloss && fold(work.gloss) !== fold(work.title)) {
+      also.push(`\u201C${esc(work.gloss)}\u201D`)
+    }
+    const hebrew = work.hebrewFull || work.hebrew
     const facts = [
-      ["Kind", book.type],
-      ["Language", book.language],
-      ["Extent", book.extent],
-      ["Date", book.date],
-      ...(book.notes ?? []).map((note) => [note.label, note.html]),
+      ["Kind", work.type],
+      ["Language", work.language],
+      ["Extent", work.extent],
+      ["Date", work.date],
+      ...(work.notes ?? []).map((note) => [note.label, note.html]),
     ].filter(([, value]) => value)
     const source = (heading, side, pill = "") =>
       side?.html || side?.links?.length || pill
@@ -295,249 +364,237 @@ export function createUI({ books, rebbes, catalogBase, on }) {
             side?.html ? `<div class="prose">${clean(side.html, catalogBase)}</div>` : ""
           }${rows(side?.links)}`
         : ""
+    const says = volume ? PUBLISHED : ENGLISH
     const where = [
-      source("In the original", book.original),
+      source("In the original", work.original),
       source(
-        "In English",
-        book.english,
-        ENGLISH[status] ? `<span class="pill pill--${esc(status)}">${ENGLISH[status]}</span>` : "",
+        volume ? "In English, elsewhere" : "In English",
+        work.english,
+        says[status] ? `<span class="pill pill--${esc(status)}">${says[status]}</span>` : "",
       ),
     ]
     const catalog = catalogBase + rebbe.page
     const outside = /^https?:\/\//i.test(catalog)
       ? ' target="_blank" rel="noopener noreferrer"'
       : ""
+    const set = own.get(work.slug)
+    const name = (each) => each.volume.name || `Volume ${each.number + 1}`
 
-    detailBody.innerHTML = `
-      <p class="tag">[ ${esc(rebbe.name)}${book.section ? ` \u00B7 ${esc(plain(book.section))}` : ""} ]</p>
-      <h2 class="detail__title" id="detail-title" tabindex="-1">${esc(book.title)}</h2>
-      ${hebrew ? `<p class="detail__hebrew" lang="he" dir="rtl">${esc(hebrew)}</p>` : ""}
-      ${also.length ? `<p class="detail__alt">${also.join(" \u00B7 ")}</p>` : ""}
-      <p class="detail__by"><i>+</i>by ${esc(rebbe.fullName)}<i>+</i></p>
-      <p class="detail__read"><a href="#open-${esc(book.slug)}">Open the book <span class="key">[+]</span></a></p>
+    bookBody.innerHTML = `
+      <p class="caps">${esc(rebbe.name)}${work.section ? ` \u00B7 ${esc(plain(work.section))}` : ""}</p>
+      <h2 class="book__title" id="book-title" tabindex="-1">${esc(work.title)}</h2>
       ${
-        book.description || book.overview
-          ? `<section><h3 class="tag">[ ${book.overview ? "Overview" : "Description"} ]</h3>${
-              book.description
-                ? `<div class="prose prose--lead">${clean(book.description, catalogBase)}</div>`
+        volume && (volume.name || of > 1)
+          ? `<p class="book__volume">${esc(volume.name || `Volume ${number + 1}`)}${volume.sub ? ` <span class="nowrap">(${esc(volume.sub)})</span>` : ""}</p>`
+          : ""
+      }
+      ${hebrew ? `<p class="book__hebrew" lang="he" dir="rtl">${esc(hebrew)}</p>` : ""}
+      ${also.length ? `<p class="book__alt">${also.join(" \u00B7 ")}</p>` : ""}
+      <p class="book__by">${esc(work.by || `by ${rebbe.fullName}`)}</p>
+      ${hereOf(copy, left)}
+      ${files?.length ? `<section><h3 class="caps">The text</h3>${rows(files)}</section>` : ""}
+      ${
+        work.description || work.overview
+          ? `<section><h3 class="caps">${work.overview ? "Overview" : "Description"}</h3>${
+              work.description
+                ? `<div class="prose prose--lead">${clean(work.description, catalogBase)}</div>`
                 : ""
             }${
-              book.overview ? `<div class="prose">${clean(book.overview, catalogBase)}</div>` : ""
+              work.overview ? `<div class="prose">${clean(work.overview, catalogBase)}</div>` : ""
             }</section>`
           : ""
       }
       ${
-        facts.length
-          ? `<section><h3 class="tag">[ At a glance ]</h3><dl class="facts">${facts
+        volume && of > 1
+          ? `<section><h3 class="caps">The ${of} volumes here</h3><div class="vols">${set
               .map(
-                ([label, value]) => `<dt>${esc(label)}</dt><dd>${clean(value, catalogBase)}</dd>`,
+                (each) =>
+                  `<a href="#${esc(each.id)}"${each === copy ? ' aria-current="true"' : ""}>${esc(name(each))}</a>`,
+              )
+              .join("")}</div></section>`
+          : ""
+      }
+      ${
+        facts.length
+          ? `<section><h3 class="caps">At a glance</h3><dl class="facts">${facts
+              .map(
+                ([label, value]) =>
+                  `<dt class="caps">${esc(label)}</dt><dd>${clean(value, catalogBase)}</dd>`,
               )
               .join("")}</dl></section>`
           : ""
       }
       ${
         where.some(Boolean)
-          ? `<section><h3 class="tag">[ Where to read ]</h3>${where.join("")}</section>`
+          ? `<section><h3 class="caps">Where to read</h3>${where.join("")}</section>`
           : ""
       }
       <section>
-        <h3 class="tag">[ About the author ]</h3>
+        <h3 class="caps">About ${esc(the(rebbe))}</h3>
         <p class="author__name">${esc(rebbe.fullName)}${
           rebbe.hebrewName ? `<span lang="he" dir="rtl">${esc(rebbe.hebrewName)}</span>` : ""
         }</p>
-        <p class="tag">${esc(rebbe.name)} \u00B7 ${esc(rebbe.life)} \u00B7 Led ${esc(rebbe.leadership)}</p>
+        <p class="caps">${esc(rebbe.life)} \u00B7 Led ${esc(rebbe.leadership)}</p>
         ${rebbe.bio ? `<div class="prose">${clean(rebbe.bio, catalogBase)}</div>` : ""}
         <ul class="rows"><li><a href="${esc(catalog)}"${outside}><span>Every work of ${esc(
-          rebbe.name === "The Rebbe" ? "the Rebbe" : "the " + rebbe.name,
-        )}, in the written catalog</span><span class="key">Catalog [\u2192]</span></a></li></ul>
-      </section>
-      <nav class="pager" aria-label="Neighbouring works">
-        <a href="#${esc(previous.slug)}"><span class="tag">[ \u2190 ] Previous</span><strong>${esc(previous.title)}</strong></a>
-        <a href="#${esc(following.slug)}"><span class="tag">Next [ \u2192 ]</span><strong>${esc(following.title)}</strong></a>
-      </nav>`
-    detail.scrollTop = 0
-  }
-
-  // On a narrow screen the page scrolls up over the book. Tell the stylesheet how
-  // much of the book is still in view, so it can let the book go once covered.
-  const bookWindow = detail.querySelector(".detail__window")
-  detail.addEventListener(
-    "scroll",
-    () => {
-      const height = bookWindow.offsetHeight
-      const covered = height ? detail.scrollTop / height : 0
-      root.style.setProperty("--book", (1 - smoothstep(0.5, 0.92, covered)).toFixed(2))
-    },
-    { passive: true },
-  )
-
-  /**
-   * Move the keyboard to an element. One that is only now coming into view cannot
-   * take it yet (with reduced motion it is still hidden for an instant), so try
-   * again over the next frames.
-   */
-  function focusOn(element, tries = 4) {
-    if (!element) return
-    element.focus({ preventScroll: true })
-    if (document.activeElement !== element && tries > 0) {
-      requestAnimationFrame(() => focusOn(element, tries - 1))
-    }
-  }
-
-  function setDetail(open, { focus = true } = {}) {
-    const within = detail.contains(document.activeElement)
-    document.body.classList.toggle("is-detail", open)
-    detail.inert = !open
-    if (!focus) return
-    if (open) focusOn($("detail-title"))
-    else if (within) focusOn($("open"))
-  }
-
-  /* ---- an open book ---- */
-
-  const pageText = $("page-text")
-  const turners = [$("prev"), $("next")]
-  let pagesShown = ""
-
-  function setReading(open, { focus = true } = {}) {
-    if (open === reading) return
-    reading = open
-    const active = document.activeElement
-    document.body.classList.toggle("is-reading", open)
-    pagesShown = ""
-    if (!open) {
-      // The middle of the bar goes back to counting books.
-      pageText.textContent = ""
-      $("count").textContent = current >= 0 ? `${current + 1} / ${count}` : ""
-      turners[0].setAttribute("aria-label", "Previous work")
-      turners[1].setAttribute("aria-label", "Next work")
-      for (const button of turners) button.removeAttribute("aria-disabled")
-    }
-    if (!focus) return
-    // The keyboard goes to the pages, where Space and the arrows turn them. Left on
-    // a button, Space would press the button.
-    if (open) focusOn(pageText)
-    else if (active === pageText || active === $("shut")) focusOn($("read"))
-  }
-
-  /** Whether a book lies open in front of the shelf (it still does while it shuts). */
-  let lying = false
-  function setLying(open) {
-    if (open === lying) return
-    lying = open
-    document.body.classList.toggle("has-book", open)
-  }
-
-  /**
-   * Say where in the open book the reader is, and what can be turned.
-   * page: counted from 0; single: one page shown at a time; dir: 1 for a Hebrew
-   * binding, whose pages run right to left, -1 for an English one; pages: what
-   * each page says; ready: the book lies open and can be turned.
-   */
-  function setPages({ page, count: total, single, dir, pages, ready }) {
-    const signature = [current, page, total, single, dir, ready].join("|")
-    if (signature === pagesShown) return
-    pagesShown = signature
-    const spread = Math.floor((page + 1) / 2)
-    const shown = (single ? [page] : [spread * 2 - 1, spread * 2]).filter(
-      (index) => index >= 0 && index < total,
+          the(rebbe),
+        )}, in the written catalog</span><span>Catalog \u2192</span></a></li></ul>
+      </section>`
+    $("do-read").textContent = volume
+      ? left?.share > 0
+        ? "Go on reading"
+        : "Read"
+      : "Open the book"
+    $("do-read").hidden = Boolean(files)
+    if (files) $("do-return").textContent = "Back to the index"
+    book.scrollTop = 0
+    // The page takes a little of the colour of the binding.
+    const { cloth } = copy.binding
+    root.style.setProperty(
+      "--tint",
+      `rgb(${mixRgb([24, 14, 8], cloth, 0.42).map(Math.round).join(" ")})`,
     )
-    const numbers = shown.map((index) => index + 1).join("\u2013")
-    $("count").innerHTML =
-      `<span class="bar__long">Page${shown.length > 1 ? "s" : ""} ${numbers} of ${total}</span>` +
-      `<span class="bar__short" aria-hidden="true">${numbers} / ${total}</span>`
+  }
 
-    // The arrows point the way the page moves: in a Hebrew book the next page is
-    // the one to the left.
-    const atStart = single ? page <= 0 : spread <= 0
-    const atEnd = single ? page >= total - 1 : spread >= total / 2
-    const leftIsNext = dir > 0
-    turners[0].setAttribute("aria-label", leftIsNext ? "Next page" : "Previous page")
-    turners[1].setAttribute("aria-label", leftIsNext ? "Previous page" : "Next page")
-    const stopped = [leftIsNext ? atEnd : atStart, leftIsNext ? atStart : atEnd]
-    turners.forEach((button, i) => {
-      if (!ready || stopped[i]) button.setAttribute("aria-disabled", "true")
-      else button.removeAttribute("aria-disabled")
-    })
+  /** `held`: its page is there. `away`: something of a book is before the visitor at all. */
+  function setHeld(held, { focus = true } = {}) {
+    if (body.classList.contains("is-held") === held) return
+    const within = book.contains(document.activeElement)
+    body.classList.toggle("is-held", held)
+    book.inert = !held
+    if (held && focus) focusOn($("book-title"))
+    else if (!held && within) document.activeElement.blur?.()
+  }
 
-    // The pages are drawn, not written into the document: say them for anyone who
-    // is not looking at the drawing.
-    pageText.textContent = ready
-      ? shown
-          .map((index) => pages[index])
-          .filter((entry) => entry && entry.kind !== "blank")
-          .map((entry) => `Page ${entry.number}. ${entry.text}`)
-          .join(" ")
-      : ""
+  function setHolding(holding, { focus = true } = {}) {
+    if (body.classList.contains("is-holding") === holding) return
+    body.classList.toggle("is-holding", holding)
+    $("foot").inert = holding
+    if (!holding && focus) focusOn(card.querySelector(".plate"))
+  }
+
+  /** The part of the window a book in the hand has to itself, in pixels. */
+  function room() {
+    const top = $("top").offsetHeight
+    if (compact.matches) {
+      return { left: 0, top, right: innerWidth, bottom: innerHeight * 0.45 + 4 }
+    }
+    return { left: 0, top, right: innerWidth - book.offsetWidth + 70, bottom: innerHeight }
+  }
+
+  /** And the part in which the hall is seen, between the top line and the card, as shares. */
+  function hallRoom() {
+    const foot = compact.matches ? 226 : low.matches ? 78 : 172
+    return {
+      top: ($("top").offsetHeight - 6) / innerHeight,
+      bottom: Math.max(1 - foot / innerHeight, 0.55),
+    }
   }
 
   /* ---- index ---- */
 
-  const indexList = $("index-list")
+  const list = $("index-list")
   const search = $("search")
   const searchCount = $("search-count")
+  const chips = (work) =>
+    own
+      .get(work.slug)
+      .map(
+        (copy) =>
+          `<a href="#${esc(copy.id)}" data-find="${esc(fold(copy.volume.name))}">${esc(copy.volume.name || `Volume ${copy.number + 1}`)}</a>`,
+      )
+      .join("")
   {
     let html = ""
     let rebbeNow = null
     let sectionNow = null
-    books.forEach((book, index) => {
-      const rebbe = rebbeOf(book)
+    books.forEach((work, index) => {
+      const rebbe = rebbes[work.rebbe - 1]
       if (rebbe.n !== rebbeNow) {
         if (rebbeNow !== null) html += "</div></section>"
         rebbeNow = rebbe.n
         sectionNow = null
-        html += `<section class="group"><header class="group__head"><span class="group__letter" lang="he">${ORDINALS[rebbe.n] ?? ""}</span><h3 class="group__name">${esc(rebbe.name)}</h3><span class="tag">${esc(rebbe.fullName)} \u00B7 ${esc(rebbe.life)}</span></header><div>`
+        html += `<section class="group"><header class="group__head"><span class="group__letter" lang="he">${LETTERS[rebbe.n] ?? ""}</span><h3 class="group__name">${esc(rebbe.name)}</h3><span class="group__of">${esc(rebbe.fullName)}, ${esc(rebbe.life)}</span></header><div>`
       }
-      const section = plain(book.section)
+      const section = plain(work.section)
       if (section && section !== sectionNow) {
         sectionNow = section
-        html += `<p class="tag group__section">${esc(section)}</p>`
+        html += `<p class="caps group__section">${esc(section)}</p>`
       }
-      const status = book.english?.status
-      html += `<a class="entry" href="#${esc(book.slug)}" data-index="${index}"><span><span class="entry__title">${esc(book.title)}</span>${
-        book.gloss && fold(book.gloss) !== fold(book.title)
-          ? `<span class="entry__gloss">${esc(book.gloss)}</span>`
+      const status = work.english?.status
+      const volumes = readable(work) ? own.get(work.slug).length : 0
+      const pill =
+        volumes > 1
+          ? `<button class="pill pill--here" type="button" data-more aria-expanded="false" aria-controls="vols-${index}">${volumes} volumes to read here</button>`
+          : volumes
+            ? '<span class="pill pill--here">To read here</span>'
+            : ENGLISH_SHORT[status]
+              ? `<span class="pill pill--${esc(status)}">${ENGLISH_SHORT[status]}</span>`
+              : "<span></span>"
+      html += `<div class="entry" data-index="${index}"><p><a class="entry__title" href="#${esc(work.slug)}">${esc(work.title)}</a>${
+        work.gloss && fold(work.gloss) !== fold(work.title)
+          ? `<span class="entry__gloss">${esc(work.gloss)}</span>`
           : ""
-      }</span><span class="entry__hebrew" lang="he" dir="rtl">${esc(book.hebrew || "")}</span>${
-        ENGLISH_SHORT[status]
-          ? `<span class="pill pill--${esc(status)}">${ENGLISH_SHORT[status]}</span>`
-          : "<span></span>"
-      }</a>`
+      }</p><p class="entry__hebrew" lang="he" dir="rtl">${esc(work.hebrew || "")}</p>${pill}${
+        volumes > 1
+          ? `<div class="entry__vols" id="vols-${index}"><div><div class="vols">${chips(work)}</div></div></div>`
+          : ""
+      }</div>`
     })
     if (rebbeNow !== null) html += "</div></section>"
-    indexList.innerHTML = html + '<p class="empty" id="index-empty" hidden></p>'
+    list.innerHTML = html + '<p class="empty" id="index-empty" hidden></p>'
   }
-  const entries = [...indexList.querySelectorAll(".entry")]
-  const haystacks = books.map((book) => {
-    const rebbe = rebbeOf(book)
+  const entries = [...list.querySelectorAll(".entry")]
+  const volumeLinks = entries.map((entry) => [...entry.querySelectorAll(".vols a")])
+  const haystacks = books.map((work) => {
+    const rebbe = rebbes[work.rebbe - 1]
     return fold(
       [
-        book.title,
-        book.fullTitle,
-        book.hebrew,
-        book.hebrewFull,
-        book.gloss,
-        plain(book.section),
-        plain(book.type),
-        book.genre,
+        work.title,
+        work.fullTitle,
+        work.hebrew,
+        work.hebrewFull,
+        work.gloss,
+        plain(work.section),
+        plain(work.type),
+        work.genre,
         rebbe.name,
         rebbe.fullName,
         rebbe.hebrewName,
-        ENGLISH_SHORT[book.english?.status],
+        ENGLISH_SHORT[work.english?.status],
       ].join(" "),
     )
   })
+  const opened = new Set() // works whose volumes were opened by hand
+  let only = "all"
+
+  function showVolumes(i, open) {
+    const button = entries[i].querySelector("[data-more]")
+    if (!button) return
+    entries[i].classList.toggle("is-open", open)
+    button.setAttribute("aria-expanded", String(open))
+    entries[i].querySelector(".entry__vols").inert = !open
+  }
 
   function filterIndex() {
     const words = fold(search.value).split(" ").filter(Boolean)
     let matches = 0
     entries.forEach((entry, i) => {
-      const hit = words.every((word) => haystacks[i].includes(word))
+      const work = books[i]
+      const left = words.filter((word) => !haystacks[i].includes(word))
+      // Words that are not the work's may be those of one of its volumes.
+      const found = volumeLinks[i].filter((link) => {
+        const hit = left.every((word) => link.dataset.find.includes(word))
+        link.hidden = left.length > 0 && !hit
+        return hit
+      })
+      const hit = (!left.length || found.length > 0) && (only === "all" || readable(work))
       entry.hidden = !hit
       if (hit) matches++
+      showVolumes(i, opened.has(i) || only === "here" || (left.length > 0 && found.length > 0))
     })
     // A heading stays only while something under it does.
-    for (const label of indexList.querySelectorAll(".group__section")) {
+    for (const label of list.querySelectorAll(".group__section")) {
       let sibling = label.nextElementSibling
       let any = false
       while (sibling && sibling.classList.contains("entry")) {
@@ -546,50 +603,92 @@ export function createUI({ books, rebbes, catalogBase, on }) {
       }
       label.hidden = !any
     }
-    for (const group of indexList.querySelectorAll(".group")) {
+    for (const group of list.querySelectorAll(".group")) {
       group.hidden = !group.querySelector(".entry:not([hidden])")
     }
-    searchCount.textContent = words.length
-      ? `${matches} of ${count} works`
-      : `${count} works \u00B7 ${rebbes.length} Rebbes`
+    searchCount.textContent =
+      words.length || only === "here"
+        ? `${matches} of ${plural(books.length, "work")}`
+        : `${plural(books.length, "work")} \u00B7 ${plural(rebbes.length, "Rebbe")}`
     const empty = $("index-empty")
     empty.hidden = matches > 0
-    if (!matches)
-      empty.textContent = `Nothing on the shelf matches \u201C${search.value.trim()}\u201D.`
+    if (!matches) {
+      empty.textContent = `Nothing in the library matches \u201C${search.value.trim()}\u201D.`
+    }
   }
   search.addEventListener("input", filterIndex)
+  list.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-more]")
+    if (!button) return
+    const i = Number(button.closest(".entry").dataset.index)
+    const open = !entries[i].classList.contains("is-open")
+    if (open) opened.add(i)
+    else opened.delete(i)
+    showVolumes(i, open)
+    on.press()
+  })
+  $("filter").hidden = !anyTexts
+  $("filter").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-filter]")
+    if (!button) return
+    only = button.dataset.filter
+    for (const each of $("filter").children) {
+      each.setAttribute("aria-pressed", String(each === button))
+    }
+    filterIndex()
+    on.press()
+  })
   filterIndex()
 
   /* ---- about ---- */
 
-  $("about-count").textContent = `${count}`
+  $("about-count").textContent = `${books.length}`
   {
     const outside = /^https?:\/\//i.test(catalogBase)
       ? ' target="_blank" rel="noopener noreferrer"'
       : ""
     const link = (page, label) =>
-      `<li><a href="${esc(catalogBase + page)}"${outside}><span>${label}</span><span class="key">Catalog [\u2192]</span></a></li>`
+      `<li><a href="${esc(catalogBase + page)}"${outside}><span>${label}</span><span>Catalog \u2192</span></a></li>`
     $("about-links").innerHTML =
       link("", "The written catalog, Rebbe by Rebbe") +
       link("dynasty-overview", "The dynasty, a timeline, and the kinds of Chabad writing") +
       link("digital-sources-guide", "A guide to every digital library")
     $("about-rebbes").innerHTML = rebbes
       .map((rebbe) => {
-        const works = books.filter((book) => book.rebbe === rebbe.n).length
-        return `<li><button type="button" data-rebbe="${rebbe.n}"><span class="rebbes__letter" lang="he">${ORDINALS[rebbe.n] ?? ""}</span><span class="rebbes__name">${esc(rebbe.name)}<small>${esc(rebbe.fullName)} \u00B7 ${esc(rebbe.life)}</small></span><span class="rebbes__works">${esc(rebbe.headline || "")}</span><span class="key">${works} ${works === 1 ? "work" : "works"} [\u2192]</span></button></li>`
+        const count = worksOf(rebbe).length
+        return `<li><button type="button" data-side="${rebbe.n - 1}"><span class="rebbes__letter" lang="he">${LETTERS[rebbe.n] ?? ""}</span><span class="rebbes__name">${esc(rebbe.name)}<small>${esc(rebbe.fullName)}, ${esc(rebbe.life)}</small></span><span class="rebbes__works">${esc(rebbe.headline || "")}</span><span class="rebbes__count">${plural(count, "work")} \u2192</span></button></li>`
       })
       .join("")
     $("about-rebbes").addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-rebbe]")
-      if (button) on.rebbe(Number(button.dataset.rebbe))
+      const button = event.target.closest("button[data-side]")
+      if (button) on.bay(Number(button.dataset.side))
     })
+    if (anyTexts) {
+      const here = books.filter(readable)
+      const volumes = copies.filter((copy) => copy.volume)
+      const words = volumes.reduce((sum, copy) => sum + copy.volume.words, 0)
+      $("about-texts").textContent =
+        `${here.length} of the works can be read here in English from cover to cover, ` +
+        `${volumes.length} volumes with about ${Math.round(words / 1e6)} million words. ` +
+        "They are working translations, made for private study, and are read live from the " +
+        "library\u2019s own Google Drive by someone who may open the files there. The other " +
+        "books open to a few pages about the work: their texts are not held here."
+      $("about-rights").textContent =
+        "The translations here are for private study. Publishing them needs the permission of " +
+        "whoever holds the rights to the work."
+    }
   }
 
   /* ---- sheets ---- */
 
+  const sheets = { index: $("sheet-index"), about: $("sheet-about") }
+  const background = [$("top"), $("main")]
+  for (const button of document.querySelectorAll("[data-close]")) {
+    button.addEventListener("click", () => on.close())
+  }
   let openSheet = null
   let opener = null
-  function setSheet(name) {
+  function setSheet(name, { focus = true } = {}) {
     if (name === openSheet) return
     if (name && !openSheet) opener = document.activeElement
     openSheet = name
@@ -600,46 +699,39 @@ export function createUI({ books, rebbes, catalogBase, on }) {
       if (open) sheet.scrollTop = 0
     }
     for (const element of background) element.inert = Boolean(name)
+    if (!focus) return
     if (name === "index" && matchMedia("(hover: hover)").matches) {
       focusOn(search)
       search.select()
     } else if (name) {
       focusOn(sheets[name].querySelector("[data-close]"))
-    } else if (opener?.isConnected) {
+    } else if (opener?.isConnected && opener !== body) {
       focusOn(opener)
-      opener = null
     }
+    if (!name) opener = null
   }
 
-  function notice(text) {
+  function notice(html) {
     const element = $("notice")
-    element.hidden = !text
-    element.innerHTML = text || ""
+    element.hidden = !html
+    element.innerHTML = html || ""
   }
 
   return {
-    measure,
-    /** How far down the page the ribbon's titles reach, in pixels (descenders aside). */
-    titleLine: () =>
-      ribbon.getBoundingClientRect().top + parseFloat(getComputedStyle(ribbon).fontSize),
-    setCurrent,
-    renderDetail,
-    setDetail,
-    setReading,
-    setLying,
-    setPages,
-    /** How much of the window an open book may not use, top and bottom, in pixels. */
-    readingRoom: () => ({
-      top: document.querySelector(".mast__row").getBoundingClientRect().bottom + 12,
-      bottom: window.innerHeight - $("bar").getBoundingClientRect().top + 6,
-    }),
+    setSide,
+    setCard,
+    setHint,
+    setLight,
+    renderBook,
+    setHeld,
+    setHolding,
+    room,
+    hallRoom,
     setSheet,
     notice,
-    focusSearch: () => search.focus({ preventScroll: true }),
-    /** Per frame: slide the ribbon and colour the page for a shelf position. */
-    frame(dt, position) {
-      placeRibbon(position)
-      paintTheme(dt, position)
+    /** How far along the hall's opening is, from 0 to 1. */
+    progress(share) {
+      $("wait-line").style.transform = `scaleX(${Math.max(0.02, share).toFixed(3)})`
     },
   }
 }

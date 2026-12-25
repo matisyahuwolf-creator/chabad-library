@@ -2,19 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Chabad Library</title>
     <meta
       name="description"
-      content="The complete works of the seven Lubavitcher Rebbes on one shelf: what each work is, and where to read it in the original and in English."
+      content="A library you can walk through: the works of the seven Lubavitcher Rebbes, each a book to take from its shelf, with what it is and where to read it."
     />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#140d08" />
     <!-- Where the written catalog pages live, relative to this page (or an absolute URL). -->
     <meta name="shelf:catalog-base" content="catalog/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400..700;1,400..700&family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Frank+Ruhl+Libre:wght@300..900&family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400..700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400..700;1,400..700&family=EB+Garamond:ital,wght@0,400..700;1,400..700&family=Frank+Ruhl+Libre:wght@300..900&display=swap"
       rel="stylesheet"
     />
     <link
@@ -26,89 +27,184 @@
     <link rel="stylesheet" href="styles.css" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23401019'/%3E%3Crect x='7' y='6' width='5' height='20' fill='%23e0b868'/%3E%3Crect x='13.5' y='9' width='4' height='17' fill='%23b98f4a'/%3E%3Crect x='19' y='5' width='6' height='21' fill='%23e0b868'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2320130b'/%3E%3Cpath d='M6 27V15a10 10 0 0 1 20 0v12' fill='none' stroke='%23d8b36a' stroke-width='2'/%3E%3Crect x='10' y='16' width='3.4' height='11' fill='%238e2c30'/%3E%3Crect x='14.3' y='14' width='3.4' height='13' fill='%23d8b36a'/%3E%3Crect x='18.6' y='17' width='3.4' height='10' fill='%232f5b46'/%3E%3C/svg%3E"
     />
   </head>
-  <body>
-    <div class="backdrop" aria-hidden="true"></div>
-    <canvas id="shelf" class="stage" aria-hidden="true"></canvas>
+  <body class="is-loading">
+    <canvas id="hall" class="hall" aria-hidden="true"></canvas>
+    <div class="shade" aria-hidden="true"></div>
+    <p class="wait" id="wait" role="status">
+      <span class="sr-only">The library is opening</span><i id="wait-line"></i>
+    </p>
 
-    <header class="mast">
-      <div class="mast__row">
-        <a class="mast__name" href="#" data-route="">Chabad Library</a>
-        <nav class="mast__nav" aria-label="Sections">
-          <a href="#index" data-route="index">[ Index ]</a>
-          <a href="#about" data-route="about">[ About ]</a>
-        </nav>
-      </div>
-      <div class="mast__row mast__row--sub">
-        <p class="mast__label" id="label">[ The seven Lubavitcher Rebbes ]</p>
-        <ol class="gens" id="gens" aria-label="Jump to a Rebbe's works"></ol>
-      </div>
+    <header class="top" id="top">
+      <a class="top__name" href="#">Chabad Library</a>
+      <nav class="top__nav" aria-label="Library">
+        <button class="tool" id="light" type="button" aria-label="See the hall by evening">
+          <svg class="icon icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2" />
+            <path
+              d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"
+            />
+          </svg>
+          <svg class="icon icon--lamp" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.2 4h7.6l3 8H5.2zM12 12v7M8.4 20h7.2" />
+          </svg>
+        </button>
+        <a class="tool tool--word" href="#index">Index</a>
+        <a class="tool tool--word" href="#about">About</a>
+      </nav>
     </header>
 
-    <main>
-      <h1 class="sr-only">Chabad Library: the complete works of the seven Lubavitcher Rebbes</h1>
-      <div class="ribbon" id="ribbon" aria-hidden="true"></div>
-      <p class="notice" id="notice" hidden></p>
-      <!-- What the pages of an open book say, for anyone not looking at the drawing. -->
-      <p class="sr-only" id="page-text" aria-live="polite" tabindex="-1"></p>
+    <main id="main">
+      <h1 class="sr-only">Chabad Library: the works of the seven Lubavitcher Rebbes</h1>
+      <p class="notice" id="notice" role="alert" hidden></p>
 
-      <article class="detail" id="detail" aria-labelledby="detail-title" inert>
-        <div class="detail__window" aria-hidden="true"></div>
-        <div class="detail__body" id="detail-body"></div>
+      <!-- Where the visitor is, and the book they are pointing at. -->
+      <section class="foot" id="foot" aria-label="Where you are in the hall">
+        <p class="hint" id="hint" hidden></p>
+        <div class="card" id="card" hidden></div>
+        <ol class="bays" id="bays" aria-label="Walk to a bay"></ol>
+      </section>
+
+      <!-- What the book in hand is. -->
+      <article class="book" id="book" aria-labelledby="book-title" inert>
+        <div class="book__window" aria-hidden="true"></div>
+        <div class="book__page">
+          <div class="book__body" id="book-body"></div>
+          <div class="book__bar">
+            <button class="plate" id="do-read" type="button">Read</button>
+            <button class="plate plate--quiet" id="do-return" type="button">Put it back</button>
+          </div>
+        </div>
       </article>
-    </main>
 
-    <footer class="bar" id="bar">
-      <button class="bar__title" id="bar-title" type="button" aria-live="polite"></button>
-      <div class="bar__step">
-        <button type="button" id="prev" aria-label="Previous work">[ &larr; ]</button>
-        <span id="count" class="bar__count"></span>
-        <button type="button" id="next" aria-label="Next work">[ &rarr; ]</button>
-      </div>
-      <div class="bar__actions">
-        <div class="bar__slot bar__slot--book">
-          <button class="bar__read" id="read" type="button">
-            Open<span class="bar__long"> book</span> [+]
+      <!-- The controls round an open book. -->
+      <section class="read" id="read" aria-label="The open book" inert>
+        <header class="read__top read__bars">
+          <button class="tool" id="shut" type="button" aria-label="Close the book">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" />
+            </svg>
           </button>
-          <button class="bar__shut" id="shut" type="button">
-            Close<span class="bar__long"> book</span> [&minus;]
+          <p class="read__title" id="read-title"></p>
+          <div class="read__tools" id="read-tools">
+            <button
+              class="tool"
+              id="tool-contents"
+              type="button"
+              aria-label="Contents"
+              aria-expanded="false"
+              aria-controls="panel"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6h11M9 12h11M9 18h11M4 6h1.2M4 12h1.2M4 18h1.2" />
+              </svg>
+            </button>
+            <button
+              class="tool"
+              id="tool-search"
+              type="button"
+              aria-label="Search in this book"
+              aria-expanded="false"
+              aria-controls="panel"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.6" cy="10.6" r="6" />
+                <path d="M15.1 15.1l5 5" />
+              </svg>
+            </button>
+            <button
+              class="tool"
+              id="tool-size"
+              type="button"
+              aria-label="Size of the type"
+              aria-expanded="false"
+              aria-controls="sizes"
+            >
+              <span class="aa" aria-hidden="true">A<b>A</b></span>
+            </button>
+          </div>
+          <div class="sizes" id="sizes" role="group" aria-label="Size of the type" hidden></div>
+        </header>
+        <div class="read__note" id="read-note" role="status" hidden></div>
+        <p class="hint read__hint" id="read-hint"></p>
+        <!-- What the open pages say, for anyone not looking at the drawing. -->
+        <p class="sr-only" id="page-text" aria-live="polite" tabindex="-1"></p>
+        <footer class="read__foot read__bars">
+          <button class="turn" id="turn-left" type="button" aria-label="Previous page">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.5 5l-7 7 7 7" />
+            </svg>
           </button>
-        </div>
-        <div class="bar__slot">
-          <button class="bar__open" id="open" type="button">
-            <span class="bar__long">View </span>details [+]
+          <div class="read__where">
+            <p class="read__line">
+              <span id="read-chapter"></span><span id="read-page" class="read__page"></span>
+            </p>
+            <input
+              id="read-slider"
+              type="range"
+              min="0"
+              max="1"
+              value="0"
+              step="1"
+              aria-label="Place in the book"
+            />
+          </div>
+          <button class="turn" id="turn-right" type="button" aria-label="Next page">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.5 5l7 7-7 7" />
+            </svg>
           </button>
-          <button class="bar__back" id="back" type="button">
-            <span class="key key--kbd">[Esc]</span>
-            <span class="key key--tap" aria-hidden="true">[&times;]</span>
-            To shelf
-          </button>
-        </div>
-      </div>
-    </footer>
+        </footer>
+        <aside class="panel" id="panel" aria-labelledby="panel-title" inert>
+          <header class="panel__head">
+            <h2 class="caps" id="panel-title">Contents</h2>
+            <button class="tool" id="panel-close" type="button" aria-label="Close this list">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" />
+              </svg>
+            </button>
+          </header>
+          <div class="panel__search" id="panel-search" hidden>
+            <label class="sr-only" for="find">Words to look for in this book</label>
+            <input
+              id="find"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              enterkeyhint="search"
+              placeholder="Words in this book"
+            />
+            <p class="caps" id="find-count" aria-live="polite"></p>
+          </div>
+          <div class="panel__list" id="panel-list"></div>
+        </aside>
+      </section>
+    </main>
 
     <section class="sheet" id="sheet-index" aria-labelledby="index-title" inert>
       <header class="sheet__head">
-        <h2 class="tag" id="index-title">[ Index ]</h2>
-        <button class="sheet__close" type="button" data-close>
-          <span class="key key--kbd">[Esc]</span>
-          <span class="key key--tap" aria-hidden="true">[&times;]</span>
-          Close
-        </button>
+        <h2 class="caps" id="index-title">Index</h2>
+        <button class="tool tool--word" type="button" data-close>Close</button>
       </header>
       <div class="sheet__body">
         <div class="search">
-          <label class="tag" for="search">Find a work</label>
+          <label class="sr-only" for="search">Find a work</label>
           <input
             id="search"
             type="search"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Title, Hebrew title, kind of work&hellip;"
+            placeholder="Find a work: title, Hebrew title, kind&hellip;"
           />
-          <p class="search__count tag" id="search-count" aria-live="polite"></p>
+          <p class="search__count caps" id="search-count" aria-live="polite"></p>
+        </div>
+        <div class="filter" id="filter" role="group" aria-label="Which works to list" hidden>
+          <button type="button" data-filter="all" aria-pressed="true">All works</button>
+          <button type="button" data-filter="here" aria-pressed="false">
+            To read here in full
+          </button>
         </div>
         <div id="index-list"></div>
       </div>
@@ -116,33 +212,33 @@
 
     <section class="sheet" id="sheet-about" aria-labelledby="about-title" inert>
       <header class="sheet__head">
-        <h2 class="tag" id="about-title">[ About ]</h2>
-        <button class="sheet__close" type="button" data-close>
-          <span class="key key--kbd">[Esc]</span>
-          <span class="key key--tap" aria-hidden="true">[&times;]</span>
-          Close
-        </button>
+        <h2 class="caps" id="about-title">About</h2>
+        <button class="tool tool--word" type="button" data-close>Close</button>
       </header>
       <div class="sheet__body about">
         <p class="about__lead">
-          Everything written and taught by the seven Rebbes of Chabad-Lubavitch, from 1745 to 1994,
-          standing on one shelf: <span id="about-count">about a hundred</span> works and series.
+          The works of the seven Rebbes of Chabad-Lubavitch, from 1745 to 1994, in one library to
+          walk through: <span id="about-count">about a hundred</span> works and series.
         </p>
         <div class="about__cols">
           <div class="prose">
             <p>
-              This is a catalog and a sourcing map. It does not hold the texts themselves: the full
-              corpus runs to hundreds of thousands of pages, most of it under active copyright.
-              Instead, each book on the shelf opens to a few pages about the work: an overview of
-              what it is and how it is built, how large it is, when it was written, and exactly
-              where to read it, in the original Hebrew, Yiddish or Aramaic and in English where a
-              translation exists. The same is set out, with its links, on each book's details page.
+              Each Rebbe has a bay of the hall, in order, going round to the right. The books in the
+              lit case in the middle of a bay are the library itself. Take one down and it tells you
+              what the work is, how large it is, when it was written, and where to read it in the
+              original and in English. The books on the shelves around them, and up in the
+              galleries, are only scenery.
+            </p>
+            <p id="about-texts">
+              Each book opens to a few pages about the work. This copy of the library does not hold
+              the texts themselves: the full corpus runs to hundreds of thousands of pages, most of
+              it under active copyright.
             </p>
             <p>
-              The overviews were written for this shelf. They introduce a work; they are not the
-              work and do not stand in for it. Each was checked against the written catalog and
-              against what the work's publishers and the libraries that hold it say of it. Where
-              those disagree or are silent, the overview says less.
+              The overviews were written for this library. They introduce a work; they are not the
+              work and do not stand in for it. Each was drawn from the written catalog and from what
+              the work's publishers and the libraries that hold it say of it. Where those disagree
+              or are silent, the overview says less.
             </p>
             <p>
               The volume counts, dates, attributions and links were compiled and then checked
@@ -151,21 +247,21 @@
               under two Rebbes stands here once, under its author.
             </p>
             <p>
-              The bindings are drawn, not photographed. Each spine and cover is generated from the
-              catalog record: the title, the author, and the place and year of first printing. They
-              are not pictures of real editions.
+              The hall is imagined, and the bindings are drawn. Each spine and cover is made from
+              the catalog record: the title, the author, and the place and year of first printing.
+              They are not pictures of real editions.
             </p>
           </div>
           <div>
-            <h3 class="tag">[ Read further ]</h3>
+            <h3 class="caps">Read further</h3>
             <ul class="rows" id="about-links"></ul>
           </div>
         </div>
 
-        <h3 class="tag">[ The seven Rebbes ]</h3>
+        <h3 class="caps">The seven Rebbes</h3>
         <ol class="rebbes" id="about-rebbes"></ol>
 
-        <h3 class="tag">[ Where the texts live ]</h3>
+        <h3 class="caps">Where the texts live</h3>
         <ul class="sources">
           <li>
             <a href="https://chabadlibrary.org" target="_blank" rel="noopener noreferrer"
@@ -208,16 +304,19 @@
         </ul>
 
         <p class="about__note">
-          <span class="tag">[ Copyright ]</span>
-          Most of this material is copyrighted by Kehot Publication Society. This library only
-          points to where the texts legally live. It does not redistribute them.
+          <span class="caps">Copyright</span>
+          Most of this material is copyrighted by Kehot Publication Society.
+          <span id="about-rights"
+            >This library only points to where the texts legally live. It does not redistribute
+            them.</span
+          >
         </p>
       </div>
     </section>
 
     <noscript>
       <p class="notice">
-        This shelf needs JavaScript. The written catalog is at <a href="catalog/">catalog/</a>.
+        This library needs JavaScript. The written catalog is at <a href="catalog/">catalog/</a>.
       </p>
     </noscript>
     <script type="module" src="js/main.js"></script>

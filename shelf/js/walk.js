@@ -1,0 +1,605 @@
+// How the visitor moves about the hall: on foot, at eye level, and through nothing.
+//
+// Lengths are metres. A place on the floor is (x, z); a yaw of 0 looks to the first bay, toward
+// -z, and grows as one turns to the left. "Out" is the distance from the middle of the hall
+// toward the side one is on, and "across" how far to the right of that side's middle one is.
+import { SIDES, TURN } from "./hallmaterials.js"
+import { clamp, damp, lerp, smoothstep } from "./util.js"
+
+const DEG = Math.PI / 180
+const EYE = 1.65 // eye level
+const EYE_CASE = 1.42 // and before a case, where one bends down a little
+const ROWS_AT = 1.37 // the middle of the three rows of real books
+const ROWS_HIGH = 1.1 // how much of the case one wants to see, with a little air round it
+const ROWS_WIDE = 1.1
+const PLATE = 0.46 // and the name plate over them, where there is room for it
+
+// The room, as scripts/hall/model.py built it, less the width of a person.
+const HALL = 8.6 - 0.42 // how far out one can stand before a wall
+const ARCH = 2.3 - 0.4 // how far across, in the archway
+const BAY = 1.82 // and in the bay behind it, before the bookcases
+const BAY_FROM = 9.2 // where the bay begins to be wider or narrower than its arch
+const FACES = 11.405 // how far out the faces of the real books are
+const NEAREST = 0.5 // how close one can come to them
+const LADDER = { from: 9.9, across: 1.2 } // it stands in the right-hand corner of the bay
+const TABLE = 2.3 // the table with its chairs, all round
+
+const SPEED = 2.5 // metres a second, on foot
+const PUSHED = 4.6 // and at most, when pushed on by the wheel
+const TURNING = 2.6 // radians a second, at most, on the way somewhere
+const PITCH_DOWN = -62 * DEG
+const PITCH_UP = 74 * DEG
+
+const wrap = (angle) => angle - Math.PI * 2 * Math.round(angle / (Math.PI * 2))
+
+/** From a side's own frame to the floor of the hall, and back. */
+export const outTo = (side, out, across = 0) => {
+  const c = Math.cos(side * TURN)
+  const s = Math.sin(side * TURN)
+  return [across * c - out * s, -across * s - out * c]
+}
+const outFrom = (side, x, z) => {
+  const c = Math.cos(side * TURN)
+  const s = Math.sin(side * TURN)
+  return [-x * s - z * c, x * c - z * s]
+}
+
+/** The side a place belongs to. */
+export const sideOf = (x, z) => ((Math.round(Math.atan2(x, -z) / -TURN) % SIDES) + SIDES) % SIDES
+
+/** The nearest place to (x, z) where one can stand. */
+export function standing(x, z) {
+  // Pushed off one side near a corner, one may be up against the next.
+  for (let i = 0; i < 4; i++) {
+    const [a, b] = moved(x, z)
+    const far = Math.abs(a - x) + Math.abs(b - z)
+    x = a
+    z = b
+    if (far < 1e-6) break
+  }
+  return [x, z]
+}
+
+function moved(x, z) {
+  const middle = Math.hypot(x, z)
+  if (middle < TABLE) {
+    const k = middle > 1e-4 ? TABLE / middle : 0
+    return k ? [x * k, z * k] : [0, TABLE]
+  }
+  const side = sideOf(x, z)
+  let [out, across] = outFrom(side, x, z)
+  if (out <= HALL) return [x, z]
+  // Out of anything solid by the shorter way, so that one slides along it.
+  const wide = lerp(ARCH, BAY, clamp((out - HALL) / (BAY_FROM - HALL), 0, 1))
+  if (Math.abs(across) - wide > out - HALL) return outTo(side, HALL, across)
+  across = clamp(across, -wide, wide)
+  out = Math.min(out, FACES - NEAREST)
+  const [before, beside] = [out - LADDER.from, across - LADDER.across]
+  if (before > 0 && beside > 0) {
+    if (beside <= before) across = LADDER.across
+    else out = LADDER.from
+  }
+  return outTo(side, out, across)
+}
+
+/* ------------------------------------------------------------------- what one looks at */
+
+// The walls themselves, where a look ends that a body cannot reach.
+const WALL_AT = 8.6
+const ARCH_WIDE = 2.3 // half the width of an archway
+const ARCH_SPRING = 2.62 // and how high its round part begins
+const BAY_WIDE = 2.5
+const CASES = 11.42
+
+/**
+ * What a look from (x, y, z) along (dx, dy, dz) meets first: `side` is the side it ends on,
+ * `floor` the place [x, z] if it is the floor, and `deep` says whether it went through to the
+ * cases at the back of the bay.
+ */
+export function sight(x, y, z, dx, dy, dz) {
+  const down = dy < -1e-4 ? -y / dy : Infinity
+  const at = (t) => [x + dx * t, z + dz * t]
+  const floor = () => {
+    const place = at(down)
+    return { side: sideOf(...place), floor: place, deep: false }
+  }
+  /** When the look crosses a line so far out on a side, going out (1) or coming in (-1). */
+  const crosses = (side, out, way) => {
+    const [from] = outFrom(side, x, z)
+    const [to] = outFrom(side, x + dx, z + dz)
+    const speed = to - from
+    return speed * way > 1e-6 ? (out - from) / speed : Infinity
+  }
+  const through = (side, t) => {
+    const [, across] = outFrom(side, ...at(t))
+    const high = y + dy * t
+    const a = Math.abs(across)
+    return a < ARCH_WIDE && high < ARCH_SPRING + Math.sqrt(ARCH_WIDE ** 2 - a * a)
+  }
+
+  const here = sideOf(x, z)
+  const [out, across] = outFrom(here, x, z)
+  if (out > WALL_AT) {
+    // From inside a bay: its floor, its cases, or out through the arch.
+    const back = crosses(here, CASES, 1)
+    const front = crosses(here, WALL_AT, -1)
+    const [, next] = outFrom(here, x + dx, z + dz)
+    const speed = next - across
+    const wide = Math.abs(speed) > 1e-6 ? (Math.sign(speed) * BAY_WIDE - across) / speed : Infinity
+    const first = Math.min(back, front, wide)
+    if (down <= first) return floor()
+    if (first !== front) return { side: here, floor: null, deep: first === back }
+    if (!through(here, front)) return { side: here, floor: null, deep: false }
+  }
+  let side = here
+  let wall = Infinity
+  for (let k = 0; k < SIDES; k++) {
+    const t = crosses(k, WALL_AT, 1)
+    if (t > 1e-6 && t < wall) {
+      wall = t
+      side = k
+    }
+  }
+  if (down <= wall) return floor()
+  if (wall === Infinity || !through(side, wall)) return { side, floor: null, deep: false }
+  const back = crosses(side, CASES, 1)
+  if (down <= back) {
+    const [, aside] = outFrom(side, ...at(down))
+    if (Math.abs(aside) < BAY_WIDE) return floor()
+  }
+  const [, end] = outFrom(side, ...at(back))
+  return { side, floor: null, deep: Math.abs(end) < BAY_WIDE }
+}
+
+/** One step of a spring that comes to rest without swinging past. Returns [value, speed]. */
+function spring(value, speed, target, rate, dt) {
+  const off = value - target
+  const a = speed + rate * off
+  const e = Math.exp(-rate * dt)
+  return [target + (off + a * dt) * e, (speed - rate * a * dt) * e]
+}
+
+/** How far one has come along a way of 1 after `t` of its time: off gently, on, and to a stop. */
+function pace(t, up, down) {
+  const top = 1 / (1 - up / 2 - down / 2)
+  const ramp = (u) => u * u * u - (u * u * u * u) / 2
+  if (t < up) return top * up * ramp(t / up)
+  if (t > 1 - down) return 1 - top * down * ramp((1 - t) / down)
+  return top * (up / 2 + t - up)
+}
+
+/** A smooth way through a list of places: many points, and how far along each of them lies. */
+function smoothWay(points) {
+  const way = []
+  const put = (x, z) => {
+    const last = way[way.length - 1]
+    const far = last ? Math.hypot(x - last[0], z - last[1]) : 0
+    if (!last || far > 1e-4) way.push([x, z, last ? last[2] + far : 0])
+  }
+  const add = (x, z) => {
+    const last = way[way.length - 1]
+    const [sx, sz] = standing(x, z)
+    if (last) {
+      // Round the corner of a pier or the foot of the ladder, not through it.
+      const [mx, mz] = [(last[0] + sx) / 2, (last[1] + sz) / 2]
+      const [ax, az] = standing(mx, mz)
+      if (Math.hypot(ax - mx, az - mz) > 0.01 && Math.hypot(mx, mz) > TABLE + 1) {
+        const side = sideOf(mx, mz)
+        const [out, across] = outFrom(side, mx, mz)
+        if (out > (HALL + LADDER.from) / 2) put(...outTo(side, LADDER.from, LADDER.across))
+        else put(...outTo(side, HALL, Math.sign(across) * ARCH))
+      }
+    }
+    put(sx, sz)
+  }
+  const at = (i) => points[clamp(i, 0, points.length - 1)]
+  for (let i = 0; i < points.length - 1; i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
+    // A Catmull-Rom curve spaced by distance, which never loops or overshoots.
+    const gap = (p, q) => Math.max(Math.sqrt(Math.hypot(p[0] - q[0], p[1] - q[1])), 1e-3)
+    const [ab, bc, cd] = [gap(a, b), gap(b, c), gap(c, d)]
+    const steps = Math.max(6, Math.ceil((bc * bc) / 0.2))
+    for (let k = i ? 1 : 0; k <= steps; k++) {
+      const u = k / steps
+      const out = [0, 1].map((n) => {
+        let m1 = c[n] - b[n]
+        let m2 = c[n] - b[n]
+        if (i > 0) m1 = bc * ((b[n] - a[n]) / ab - (c[n] - a[n]) / (ab + bc) + (c[n] - b[n]) / bc)
+        if (i < points.length - 2) {
+          m2 = bc * ((c[n] - b[n]) / bc - (d[n] - b[n]) / (bc + cd) + (d[n] - c[n]) / cd)
+        }
+        const u2 = u * u
+        const u3 = u2 * u
+        return (
+          (2 * u3 - 3 * u2 + 1) * b[n] +
+          (u3 - 2 * u2 + u) * m1 +
+          (3 * u2 - 2 * u3) * c[n] +
+          (u3 - u2) * m2
+        )
+      })
+      add(out[0], out[1])
+    }
+  }
+  return way
+}
+
+/** The place `far` along a way. */
+function along(way, far) {
+  let i = 1
+  while (i < way.length - 1 && way[i][2] < far) i++
+  const a = way[i - 1]
+  const b = way[i]
+  const t = clamp((far - a[2]) / Math.max(b[2] - a[2], 1e-6), 0, 1)
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]
+}
+
+export class Walk {
+  constructor() {
+    this.x = 0
+    this.z = 7
+    this.yaw = 0
+    this.pitch = 0.05
+    this.eye = EYE
+    this.fov = 62
+    this.speeds = { yaw: 0, pitch: 0, eye: 0, fov: 0 }
+    this.wanted = { yaw: 0, pitch: 0.05 } // where the visitor has turned to look
+    this.going = { ahead: 0, across: 0 } // how fast the feet go
+    this.steering = { ahead: 0, across: 0, turn: 0 }
+    this.coast = 0 // metres still to go from a push of the wheel
+    this.trip = null
+    this.at = -1 // the side before whose case the visitor has stopped, or is about to
+    this.placed = false
+    this.resize(1.6)
+  }
+
+  /** The shape of the window decides how wide one sees. */
+  resize(aspect) {
+    this.aspect = aspect
+    this.roomFov = clamp(lerp(80, 60, smoothstep(0.45, 1.35, aspect)), 56, 80)
+    if (!this.trip) this.fov = this.roomFov
+  }
+
+  /* --------------------------------------------------------------- places to stand */
+
+  /** Where the visitor comes in: across the hall from the first bay. */
+  entrance() {
+    return { x: 0, z: 6.5, yaw: 0, pitch: 0.07, eye: EYE, side: -1 }
+  }
+
+  /**
+   * Before the real books of a side, so far off that all three rows are seen in the part of the
+   * window that is free for them: from `top` to `bottom`, as shares of its height.
+   */
+  before(side, { top = 0, bottom = 1 } = {}) {
+    const half = Math.tan((this.roomFov * DEG) / 2)
+    const free = clamp(bottom - top, 0.3, 1)
+    const far = clamp(
+      Math.max(ROWS_HIGH / (2 * half * free), ROWS_WIDE / (2 * half * this.aspect)),
+      0.92,
+      2.3,
+    )
+    const [x, z] = outTo(side, FACES - far)
+    const high = Math.min(ROWS_HIGH / (2 * half * far), free)
+    const above = Math.min(PLATE / (2 * half * far), free - high)
+    const lower = top + above + (free - above) / 2 - 0.5
+    return {
+      x,
+      z,
+      yaw: side * TURN,
+      pitch: Math.atan2(ROWS_AT - EYE_CASE, far) + Math.atan(lower * 2 * half),
+      eye: EYE_CASE,
+      side,
+    }
+  }
+
+  /** In the hall, facing a side from a few steps off. */
+  facing(side) {
+    const [x, z] = outTo(side, 3.4)
+    return { x, z, yaw: side * TURN, pitch: 0.1, eye: EYE, side: -1 }
+  }
+
+  /* ---------------------------------------------------------------------- walking */
+
+  /** Be somewhere at once. */
+  place(station) {
+    this.trip = null
+    Object.assign(this, {
+      x: station.x,
+      z: station.z,
+      yaw: station.yaw ?? this.yaw,
+      pitch: station.pitch ?? this.pitch,
+      eye: station.eye ?? EYE,
+      fov: this.roomFov,
+      at: station.side ?? -1,
+      coast: 0,
+    })
+    this.wanted.yaw = this.yaw
+    this.wanted.pitch = this.pitch
+    for (const key of Object.keys(this.speeds)) this.speeds[key] = 0
+    this.going.ahead = this.going.across = 0
+    this.placed = true
+  }
+
+  /** The way to a place, round the table and through the arches. */
+  route(x, z) {
+    const from = sideOf(this.x, this.z)
+    const to = sideOf(x, z)
+    const [outA, acrossA] = outFrom(from, this.x, this.z)
+    const [outB, acrossB] = outFrom(to, x, z)
+    const points = [[this.x, this.z]]
+    const inside = (out) => out > HALL
+    if (!(from === to && inside(outA) === inside(outB) && inside(outA))) {
+      if (inside(outA)) {
+        points.push(outTo(from, 8.8, clamp(acrossA * 0.5, -0.9, 0.9)))
+        points.push(outTo(from, 7.3, clamp(acrossA * 0.3, -0.6, 0.6)))
+      }
+      if (inside(outB)) {
+        points.push(outTo(to, 7.3, clamp(acrossB * 0.3, -0.6, 0.6)))
+        points.push(outTo(to, 8.8, clamp(acrossB * 0.5, -0.9, 0.9)))
+      }
+    }
+    points.push([x, z])
+    // Points on top of one another would make the way hesitate.
+    const spaced = points.filter((p, i) => {
+      if (i === 0 || i === points.length - 1) return true
+      const near = (q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.9
+      return !near(points[i - 1]) && !near(points[points.length - 1])
+    })
+    const round = [spaced[0]]
+    for (let i = 1; i < spaced.length; i++) {
+      const [a, b] = [spaced[i - 1], spaced[i]]
+      const dx = b[0] - a[0]
+      const dz = b[1] - a[1]
+      const long = dx * dx + dz * dz
+      const t = long ? clamp(-(a[0] * dx + a[1] * dz) / long, 0, 1) : 0
+      const px = a[0] + dx * t
+      const pz = a[1] + dz * t
+      const off = Math.hypot(px, pz)
+      if (off < 2.75 && t > 0.02 && t < 0.98) {
+        // Straight through the middle, either way round is as good: the one nearer to where
+        // the visitor is looking.
+        const seen = -Math.sin(this.yaw) * -dz + -Math.cos(this.yaw) * dx
+        const [ux, uz] =
+          off > 0.25
+            ? [px / off, pz / off]
+            : [
+                (-dz / Math.sqrt(long)) * (seen >= 0 ? 1 : -1),
+                (dx / Math.sqrt(long)) * (seen >= 0 ? 1 : -1),
+              ]
+        round.push([ux * 3.5, uz * 3.5])
+      }
+      round.push(b)
+    }
+    return smoothWay(round)
+  }
+
+  /** Walk to a place and end up looking the way it says, or the way one was going. */
+  goTo(station) {
+    const [x, z] = standing(station.x, station.z)
+    const way = this.route(x, z)
+    const long = way[way.length - 1][2]
+    this.at = station.side ?? -1
+    this.coast = 0
+    const heading = long > 0.6 ? this.headingAt(way, Math.min(long, 1.4), long) : this.yaw
+    const turn = Math.abs(wrap(heading - this.yaw)) / Math.PI
+    const cruise = lerp(1.7, 5.4, smoothstep(1, 17, long))
+    const up = lerp(0.45, 1.15, turn)
+    const down = lerp(0.55, 1.25, smoothstep(0.5, 6, long))
+    const time = clamp(long / cruise + (up + down) / 2, 0.7, 6)
+    this.trip = {
+      way,
+      long,
+      time,
+      up: Math.min(0.5, up / time),
+      down: Math.min(0.5, down / time),
+      gone: 0,
+      yaw: station.yaw ?? null,
+      pitch: station.pitch ?? 0.02,
+      eye: station.eye ?? EYE,
+      free: false, // whether the visitor has taken over where to look
+    }
+    return time
+  }
+
+  headingAt(way, far, long) {
+    const [ax, az] = along(way, Math.max(0, far - 0.9))
+    const [bx, bz] = along(way, Math.min(long, far + 0.9))
+    const dx = bx - ax
+    const dz = bz - az
+    return Math.hypot(dx, dz) < 1e-3 ? this.yaw : Math.atan2(-dx, -dz)
+  }
+
+  /** Turn the head, in radians. */
+  look(yaw, pitch) {
+    if (this.trip) this.trip.free = true
+    this.wanted.yaw += yaw
+    this.wanted.pitch = clamp(this.wanted.pitch + pitch, PITCH_DOWN, PITCH_UP)
+  }
+
+  /** Walk for as long as this is held: each from -1 to 1. */
+  steer(ahead, across, turn = 0) {
+    Object.assign(this.steering, { ahead, across, turn })
+    if (ahead || across || turn) this.leave()
+  }
+
+  /** A push of so many metres, as from the wheel; it dies away. */
+  push(metres) {
+    this.leave()
+    this.coast = clamp(this.coast + metres, -2.6, 2.6)
+  }
+
+  /** On one's own feet again, in the middle of a walk to somewhere. */
+  leave() {
+    const { trip } = this
+    if (trip) {
+      // What speed there was carries over.
+      const [x0, z0] = along(trip.way, this.farAt(trip, trip.gone - 0.05))
+      const [x1, z1] = along(trip.way, this.farAt(trip, trip.gone))
+      const [vx, vz] = [(x1 - x0) / 0.05, (z1 - z0) / 0.05]
+      const c = Math.cos(this.yaw)
+      const s = Math.sin(this.yaw)
+      this.going.ahead = clamp(-vx * s - vz * c, -SPEED, SPEED)
+      this.going.across = clamp(vx * c - vz * s, -SPEED, SPEED)
+      this.wanted.yaw = this.yaw
+      this.wanted.pitch = this.pitch
+      this.trip = null
+    }
+    this.at = -1
+  }
+
+  farAt(trip, gone) {
+    return trip.long * pace(clamp(gone / trip.time, 0, 1), trip.up, trip.down)
+  }
+
+  /** Whether the visitor is still on the way somewhere. The last glance about does not count. */
+  get travelling() {
+    return Boolean(this.trip) && this.trip.gone < this.trip.time - 0.1
+  }
+
+  /** Where the visitor is, and which side is before them. */
+  where() {
+    const side = sideOf(this.x, this.z)
+    const [out, across] = outFrom(side, this.x, this.z)
+    const inside = out > HALL
+    // Out in the hall, it is the side that is looked at.
+    let faced = side
+    if (!inside) {
+      const far = 9
+      const dx = -Math.sin(this.yaw)
+      const dz = -Math.cos(this.yaw)
+      const b = this.x * dx + this.z * dz
+      const c = this.x * this.x + this.z * this.z - far * far
+      const t = -b + Math.sqrt(Math.max(0, b * b - c))
+      faced = sideOf(this.x + dx * t, this.z + dz * t)
+    }
+    const [facedOut, facedAcross] = outFrom(faced, this.x, this.z)
+    return {
+      side,
+      inside,
+      out,
+      across,
+      faced,
+      // How far the real books of the faced side are, and how far off its middle one is looking.
+      far: Math.hypot(FACES - facedOut, facedAcross),
+      off: Math.abs(wrap(this.yaw - faced * TURN)),
+    }
+  }
+
+  /** Move on by `dt` seconds. True while anything moves, and once after being placed. */
+  update(dt, still) {
+    const { placed } = this
+    this.placed = false
+    const before = [this.x, this.z, this.yaw, this.pitch, this.eye, this.fov]
+    const { trip, speeds, wanted } = this
+    let eye = EYE
+    if (trip && still) {
+      this.place({
+        x: trip.way[trip.way.length - 1][0],
+        z: trip.way[trip.way.length - 1][1],
+        yaw: trip.free ? this.yaw : (trip.yaw ?? this.yaw),
+        pitch: trip.free ? this.pitch : trip.pitch,
+        eye: trip.eye,
+        side: this.at,
+      })
+      this.placed = false
+      return true
+    }
+    if (trip) {
+      trip.gone = Math.min(trip.time, trip.gone + dt)
+      const far = this.farAt(trip, trip.gone)
+      ;[this.x, this.z] = along(trip.way, far)
+      const left = trip.long - far
+      // One looks where one is going, and at the end at what one came for.
+      const turned =
+        trip.long < 2.2 ? smoothstep(0, 0.6, trip.gone / trip.time) : 1 - smoothstep(0.7, 3.4, left)
+      if (!trip.free) {
+        const heading =
+          trip.long > 0.6
+            ? this.headingAt(trip.way, Math.min(far + 1.4, trip.long), trip.long)
+            : this.yaw
+        const last = trip.yaw ?? heading
+        const yaw = trip.long < 2.2 ? last : heading + wrap(last - heading) * turned
+        const goal = this.yaw + wrap(yaw - this.yaw)
+        const [turnedTo, turning] = spring(this.yaw, speeds.yaw, goal, 5.2, dt)
+        // Nobody spins on the spot.
+        this.yaw += clamp(turnedTo - this.yaw, -TURNING * dt, TURNING * dt)
+        speeds.yaw = clamp(turning, -TURNING, TURNING)
+        ;[this.pitch, speeds.pitch] = spring(
+          this.pitch,
+          speeds.pitch,
+          lerp(0.02, trip.pitch, turned),
+          4,
+          dt,
+        )
+        wanted.yaw = this.yaw
+        wanted.pitch = this.pitch
+      }
+      eye = lerp(EYE, trip.eye, trip.long < 2.2 ? 1 : turned)
+      if (trip.gone >= trip.time) {
+        const settled =
+          trip.free ||
+          trip.yaw === null ||
+          (Math.abs(wrap(trip.yaw - this.yaw)) < 0.0008 && Math.abs(speeds.yaw) < 0.002)
+        if (settled && Math.abs(this.eye - trip.eye) < 0.001) this.trip = null
+      }
+    } else {
+      eye = this.at >= 0 ? EYE_CASE : this.eyeHere()
+      const { steering, going } = this
+      const moving = steering.ahead || steering.across
+      const quick = moving ? 7 : 8.5
+      going.ahead = damp(going.ahead, steering.ahead * SPEED, quick, dt)
+      going.across = damp(going.across, steering.across * SPEED * 0.8, quick, dt)
+      if (Math.abs(going.ahead) < 0.002 && !steering.ahead) going.ahead = 0
+      if (Math.abs(going.across) < 0.002 && !steering.across) going.across = 0
+      const rolled = clamp(this.coast * (1 - Math.exp(-7 * dt)), -PUSHED * dt, PUSHED * dt)
+      this.coast = Math.abs(this.coast) < 0.002 ? 0 : this.coast - rolled
+      wanted.yaw -= steering.turn * 1.75 * dt
+      const c = Math.cos(this.yaw)
+      const s = Math.sin(this.yaw)
+      const ahead = going.ahead * dt + rolled
+      const across = going.across * dt
+      if (ahead || across) {
+        const x = this.x - s * ahead + c * across
+        const z = this.z - c * ahead - s * across
+        ;[this.x, this.z] = standing(x, z)
+      }
+    }
+    if (!trip || trip.free) {
+      const rate = still ? 60 : 15
+      this.yaw = damp(this.yaw, wanted.yaw, rate, dt)
+      this.pitch = damp(this.pitch, wanted.pitch, rate, dt)
+      if (Math.abs(this.yaw - wanted.yaw) < 1e-5) this.yaw = wanted.yaw
+      if (Math.abs(this.pitch - wanted.pitch) < 1e-5) this.pitch = wanted.pitch
+      speeds.yaw = speeds.pitch = 0
+    }
+    ;[this.eye, speeds.eye] = spring(this.eye, speeds.eye, eye, 3.6, dt)
+    if (Math.abs(this.eye - eye) < 0.0004 && Math.abs(speeds.eye) < 0.001) this.eye = eye
+    ;[this.fov, speeds.fov] = spring(this.fov, speeds.fov, this.roomFov, 5, dt)
+    if (Math.abs(this.fov - this.roomFov) < 0.002) this.fov = this.roomFov
+    const now = [this.x, this.z, this.yaw, this.pitch, this.eye, this.fov]
+    return (
+      placed || Boolean(this.trip) || now.some((value, i) => Math.abs(value - before[i]) > 1e-7)
+    )
+  }
+
+  /** On one's own feet, one bends down a little as one comes up to a case. */
+  eyeHere() {
+    const side = sideOf(this.x, this.z)
+    const [out, across] = outFrom(side, this.x, this.z)
+    const near =
+      (1 - smoothstep(1.2, 2.3, FACES - out)) * (1 - smoothstep(0.8, 1.4, Math.abs(across)))
+    return lerp(EYE, EYE_CASE, near)
+  }
+
+  /** Set a camera where the visitor's eye is. */
+  see(camera) {
+    camera.position.set(this.x, this.eye, this.z)
+    camera.rotation.set(this.pitch, this.yaw, 0, "YXZ")
+    if (camera.fov !== this.fov || camera.aspect !== this.aspect) {
+      camera.fov = this.fov
+      camera.aspect = this.aspect
+      camera.updateProjectionMatrix()
+    }
+    camera.updateMatrixWorld()
+  }
+}

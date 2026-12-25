@@ -33,11 +33,11 @@ jobs:
       - name: Install Quartz plugins
         run: npx quartz plugin install
 
-      # The written catalog goes in catalog/; the shelf is the front of the site.
+      # The written catalog goes in catalog/; the library is the front of the site.
       - name: Build the written catalog
         run: npx quartz build -o public/catalog
 
-      - name: Build the shelf
+      - name: Build the library
         run: |
           node scripts/build-shelf-data.mjs
           node scripts/build-shelf.mjs

@@ -2,3 +2,8 @@ node_modules
 public
 .quartz
 .quartz-cache
+__pycache__
+# where the scripts in scripts/hall work
+/build
+# whole texts for the library. This repository is public: they do not belong in it
+shelf/texts

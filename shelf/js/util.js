@@ -56,5 +56,25 @@ export const escapeHtml = (text) =>
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch],
   )
 
+/** A Rebbe's name as it runs on in a sentence. */
+export const theRebbe = ({ name }) => (name === "The Rebbe" ? "the Rebbe" : `the ${name}`)
+
+/**
+ * Whose a book is, as its cover and title page say it: { latin, hebrew }. A work that other
+ * hands compiled says so (its `by`), and only names the Rebbe in Hebrew if `by` ends in him.
+ */
+export function authorOf(book, rebbe) {
+  const name = rebbe?.fullName || rebbe?.name || ""
+  return {
+    latin: book.by || name,
+    hebrew: !book.by || (name && book.by.endsWith(name)) ? rebbe?.hebrewName || "" : "",
+  }
+}
+
+/** The two shapes of window that are laid out in their own way. styles.css has the same. */
+export const COMPACT =
+  "(max-width: 759.98px) and (max-aspect-ratio: 1 / 1), (max-aspect-ratio: 82 / 100)"
+export const LOW = "(max-height: 480px) and (min-aspect-ratio: 1 / 1)"
+
 export const prefersReducedMotion = () =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches

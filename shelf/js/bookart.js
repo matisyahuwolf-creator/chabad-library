@@ -8,10 +8,23 @@
 //          blue = metalness (foil). The 3D scene reads it as bump, roughness and
 //          metalness maps in one texture.
 
-import { clamp, hashString, hslToRgb, lerp, mixRgb, rgbCss, seededRandom } from "./util.js"
+import {
+  authorOf,
+  clamp,
+  hashString,
+  hslToRgb,
+  lerp,
+  mixRgb,
+  rgbCss,
+  seededRandom,
+} from "./util.js"
 
 export const FONT_HEBREW = '"Frank Ruhl Libre", "David Libre", "Times New Roman", serif'
 export const FONT_LATIN = '"Cormorant", "Cormorant Garamond", Georgia, serif'
+
+// The labels of a set carry numbers, and need figures as tall as capitals.
+const FONT_LABEL = '"EB Garamond", Georgia, serif'
+const labelFont = (size) => `600 ${size}px ${FONT_LABEL}`
 
 /** The font faces the painters need, for document.fonts.load(). */
 export const ART_FONTS = [
@@ -21,6 +34,7 @@ export const ART_FONTS = [
   [`500 40px ${FONT_LATIN}`, "Tanya"],
   [`600 40px ${FONT_LATIN}`, "Tanya"],
   [`italic 500 40px ${FONT_LATIN}`, "Tanya"],
+  [labelFont(40), "VOL. 1"],
 ]
 
 /* ------------------------------------------------------------------ sizes */
@@ -34,12 +48,26 @@ const FORMATS = {
   kuntres: { h: 21.4, w: 14.4, base: 0.95, grow: 0.3, cap: 1.7 },
 }
 
+/**
+ * The record of one volume of a translation: the work it belongs to, bound in the work's
+ * own cloth, but opening from the left as an English book does. The volumes of a set are
+ * all of one height, and each as thick as its text is long.
+ * @param volume  { name, words, explained }, `name` empty when the set is a single book
+ */
+export const volumeRecord = (book, volume) => ({
+  ...book,
+  binding: "ltr",
+  format: "standard",
+  volume,
+})
+
 export function bookDimensions(book) {
   const format = FORMATS[book.format] ?? FORMATS.standard
   const rand = seededRandom(hashString(book.slug))
   const volumes = Math.max(1, book.volumes || 1)
   let thickness = format.base + format.grow * Math.log2(volumes)
   thickness = Math.min(thickness, format.cap) * (0.93 + rand() * 0.14)
+  if (book.volume) thickness = clamp(1.3 + book.volume.words / 52000, 1.95, 5.6)
   const height = format.h * (0.975 + rand() * 0.05)
   const width = format.w * (0.98 + rand() * 0.04)
   return { t: thickness, h: height, w: width }
@@ -57,7 +85,8 @@ const FOILS = {
 
 // One family of bindings per Rebbe. Within a family the cloth changes with the
 // genre, so a Rebbe's letters or discourses read as a matching set.
-// Cloth colours are [hue, saturation, lightness].
+// Cloth colours are [hue, saturation, lightness]. `second` is the leather of the label on
+// volumes that explain the text as well as translate it.
 const FAMILIES = {
   1: {
     hue: 354,
@@ -65,6 +94,7 @@ const FAMILIES = {
     cover: "shaar",
     spine: "banded",
     label: [24, 30, 9],
+    second: [152, 36, 13],
     cloth: {
       chassidus: [354, 54, 24],
       maamarim: [8, 52, 22],
@@ -80,6 +110,7 @@ const FAMILIES = {
     cover: "shaar",
     spine: "ruled",
     label: [8, 58, 24],
+    second: [40, 42, 14],
     cloth: {
       chassidus: [152, 40, 18],
       maamarim: [166, 38, 20],
@@ -125,6 +156,7 @@ const FAMILIES = {
     cover: "panel",
     spine: "label",
     label: [18, 50, 20],
+    second: [352, 54, 24],
     cloth: {
       maamarim: [192, 48, 16],
       chassidus: [184, 40, 19],
@@ -198,7 +230,7 @@ export function bookBinding(book) {
   let foil = FOILS[family.foil]
   let ink = null
 
-  if (book.binding === "ltr" || book.genre === "english") {
+  if (!book.volume && (book.binding === "ltr" || book.genre === "english")) {
     material = "buckram"
     hsl = pick(BUCKRAMS)
     cover = "english"
@@ -228,6 +260,7 @@ export function bookBinding(book) {
   const themeSat = light ? 34 : clamp(hsl[1] * 0.95, 10, 58)
   const themeLight = light ? 11 : clamp(hsl[2] * 0.52, 8.5, 13.5)
   const accent = light ? mixRgb(cloth, [255, 250, 240], 0.25) : foil.text
+  const label = (book.volume?.explained && family.second) || family.label
 
   return {
     material,
@@ -237,8 +270,8 @@ export function bookBinding(book) {
     foil,
     cover,
     spine,
-    label: hslToRgb(family.label[0], family.label[1], family.label[2]),
-    labelled: spine === "label" && !light,
+    label: hslToRgb(label[0], label[1], label[2]),
+    labelled: spine === "label" && !light && !book.volume,
     ornament: Math.floor(rand() * 4),
     gilt: book.format === "pocket" && !light,
     paperTone: rand(),
@@ -815,6 +848,10 @@ export function paintSpine(book, rebbe, dims, binding, ppcm) {
     paintLatinSpine(surface, book, rebbe, dims, u)
     return surface.finish()
   }
+  if (book.volume) {
+    paintSetSpine(surface, book, binding, u)
+    return surface.finish()
+  }
 
   if (thin) {
     // A pamphlet: the title runs down the spine, tops of the letters to the left.
@@ -915,7 +952,7 @@ export function paintSpine(book, rebbe, dims, binding, ppcm) {
     flourish(foil, cx, titleBottom + u * 0.12, Math.min(W * 0.3, u * 0.9), hair)
   }
 
-  if (rebbe?.hebrewShort) {
+  if (rebbe?.hebrewShort && authorOf(book, rebbe).hebrew) {
     const fit = fitLines(foil, rebbe.hebrewShort, hebrewFont(500), {
       width: W - pad * 2,
       height: (authorBottom - titleBottom) * 0.62,
@@ -956,6 +993,140 @@ export function paintSpine(book, rebbe, dims, binding, ppcm) {
   }
 
   return surface.finish()
+}
+
+/** What a volume's label says, a line at a time: "5643, explained, part 1" in three. */
+function labelParts(name) {
+  return name
+    .replace(/\s*\(([^)]*)\)/g, (_, inside) => (inside.length > 12 ? "" : `, ${inside}`))
+    .split(/,\s*/)
+    .map((part) =>
+      part
+        .replace(/^volume\b/i, "Vol.")
+        .trim()
+        .toUpperCase(),
+    )
+    .map((part) => part.replace(/ (?=(\d|[IVX]+$))/g, "\u00a0"))
+    .filter(Boolean)
+}
+
+/** The largest setting of a label's lines that fits its box. The first part stands larger. */
+function fitLabel(ctx, parts, width, height, maxSize) {
+  const LEAD = 1.34
+  const words = parts.map((part) => part.split(" "))
+  const shortest = Math.max(...words.flat().map((word) => word.length))
+  const longest = Math.max(...parts.map((part) => part.length))
+  ctx.font = labelFont(100)
+  let best = null
+  for (let limit = shortest; limit <= longest; limit++) {
+    const lines = words.flatMap((list, i) => {
+      const rows = [""]
+      for (const word of list) {
+        const row = rows[rows.length - 1]
+        if (row && row.length + 1 + word.length > limit) rows.push(word)
+        else rows[rows.length - 1] = row ? `${row} ${word}` : word
+      }
+      return rows.map((text) => ({ text, scale: i === 0 && parts.length > 1 ? LEAD : 1 }))
+    })
+    const widest = Math.max(...lines.map((line) => trackedWidth(ctx, line.text, 8) * line.scale))
+    const tall = lines.reduce((sum, line) => sum + line.scale * 1.14, 0)
+    const size = Math.min(maxSize, (width / widest) * 100, height / tall)
+    if (!best || size > best.size * 1.03) best = { lines, size, tall: tall * size }
+  }
+  return best
+}
+
+function drawLabel(ctx, fit, cx, cy) {
+  ctx.textBaseline = "alphabetic"
+  let y = cy - fit.tall / 2
+  for (const { text, scale } of fit.lines) {
+    const size = fit.size * scale
+    ctx.font = labelFont(size)
+    drawTracked(ctx, text, cx, y + size * 0.9, size * 0.08)
+    y += size * 1.14
+  }
+}
+
+/**
+ * The spine of one volume of a set. From the head: the title, a leather label with the
+ * name of the volume, the title in Latin letters running down, the generation mark.
+ */
+function paintSetSpine(surface, book, binding, u) {
+  const { w: W, h: H, foil, blind } = surface
+  const hair = Math.max(1.1, u * 0.032)
+  const pad = Math.max(u * 0.13, W * 0.08)
+  const cx = W / 2
+  const style = binding.spine
+  const { name } = book.volume
+  const headRule = H * 0.062
+  const footRule = H * 0.938
+  const titleTop = H * 0.086
+  const titleBottom = H * (name ? 0.312 : 0.4)
+  const labelTop = H * 0.332
+  const labelBottom = H * 0.478
+  const latinTop = H * (name ? 0.505 : 0.45)
+  const latinBottom = H * 0.842
+
+  if (style === "banded") {
+    const between = name ? [H * 0.322, H * 0.488] : [H * 0.424]
+    for (const y of [headRule, ...between, H * 0.855, footRule]) surface.band(y, u * 0.34)
+    doubleRule(foil, 0, W, headRule - u * 0.3, hair, hair * 2.2)
+    doubleRule(foil, 0, W, footRule + u * 0.3, hair, hair * 2.2)
+  } else if (style === "modern") {
+    rule(foil, 0, W, headRule, hair * 1.2)
+    rule(foil, 0, W, footRule, hair * 1.2)
+  } else {
+    doubleRule(foil, 0, W, headRule, hair, hair * 2.4)
+    doubleRule(foil, 0, W, footRule, hair, hair * 2.4)
+  }
+
+  if (book.hebrew) {
+    const fit = fitLines(foil, book.hebrew, hebrewFont(900), {
+      width: W - pad * 2,
+      height: (titleBottom - titleTop) * 0.92,
+      maxSize: u * 1.3,
+      maxLines: 4,
+      leading: 1.06,
+    })
+    drawLines(foil, fit, hebrewFont(900), cx, (titleTop + titleBottom) / 2, {
+      leading: 1.06,
+      rtl: true,
+    })
+  }
+
+  if (name) {
+    const height = labelBottom - labelTop
+    surface.patch(0, labelTop, W, height, binding.label)
+    rule(foil, 0, W, labelTop + hair * 2.6, hair)
+    rule(foil, 0, W, labelBottom - hair * 2.6, hair)
+    const inside = height - hair * 9
+    const fit = fitLabel(foil, labelParts(name), W - pad * 2, inside * 0.94, u * 0.62)
+    drawLabel(foil, fit, cx, labelTop + height / 2)
+  } else if (style !== "banded") {
+    flourish(foil, cx, H * 0.424, Math.min(W * 0.3, u * 0.9), hair)
+  }
+
+  const latin = (book.title || "").toUpperCase()
+  const size = Math.min(W * 0.36, u * 0.6)
+  foil.save()
+  foil.font = latinFont(600)(size)
+  const tracking = size * 0.18
+  const width = trackedWidth(foil, latin, tracking)
+  const scale = Math.min(1, ((latinBottom - latinTop) * 0.94) / width)
+  foil.translate(cx, (latinTop + latinBottom) / 2)
+  foil.rotate(Math.PI / 2)
+  foil.scale(scale, scale)
+  foil.textBaseline = "middle"
+  drawTracked(foil, latin, 0, size * 0.06, tracking)
+  foil.restore()
+
+  generationMark(foil, cx, H * 0.893, Math.min(W * 0.2, u * 0.44), book.rebbe, hair)
+  if (style === "ruled") {
+    blind.save()
+    blind.lineWidth = hair * 1.4
+    blind.strokeRect(W * 0.08, latinTop, W * 0.84, latinBottom - latinTop)
+    blind.restore()
+  }
 }
 
 function paintLatinSpine(surface, book, rebbe, dims, u) {
@@ -1053,14 +1224,9 @@ export function paintBack(book, dims, binding, ppcm) {
   return surface.finish({ wear: binding.material !== "paper" })
 }
 
-function authorLines(rebbe) {
-  return {
-    hebrew: rebbe?.hebrewName || rebbe?.hebrewShort || "",
-    latin: (rebbe?.fullName || rebbe?.name || "").toUpperCase(),
-  }
-}
-
 function imprint(book) {
+  // A translation claims no printing of its own.
+  if (book.volume) return book.volume.explained ? "TRANSLATED AND EXPLAINED" : "ENGLISH TRANSLATION"
   const parts = []
   if (book.place) parts.push(String(book.place).toUpperCase())
   if (book.year) parts.push(String(book.year))
@@ -1113,15 +1279,30 @@ function titleBlock(ctx, book, cx, top, width, height, u, { maxSize, weight = 90
   return cursor
 }
 
-function authorBlock(ctx, rebbe, cx, bottom, width, u) {
-  const author = authorLines(rebbe)
+/** A line cut in two between words, as evenly as it goes. */
+function halves(text) {
+  const cuts = [...text.matchAll(/ /g)].map(({ index }) => index)
+  if (!cuts.length) return [text]
+  const off = (cut) => Math.abs(cut - text.length / 2)
+  const at = cuts.reduce((best, cut) => (off(cut) < off(best) ? cut : best))
+  return [text.slice(0, at), text.slice(at + 1)]
+}
+
+function authorBlock(ctx, book, rebbe, cx, bottom, width, u) {
+  const author = authorOf(book, rebbe)
   let cursor = bottom
   if (author.latin) {
-    const size = fitTracked(ctx, author.latin, latinFont(600), width, u * 0.3, 0.22)
+    // The words for a work by other hands are longer than a name: they take two lines.
+    const latin = author.latin.toUpperCase()
+    const lines = book.by ? halves(latin) : [latin]
+    const sizes = lines.map((line) => fitTracked(ctx, line, latinFont(600), width, u * 0.3, 0.22))
+    const size = Math.min(...sizes)
     ctx.font = latinFont(600)(size)
     ctx.textBaseline = "alphabetic"
-    drawTracked(ctx, author.latin, cx, cursor, size * 0.22)
-    cursor -= size * 1.75
+    for (const line of lines.reverse()) {
+      drawTracked(ctx, line, cx, cursor, size * 0.22)
+      cursor -= size * 1.75
+    }
   }
   if (author.hebrew) {
     const fit = fitLines(ctx, author.hebrew, hebrewFont(500), {
@@ -1139,6 +1320,23 @@ function authorBlock(ctx, rebbe, cx, bottom, width, u) {
     cursor -= blockHeight + u * 0.2
   }
   return cursor
+}
+
+/** On a volume of a set, its name, in the space a cover leaves between title and author. */
+function volumeBlock(ctx, book, cx, top, bottom, width, u) {
+  if (!book.volume?.name || bottom - top < u * 1.4) return false
+  const room = Math.min(u * 3.4, (bottom - top) * 0.72)
+  const fit = fitLabel(ctx, labelParts(book.volume.name), width * 0.94, room, u * 0.66)
+  const middle = (top + bottom) / 2
+  const hair = Math.max(1.2, u * 0.036)
+  drawLabel(ctx, fit, cx, middle)
+  if (bottom - top > fit.tall + u * 1.9) {
+    for (const side of [-1, 1]) {
+      const y = middle + side * (fit.tall / 2 + u * 0.44)
+      rule(ctx, cx - u * 1.1, cx + u * 1.1, y, hair)
+    }
+  }
+  return true
 }
 
 /** The gate: columns and an arch, as on the title pages of the early printings. */
@@ -1203,10 +1401,12 @@ function paintShaar(surface, book, rebbe, field, u, binding) {
   const innerRight = colR - u * 0.45
   const innerWidth = innerRight - innerLeft
   const titleTop = archY - radiusY * 0.52
-  titleBlock(foil, book, cx, titleTop, innerWidth, baseY - titleTop - u * 3.2, u, {
+  const titleRoom = baseY - titleTop - u * 3.2
+  const after = titleBlock(foil, book, cx, titleTop, innerWidth, titleRoom, u, {
     maxSize: u * 2.3,
   })
-  authorBlock(foil, rebbe, cx, baseY - u * 0.35, innerWidth, u)
+  const authorTop = authorBlock(foil, book, rebbe, cx, baseY - u * 0.35, innerWidth, u)
+  volumeBlock(foil, book, cx, after, authorTop, innerWidth, u)
 
   // The foot of the page: where and when it was first printed.
   const line = imprint(book)
@@ -1271,11 +1471,13 @@ function paintPanel(surface, book, rebbe, field, u, binding) {
       maxSize: u * 2.2,
     },
   )
-  const authorTop = authorBlock(foil, rebbe, cx, innerBottom - u * 1.1, innerWidth, u)
+  const authorTop = authorBlock(foil, book, rebbe, cx, innerBottom - u * 1.1, innerWidth, u)
 
   // The middle of the panel: a rosette if there is room for one.
   const room = authorTop - afterTitle
-  if (room > u * 2.6) {
+  if (volumeBlock(foil, book, cx, afterTitle, authorTop, innerWidth, u)) {
+    // The volume's name stands there instead.
+  } else if (room > u * 2.6) {
     const radius = Math.min(u * 1.5, room * 0.3)
     rosette(foil, cx, (afterTitle + authorTop) / 2, radius, 12, hair * 0.8)
     foil.save()
@@ -1313,11 +1515,14 @@ function paintModern(surface, book, rebbe, field, u) {
 
   const innerWidth = field.width - u * 2.4
   const titleTop = top + field.height * 0.16
-  titleBlock(foil, book, cx, titleTop, innerWidth, field.height * 0.46, u, { maxSize: u * 2.7 })
+  const after = titleBlock(foil, book, cx, titleTop, innerWidth, field.height * 0.46, u, {
+    maxSize: u * 2.7,
+  })
 
   const ruleY = top + field.height * 0.69
+  volumeBlock(foil, book, cx, after, ruleY - u * 0.7, innerWidth, u)
   rule(foil, left + u * 1.2, right - u * 1.2, ruleY, hair)
-  authorBlock(foil, rebbe, cx, bottom - u * 2.5, innerWidth, u)
+  authorBlock(foil, book, rebbe, cx, bottom - u * 2.5, innerWidth, u)
   generationMark(foil, cx, bottom - u * 1.25, u * 0.52, book.rebbe, hair)
 
   const line = imprint(book)
@@ -1371,7 +1576,7 @@ function paintWrapper(surface, book, rebbe, field, u, binding) {
     maxSize: u * 2.1,
     weight: 700,
   })
-  const authorTop = authorBlock(foil, rebbe, cx, bottom - u * 2.2, innerWidth, u)
+  const authorTop = authorBlock(foil, book, rebbe, cx, bottom - u * 2.2, innerWidth, u)
   if (authorTop - after > u * 1.6) {
     ornament(foil, binding.ornament, cx, (after + authorTop) / 2, u * 0.42, hair)
   }
@@ -1443,7 +1648,7 @@ function paintEnglish(surface, book, rebbe, field, u) {
   }
 
   rule(foil, x, right - u * 0.2, bottom - u * 2.3, hair)
-  const author = (rebbe?.fullName || rebbe?.name || "").toUpperCase()
+  const author = authorOf(book, rebbe).latin.toUpperCase()
   if (author) {
     const size = fitTracked(foil, author, latinFont(600), width - u * 2, u * 0.34, 0.2)
     foil.font = latinFont(600)(size)

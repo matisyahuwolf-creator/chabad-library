@@ -1,9 +1,9 @@
 // The pages of an opened book.
 //
-// The library holds the text of no work, so a book on this shelf opens to an
-// overview of it, set as a short printed book: a title page, four sections (what
-// the work is, its facts, where to read it, its author) and a colophon that says
-// what these pages are.
+// A work whose text is not in the library opens to an overview of it, set as a short
+// printed book: a title page, four sections (what the work is, its facts, where to
+// read it, the Rebbe it stands under) and a colophon that says what these pages are.
+// (A book with its whole text in it is set by longtext.js, with the same title page.)
 //
 // composeBook() lays the whole book out once, in page units: a page is 1000 units
 // wide whatever its size in centimetres, and each page becomes a list of drawing
@@ -21,7 +21,7 @@ import {
   makeCanvas,
   ornament,
 } from "./bookart.js"
-import { clamp, hashString, hslToRgb, mixRgb, rgbCss } from "./util.js"
+import { authorOf, clamp, hashString, hslToRgb, mixRgb, rgbCss, theRebbe } from "./util.js"
 
 /* ------------------------------------------------------------------- type */
 
@@ -48,7 +48,7 @@ const textFont =
   (size) =>
     `${italic ? "italic " : ""}${weight} ${size}px ${FONT_TEXT}`
 
-const ROMAN = textFont(500)
+export const ROMAN = textFont(500)
 const ITALIC = textFont(500, true)
 const BOLD = textFont(600)
 const BOLD_ITALIC = textFont(600, true)
@@ -59,7 +59,7 @@ const faceOf = (bold, italic) => (bold ? (italic ? BOLD_ITALIC : BOLD) : italic 
 const HEBREW_INLINE = [textFont(400), textFont(700)]
 const HEBREW_SCALE = 0.9
 
-const CAPS = latinFont(600)
+export const CAPS = latinFont(600)
 const DISPLAY_ITALIC = latinFont(500, true)
 
 // The display face has old-style figures, and its 1 is drawn like a capital I.
@@ -73,12 +73,12 @@ const FIGURE_SCALE = 0.97
 
 // Page units: thousandths of the page width. The camera frames every open book at
 // the same size on screen, so type and margins follow the width of the page.
-const WIDTH = 1000
-const MARGIN = { top: 120, bottom: 135, outer: 100, inner: 135 }
-const MEASURE = WIDTH - MARGIN.outer - MARGIN.inner
+export const WIDTH = 1000
+export const MARGIN = { top: 120, bottom: 135, outer: 100, inner: 135 }
+export const MEASURE = WIDTH - MARGIN.outer - MARGIN.inner
 
-const BODY = 39
-const CAP_HEIGHT = 0.66 // of the text face, in ems
+export const BODY = 39
+export const CAP_HEIGHT = 0.66 // of the text face, in ems
 const DESCENT = 0.28
 const INDENT = BODY * 1.3
 
@@ -87,11 +87,11 @@ const INDENT = BODY * 1.3
  * to 1.42 of the type as lets a whole number of lines fill the page exactly, from
  * the top margin to the bottom one, whatever the height of the leaf.
  */
-function gridOf(height) {
-  const depth = height - MARGIN.top - MARGIN.bottom - BODY * (CAP_HEIGHT + DESCENT)
-  let lines = Math.max(2, Math.round(depth / (BODY * 1.42)) + 1)
+export function gridOf(height, size = BODY) {
+  const depth = height - MARGIN.top - MARGIN.bottom - size * (CAP_HEIGHT + DESCENT)
+  let lines = Math.max(2, Math.round(depth / (size * 1.42)) + 1)
   // A page of fewer than 22 lines takes one more where the lines can close up for it.
-  if (lines < 22 && depth / lines >= BODY * 1.38) lines += 1
+  if (lines < 22 && depth / lines >= size * 1.38) lines += 1
   return { lines, leading: depth / (lines - 1) }
 }
 
@@ -110,7 +110,6 @@ const SECTION = {
   overview: "Overview",
   glance: "At a glance",
   where: "Where to read",
-  author: "About the author",
 }
 
 const ENGLISH = {
@@ -121,7 +120,7 @@ const ENGLISH = {
 }
 
 /** Where page `number` (counted from 1) lies, and where its block of text sits. */
-function pageFrame(number, rtl, height) {
+export function pageFrame(number, rtl, height) {
   const odd = number % 2 === 1
   // A Hebrew book opens from the right: its first page lies to the left of the gutter.
   const leftOfGutter = rtl ? odd : !odd
@@ -174,7 +173,7 @@ function inked(font) {
   return ctx
 }
 
-function textWidth(font, text) {
+export function textWidth(font, text) {
   const key = `${font}\n${text}`
   let width = widths.get(key)
   if (width === undefined) {
@@ -198,7 +197,7 @@ function fit(text, face, box) {
  * `trackEm`. The spacing is added to the kerned advance of every pair, so AV and
  * LT stay as close as the face means them to be. Figures are set in `figureFace`.
  */
-function tracked(face, size, text, trackEm, figureFace = FIGURES) {
+export function tracked(face, size, text, trackEm, figureFace = FIGURES) {
   const font = face(size)
   const figureFont = figureFace(size * FIGURE_SCALE)
   const chars = [...text]
@@ -311,7 +310,7 @@ function accentOf(binding, paper) {
   return rgb
 }
 
-function lookOf(book, binding) {
+export function lookOf(book, binding) {
   const paper = paperOf(binding)
   return {
     paper,
@@ -328,14 +327,14 @@ function lookOf(book, binding) {
 
 const BLOCKS = new Set("P DIV LI UL OL BLOCKQUOTE H1 H2 H3 H4 H5 H6".split(" "))
 const DROPPED = new Set("SCRIPT STYLE TEMPLATE IFRAME OBJECT EMBED".split(" "))
-const HEBREW = /[\u0590-\u05ff\ufb1d-\ufb4f]/
+export const HEBREW = /[\u0590-\u05ff\ufb1d-\ufb4f]/
 const LETTER = /\p{L}/u
 
 /**
  * Catalog HTML as paragraphs of styled runs: [[{ text, italic, bold }]]. Links are
  * kept as their text; a page cannot be clicked.
  */
-function parseHtml(html) {
+export function parseHtml(html) {
   const template = document.createElement("template")
   template.innerHTML = String(html ?? "")
   const paragraphs = [[]]
@@ -366,7 +365,7 @@ const opensQuote = (before) => before === "" || /[\s([{\u2014\u2013/"'-]/.test(b
  * Typewriter marks to printer's marks: curled quotes, apostrophes, the ellipsis,
  * and no space left inside a bracket (the catalog has "chabad.org )" after a link).
  */
-function refine(runs) {
+export function refine(runs) {
   const texts = runs.map((run) =>
     run.text
       .replace(/\s+/g, " ")
@@ -395,7 +394,7 @@ function refine(runs) {
   return runs.map((run, i) => ({ ...run, text: out.slice(at, (at += texts[i].length)) }))
 }
 
-const polish = (text) => refine([{ text: String(text ?? "").trim() }])[0].text
+export const polish = (text) => refine([{ text: String(text ?? "").trim() }])[0].text
 
 /** A text with case, accents and punctuation put aside, to tell whether two say the same. */
 const fold = (text) =>
@@ -463,9 +462,10 @@ function hardPieces(text) {
  * A paragraph as the line breaker sees it: `items` that cannot be divided, and the
  * `glue` between each one and the next ({ w, stretch, shrink, penalty, text }).
  * A penalty of Infinity forbids a line end there. Glue marked `merge` joins pieces
- * that are drawn as one string when they stay on the same line.
+ * that are drawn as one string when they stay on the same line. `divide`, if it is
+ * given, takes a word and returns the pieces it may be divided into with a hyphen.
  */
-function tokenize(runs, style, narrowest) {
+export function tokenize(runs, style, narrowest, divide = null) {
   const size = style.size
   const space = textWidth(ROMAN(size), " ")
   const wordSpace = (penalty) => ({
@@ -530,10 +530,14 @@ function tokenize(runs, style, narrowest) {
       phrase = null
       word.forEach((part, p) => {
         const face = faceOf(part.bold, style.italic !== part.italic)
-        softPieces(part.text).forEach((piece, q) => {
-          const item = { text: piece, face, size, w: textWidth(face(size), piece) }
-          if (p === 0 && q === 0) push(item, wordSpace(penalty))
-          else push(item, joint(q > 0 ? 50 : Infinity))
+        softPieces(part.text).forEach((whole, q) => {
+          const pieces = divide && word.length === 1 ? divide(whole) : [whole]
+          pieces.forEach((piece, r) => {
+            const item = { text: piece, face, size, w: textWidth(face(size), piece) }
+            if (r > 0) push(item, { ...joint(DIVIDED), hyphen: textWidth(face(size), "-") })
+            else if (p === 0 && q === 0) push(item, wordSpace(penalty))
+            else push(item, joint(q > 0 ? 50 : Infinity))
+          })
         })
       })
     }
@@ -581,6 +585,9 @@ const LOOSEST = 2
 // A line left short is spaced like an ordinary loose line, not set tight.
 const RAGGED = 0.5
 
+// What it costs to divide a word at the end of a line.
+const DIVIDED = 90
+
 /** How far a line must be let out (above 0) or taken in (below 0) to fill its width. */
 function fillRatio(slack, stretch, shrink, glyphs) {
   if (slack < 0) {
@@ -623,7 +630,7 @@ function lineCost(align, { natural, width, stretch, shrink, glyphs, penalty, las
  * `shape.widthAt(k)` is the width of line k; from line `shape.settled` on, it no
  * longer changes. Returns [{ from, to }]: the first and last item of each line.
  */
-function breakLines(items, glue, shape, align, em) {
+export function breakLines(items, glue, shape, align, em) {
   const n = items.length
   const settled = shape.settled
   const states = settled + 1
@@ -656,8 +663,10 @@ function breakLines(items, glue, shape, align, em) {
         const penalty = last ? 0 : glue[j].penalty
         if (penalty === Infinity) continue
         const first = i === 0
+        const hyphen = last ? 0 : (glue[j].hyphen ?? 0)
+        if (hyphen && natural + hyphen - give > width + 0.01) continue
         const d = lineCost(align, {
-          natural,
+          natural: natural + hyphen,
           width,
           stretch,
           shrink,
@@ -706,12 +715,34 @@ function breakLines(items, glue, shape, align, em) {
   return lines
 }
 
+/** How far the loosest line of a paragraph is let out, the last line aside. */
+export function loosest(items, glue, lines, shape) {
+  let most = 0
+  for (let k = 0; k < lines.length - 1; k++) {
+    const { from, to } = lines[k]
+    let glyphs = glue[to].hyphen ?? 0
+    let space = 0
+    let stretch = 0
+    let shrink = 0
+    for (let j = from; j <= to; j++) {
+      glyphs += items[j].w
+      if (j === from) continue
+      space += glue[j - 1].w
+      stretch += glue[j - 1].stretch
+      shrink += glue[j - 1].shrink
+    }
+    const width = shape.widthAt(Math.min(k, shape.settled))
+    most = Math.max(most, fillRatio(width - glyphs - space, stretch, shrink, glyphs))
+  }
+  return most
+}
+
 /**
  * One broken line as a row of drawing operations, set to `width` from `offset`.
  * The row also says how the line was filled: `ratio` is how far its spaces were
  * let out or taken in, and `short` marks a line left ragged.
  */
-function layLine(items, glue, line, style, color, width, offset, last) {
+export function layLine(items, glue, line, style, color, width, offset, last) {
   const pieces = []
   const gaps = []
   let say = ""
@@ -727,6 +758,7 @@ function layLine(items, glue, line, style, color, width, offset, last) {
       pieces.push({ text: item.text, face: item.face, size: item.size })
     }
   }
+  if (glue[line.to]?.hyphen) pieces[pieces.length - 1].text += "-"
   let glyphs = 0
   for (const piece of pieces) glyphs += piece.w = textWidth(piece.face(piece.size), piece.text)
   const natural = gaps.reduce((sum, gap) => sum + gap.w, glyphs)
@@ -805,7 +837,7 @@ function setParagraph(runs, style, color, shape) {
 const readLines = (rows) =>
   rows.reduce((text, row, k) => text + (k && !rows[k - 1].glued ? " " : "") + row.say, "")
 
-const block = (width, indent = 0) => ({
+export const block = (width, indent = 0) => ({
   settled: indent ? 1 : 0,
   widthAt: (k) => (k === 0 ? width - indent : width),
   offsetAt: (k) => (k === 0 ? indent : 0),
@@ -827,12 +859,12 @@ const glyphsOp = (line, color, x, y) => ({
   width: line.width,
 })
 
-const centred = (line, color, cx, y) => glyphsOp(line, color, cx - line.width / 2, y)
+export const centred = (line, color, cx, y) => glyphsOp(line, color, cx - line.width / 2, y)
 
-const ruleOp = (x, y, w, h, color) => ({ kind: "rule", color, x, y, w, h })
+export const ruleOp = (x, y, w, h, color) => ({ kind: "rule", color, x, y, w, h })
 
 /** A short rule parted by a lozenge, as under a heading. */
-function flourishOps(color, cx, y, half, weight) {
+export function flourishOps(color, cx, y, half, weight) {
   const gap = weight * 4.5
   return [
     ruleOp(cx - half, y - weight / 2, half - gap, weight, color),
@@ -850,7 +882,7 @@ function displayLine(face, figureFace, size, text, color, cx, y) {
 }
 
 /** A centred line of Hebrew. */
-function hebrewLine(face, size, text, color, cx, y) {
+export function hebrewLine(face, size, text, color, cx, y) {
   const font = face(size)
   const width = textWidth(font, text)
   return { kind: "text", font, size, color, x: cx, y, text, width, align: "center", rtl: true }
@@ -860,15 +892,15 @@ function hebrewLine(face, size, text, color, cx, y) {
  * A large first letter, three lines deep: from the top of the first line's
  * capitals to the baseline of the third. Returns the op and the room it takes.
  */
-function dropCap(letter, color, leading) {
-  const reach = 2 * leading + BODY * CAP_HEIGHT
+export function dropCap(letter, color, leading, body = BODY) {
+  const reach = 2 * leading + body * CAP_HEIGHT
   const capHeight = inked(CAPS(100)).measureText("H").actualBoundingBoxAscent / 100 || 0.63
   let size = reach / capHeight
   let box = inked(CAPS(size)).measureText(letter)
   let baseline = reach
   // The tail of a Q or a J stays clear of the fourth line: the letter is set
   // smaller, its head still level with the first line.
-  const clear = BODY * 0.12
+  const clear = body * 0.12
   if (box.actualBoundingBoxDescent > clear) {
     size *= (reach + clear) / (box.actualBoundingBoxAscent + box.actualBoundingBoxDescent)
     box = inked(CAPS(size)).measureText(letter)
@@ -877,7 +909,7 @@ function dropCap(letter, color, leading) {
   const left = box.actualBoundingBoxLeft
   const width = left + box.actualBoundingBoxRight
   return {
-    indent: width + BODY * 0.26,
+    indent: width + body * 0.26,
     op: {
       kind: "text",
       font: CAPS(size),
@@ -1081,15 +1113,17 @@ function buildFlow(book, rebbe, look, leading) {
       }
       if (english) prose(book.english.html, style.plain, { tail: true })
     }
-    space(leading)
-    const note = [{ text: "Each source is linked from this work's details page." }]
-    paragraph(setParagraph(note, style.note, look.ink, block(MEASURE)))
+    if (book.original?.links?.length || book.english?.links?.length) {
+      space(leading)
+      const note = [{ text: "The links to these are beside the book while it is closed." }]
+      paragraph(setParagraph(note, style.note, look.ink, block(MEASURE)))
+    }
   }
 
-  /* ---- about the author ---- */
+  /* ---- about the Rebbe ---- */
 
   if (rebbe) {
-    heading(SECTION.author)
+    heading(`About ${theRebbe(rebbe)}`)
     const cx = MEASURE / 2
     let used = 0
     const name = polish(rebbe.fullName || rebbe.name)
@@ -1154,7 +1188,7 @@ function buildFlow(book, rebbe, look, leading) {
  * Fill pages `room` deep with the rows, turning the page only where a row lets go
  * of the next. Returns the pages as lists of { row, y }.
  */
-function paginate(rows, room) {
+export function paginate(rows, room) {
   const sheets = [[]]
   let y = 0
   const turn = () => {
@@ -1212,7 +1246,12 @@ function hebrewTitle(book) {
   return { parts, main }
 }
 
-function composeTitlePage(book, rebbe, look, frame, height) {
+/**
+ * `edition` is for a volume of a translation: { volume, line, printed }, where `volume`
+ * names the volume, `line` says what the pages are, and `printed` stands before the
+ * place and year of the original.
+ */
+export function composeTitlePage(book, rebbe, look, frame, height, edition = {}) {
   const ops = []
   const cx = frame.centre
   const inner = MEASURE - 50 // the widest a line of type runs inside the frame
@@ -1237,7 +1276,10 @@ function composeTitlePage(book, rebbe, look, frame, height) {
 
   let foot = box.bottom - 58
   const imprint = [book.place, book.year].map((part) => polish(part)).filter(Boolean)
-  const printed = imprint.length ? ["First printed", ...imprint].join(" \u00b7 ") : ""
+  const said = edition.line ?? "An overview of the work"
+  const printed = imprint.length
+    ? [edition.printed ?? "First printed", ...imprint].join(" \u00b7 ")
+    : ""
   if (printed) {
     const [line] = trackedLines(CAPS, printed.toUpperCase(), {
       width: inner,
@@ -1248,14 +1290,14 @@ function composeTitlePage(book, rebbe, look, frame, height) {
     ops.push(centred(line, look.ink, cx, foot))
     foot -= 43
   }
-  ops.push(centred(tracked(CAPS, 23, "AN OVERVIEW OF THE WORK", 0.27), look.accent, cx, foot))
+  ops.push(centred(tracked(CAPS, 23, said.toUpperCase(), 0.27), look.accent, cx, foot))
   ops.push(ruleOp(cx - 64, foot - 54, 128, 1.6, look.accent))
 
   const zone = { top: head + 36, bottom: foot - 54 - 34 }
   const english = polish(book.title)
   const gloss = polish(book.gloss)
   const hebrew = hebrewTitle(book)
-  const author = polish(rebbe?.fullName)
+  const author = authorOf(book, rebbe)
   const name = polish(rebbe?.name)
   const honorific = name && (/^the\s/i.test(name) ? name : `The ${name}`)
 
@@ -1345,6 +1387,14 @@ function composeTitlePage(book, rebbe, look, frame, height) {
       )
     }
 
+    // Which volume of the set this is.
+    if (edition.volume) {
+      const which = polish(edition.volume).toUpperCase()
+      const set = trackedLines(CAPS, which, { width: inner * 0.9, size: 31, track: 0.18 })
+      air(40 * scale)
+      lines(set, set[0].size, 1.42, 0.64, (line, y) => centred(line, look.accent, cx, y))
+    }
+
     // The mark of the Rebbe's generation, as at the foot of the spine.
     spring(1, 34)
     piece(64, (top) => {
@@ -1357,29 +1407,29 @@ function composeTitlePage(book, rebbe, look, frame, height) {
     })
     spring(1, 34)
 
-    if (rebbe?.hebrewName) {
+    if (author.hebrew) {
       const face = hebrewFont(500)
-      const set = fit(rebbe.hebrewName, face, {
+      const set = fit(author.hebrew, face, {
         width: inner * 0.9,
         height: 70,
         maxSize: 45,
         maxLines: 1,
       })
-      lines([rebbe.hebrewName], set.size, 1.1, 0.62, (line, y) =>
+      lines([author.hebrew], set.size, 1.1, 0.62, (line, y) =>
         hebrewLine(face, set.size, line, look.ink, cx, y),
       )
       air(30)
     }
-    if (author) {
-      const set = trackedLines(CAPS, author.toUpperCase(), {
+    if (author.latin) {
+      const set = trackedLines(CAPS, polish(author.latin).toUpperCase(), {
         width: inner,
         size: 26,
         track: 0.2,
-        lines: 1,
+        lines: book.by ? 2 : 1,
       })
-      lines(set, set[0].size, 1, 0.64, (line, y) => centred(line, look.ink, cx, y))
+      lines(set, set[0].size, 1.5, 0.64, (line, y) => centred(line, look.ink, cx, y))
     }
-    if (honorific) {
+    if (honorific && author.hebrew) {
       const line = tracked(CAPS, 21, honorific.toUpperCase(), 0.26)
       air(25)
       lines([line], 21, 1, 0.64, (entry, y) => centred(entry, look.accent, cx, y))
@@ -1406,10 +1456,11 @@ function composeTitlePage(book, rebbe, look, frame, height) {
     String(book.hebrewFull || book.hebrew || "").trim(),
     english,
     gloss && fold(gloss) !== fold(english) ? `\u201c${gloss}\u201d` : "",
-    rebbe?.hebrewName,
-    author,
-    honorific,
-    "An overview of the work",
+    edition.volume,
+    author.hebrew,
+    polish(author.latin),
+    author.hebrew && honorific,
+    said,
     printed,
   ].filter(Boolean)
   return { ops, say, area: [box.left, box.top, box.right, box.bottom] }
@@ -1419,11 +1470,20 @@ function composeTitlePage(book, rebbe, look, frame, height) {
 
 // What the colophon says, around the title of the work. The second sentence of
 // its second paragraph is for a book whose overview has been written.
-const NOT_THE_WORK =
-  ", not the work itself. The library does not hold its text; where to read it, " +
-  "in the original and in English, is set out in these pages."
+const NOT_THE_WORK = ", not the work itself. The library does not hold its text"
+/** Where the text is, as far as the catalog knows. */
+function elsewhere(book) {
+  const original = Boolean(plainText(book.original?.html))
+  const english = !["none", ""].includes(book.english?.status ?? "")
+  if (original && english) {
+    return "; where to read it, in the original and in English, is set out in these pages."
+  }
+  if (original) return "; where to read it in the original is set out in these pages."
+  if (english) return "; where to read it in English is set out in these pages."
+  return "."
+}
 const FROM_THE_CATALOG = "The facts here come from the library's written catalog."
-const WRITTEN_FOR_THE_SHELF = " The overview was written for this shelf and checked against it."
+const WRITTEN_FOR_IT = " The overview was written for this library."
 
 function composeColophon(book, written, look, frame) {
   const ops = []
@@ -1434,9 +1494,9 @@ function composeColophon(book, written, look, frame) {
     [
       { text: "These pages are an overview of " },
       { text: String(book.title ?? "").trim(), italic: true },
-      { text: NOT_THE_WORK },
+      { text: NOT_THE_WORK + elsewhere(book) },
     ],
-    [{ text: written ? FROM_THE_CATALOG + WRITTEN_FOR_THE_SHELF : FROM_THE_CATALOG }],
+    [{ text: written ? FROM_THE_CATALOG + WRITTEN_FOR_IT : FROM_THE_CATALOG }],
   ]
   const shape = block(width)
   const paragraphs = texts.map((runs) => setParagraph(runs, COLOPHON, look.ink, shape))
@@ -1474,7 +1534,7 @@ function composeColophon(book, written, look, frame) {
 /* --------------------------------------------------------------- painting */
 
 /** The bare paper: its colour, a light grain, and a little age toward the open edges. */
-function paintPaper(ctx, width, height, paper, gutter, seed) {
+export function paintPaper(ctx, width, height, paper, gutter, seed) {
   const tile = makeCanvas(256, 256)
   const t = tile.getContext("2d")
   t.fillStyle = rgbCss(paper)
@@ -1541,7 +1601,7 @@ function sprig(ctx, which, cx, cy, r, weight) {
 }
 
 /** Replay a page's operations. `sx` and `sy` are canvas pixels per page unit. */
-function paintOps(ctx, ops, sx, sy) {
+export function paintOps(ctx, ops, sx, sy) {
   // Rules first, on whole pixels, so that a hairline stays a line at any size and
   // the corners of a frame close.
   const whole = (thickness) => {
@@ -1639,7 +1699,7 @@ function opBox(op) {
   return [op.x - r, op.y - r, op.x + r, op.y + r]
 }
 
-const shifted = (op, dx, dy) => {
+export const shifted = (op, dx, dy) => {
   const moved = { ...op, x: op.x + dx, y: op.y + dy }
   if (op.box) moved.box = [op.box[0] + dx, op.box[1] + dy, op.box[2] + dx, op.box[3] + dy]
   return moved

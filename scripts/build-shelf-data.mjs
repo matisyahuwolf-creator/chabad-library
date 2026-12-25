@@ -726,6 +726,7 @@ async function build() {
         hebrew: set.hebrew ?? shortHebrew(hebrewFull),
         hebrewFull,
         gloss: set.gloss ?? header.gloss,
+        by: set.by ?? "",
         section: work.section,
         genre,
         type: say(fields.type),

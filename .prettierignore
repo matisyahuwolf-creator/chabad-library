@@ -3,3 +3,5 @@ node_modules
 .quartz-cache
 shelf/data/books.json
 shelf/overviews
+shelf/data/hyphens.json
+shelf/hall/hall.json

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Puts the shelf at the front of the built site, beside the written catalog.
+// Puts the library (shelf/) at the front of the built site, beside the written catalog.
 //
-//   public/                  the shelf (copied from shelf/)
+//   public/                  the library (copied from shelf/)
 //   public/catalog/          the written catalog, built first by Quartz:
 //                            npx quartz build -o public/catalog
 //   public/<old-page>.html   a forwarding page for every address a catalog page
@@ -111,7 +111,7 @@ function notFoundPage(base) {
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="dark" />
     <script>
-      // Pages that lived at the top of the site before the shelf are in catalog/ now.
+      // Pages that lived at the top of the site before the library are in catalog/ now.
       ;(function () {
         var base = ${JSON.stringify(base)}
         var path = location.pathname
@@ -130,41 +130,37 @@ function notFoundPage(base) {
         margin: 0;
         display: grid;
         place-content: center;
-        gap: 18px;
+        gap: 22px;
         padding: 24px;
         box-sizing: border-box;
-        background: radial-gradient(ellipse 105% 78% at 50% 44%, #541a26, #300e16 54%, #18070b);
-        color: #ecd39e;
+        background: radial-gradient(ellipse 90% 70% at 50% 42%, #4a2f1b, #24160d 56%, #130c07);
+        color: #ecdfc7;
         font-family: Georgia, "Times New Roman", serif;
         text-align: center;
       }
       h1 {
         margin: 0;
-        font-size: clamp(30px, 6vw, 56px);
+        font-size: clamp(28px, 6vw, 52px);
         font-weight: 400;
-        line-height: 1.1;
+        line-height: 1.15;
       }
       p {
         margin: 0;
-        font:
-          13px/1.6 ui-monospace,
-          Menlo,
-          Consolas,
-          monospace;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
+        font-size: 18px;
+        line-height: 1.7;
       }
       a {
-        color: inherit;
-        margin: 0 10px;
+        color: #e0bd7c;
+        margin: 0 12px;
+        text-underline-offset: 4px;
       }
     </style>
   </head>
   <body>
     <h1>Nothing stands at this address.</h1>
     <p>
-      <a href="${escapeHtml(base)}">[ The shelf ]</a>
-      <a href="${escapeHtml(base)}catalog/">[ The written catalog ]</a>
+      <a href="${escapeHtml(base)}">The library</a>
+      <a href="${escapeHtml(base)}catalog/">The written catalog</a>
     </p>
   </body>
 </html>
@@ -177,7 +173,7 @@ async function main() {
     throw new Error("shelf/data/books.json is missing. Run: node scripts/build-shelf-data.mjs")
   }
   await mkdir(out, { recursive: true })
-  // Notes for people working on the shelf, and files whose names start with an
+  // Notes for people working on the library, and files whose names start with an
   // underscore, are not part of the site.
   await cp(shelf, out, {
     recursive: true,
@@ -213,7 +209,7 @@ async function main() {
   }
 
   const catalog = await stat(path.join(out, "catalog", "index.html")).catch(() => null)
-  console.log(`Shelf copied to ${path.relative(root, out) || "."}/`)
+  console.log(`Library copied to ${path.relative(root, out) || "."}/`)
   console.log(`Forwarding pages written: ${pages.length}`)
   if (kept.length) console.log(`Kept at their old addresses: ${kept.join(", ")}`)
   if (!catalog) {
